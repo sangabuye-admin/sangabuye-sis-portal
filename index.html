@@ -458,6 +458,9 @@
 </script>
 <script>
   window.addEventListener('DOMContentLoaded', function() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+    }
     const oldBox = document.getElementById('sgbManualLink');
     if (oldBox) oldBox.remove();
 
@@ -481,6 +484,6 @@
     }
   });
 </script>
-
 </body>
 </html>
+
