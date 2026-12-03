@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moduli za Ziada (Smart Add-ons) | Sangabuye SIS Portal</title>
+  <script src="core.js?v=7.5"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; }
+    .topbar { background: linear-gradient(90deg, #0f294a, #064e3b); color: white; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .nav-tabs { display: flex; gap: 8px; padding: 12px 18px; background: white; border-bottom: 1px solid #cbd5e1; flex-wrap: wrap; }
+    .tab-btn { padding: 8px 14px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: bold; font-size: 12.5px; cursor: pointer; color: #0f294a; }
+    .tab-btn.active { background: #1d4ed8; color: white; border-color: #1d4ed8; }
+    .container { padding: 18px; max-width: 1150px; margin: 0 auto; }
+    .panel { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; overflow-x: auto; }
+    input, select, textarea { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; width: 100%; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { padding: 7px 8px; border: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f8fafc; color: #0f294a; }
+    .btn { padding: 7px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; }
+    .btn-green { background: #059669; color: white; }
+    .btn-blue { background: #1d4ed8; color: white; }
+    .btn-amber { background: #d97706; color: white; }
+    .btn-red { background: #dc2626; color: white; }
+    .id-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+    .id-card { border: 2px solid #0f294a; border-radius: 10px; overflow: hidden; background: white; box-shadow: 0 3px 10px rgba(0,0,0,0.08); page-break-inside: avoid; }
+    .id-head { background: linear-gradient(90deg, #0f294a, #064e3b); color: white; padding: 8px; text-align: center; font-size: 11px; }
+    .id-body { padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; }
+    @media print {
+      .topbar, .nav-tabs, .no-print { display: none !important; }
+      body { background: white; }
+      .panel { box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><strong>🚀 SANGABUYE SMART ADD-ONS (ID Cards, Early-Warning, Class Ledger & Afya)</strong></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-amber" onclick="installPwaApp()">📱 Install App Simuni</button>
+      <button class="btn btn-blue" onclick="history.back()">⬅️ Rudi Dashibodi</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="openAddon('id_cards', this)">🪪 1. Vitambulisho vyenye QR Code</button>
+    <button class="tab-btn" onclick="openAddon('early_warn', this)">🤖 2. Tahadhari (Ufaulu & Utoro)</button>
+    <button class="tab-btn" onclick="openAddon('class_ledger', this)">📊 3. Kadi ya Mwalimu wa Darasa</button>
+    <button class="tab-btn" onclick="openAddon('dispensary', this)">🏥 4. Daftari la Afya (Sickbay)</button>
+  </div>
+
+  <div class="container" id="addonArea"></div>
+
+<script>
+  const user = SGB.getCurrentUser() || { full_name: 'Mtumiaji', role: 'staff' };
+
+  function openAddon(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const area = document.getElementById('addonArea');
+    if (tab === 'id_cards') {
+      const students = SGB.select('academic_students');
+      const staff = SGB.select('users_profile').filter(u => u.role !== 'student');
+      const classes = [...new Set(students.map(s => s.class_name).filter(Boolean))];
+
+      area.innerHTML = `
+        <div class="panel no-print">
+          <h3>🪪 1. Mfumo wa Vitambulisho vyenye QR Code (Smart ID Card Generator)</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px;">
+            <select id="idTypeSel" onchange="renderIdCards()">
+              <option value="STUDENTS">Vitambulisho vya Wanafunzi (${students.length})</option>
+              <option value="STAFF">Vitambulisho vya Walimu & Watumishi (${staff.length})</option>
+            </select>
+            <select id="idClassSel" onchange="renderIdCards()">
+              <option value="ALL">Madarasa Yote</option>
+              ${classes.map(c => `<option value="${c}">${c}</option>`).join('')}
+            </select>
+            <button class="btn btn-green" onclick="window.print()">🖨️ Chapisha Vitambulisho (A4)</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="idCardsGrid" class="id-grid"></div>
+        </div>`;
+      renderIdCards();
+      return;
+    }
+    if (tab === 'early_warn') {
+      const students = SGB.select('academic_students');
+      const results = SGB.select('exam_results');
+      const att = SGB.select('class_attendance');
+
+      const lowPerf = [];
+      students.forEach(st => {
+        const stRes = results.filter(r => (r.student_name || '').toLowerCase() === (st.full_name || '').toLowerCase());
+        if (stRes.length > 0) {
+          const avg = Math.round(stRes.reduce((s, r) => s + Number(r.score || 0), 0) / stRes.length);
+          if (avg < 40) lowPerf.push({ ...st, avg, subjectsCount: stRes.length });
+        }
+      });
+
+      const truants = [];
+      students.forEach(st => {
+        const absCount = att.filter(a => (a.student_name || '').toLowerCase() === (st.full_name || '').toLowerCase() && (a.status || '').toLowerCase() === 'absent').length;
+        if (absCount >= 2) truants.push({ ...st, absCount });
+      });
+
+      area.innerHTML = `
+        <div class="panel" style="border-left:4px solid #dc2626;">
+          <h3>🤖 2A. Tahadhari ya Mapema: Wanafunzi Wenye Wastani Chini ya 40% (${lowPerf.length})</h3>
+          <table><tr><th>Mwanafunzi</th><th>Kidato</th><th>Masomo</th><th>Wastani (%)</th><th>Simu ya Mzazi</th><th>Hatua ya Haraka</th></tr>
+          ${lowPerf.map(s => `<tr><td><b>${s.full_name}</b></td><td>${s.class_name}</td><td>${s.subjectsCount}</td><td style="color:#dc2626;"><b>${s.avg}%</b></td><td>${s.parent_phone || '-'}</td>
+            <td><button class="btn btn-green" onclick="SGB.sendWhatsApp('${s.parent_phone || ''}', 'SANGABUYE SEC: Mzazi wa ${s.full_name} (${s.class_name}), wastani wa mtoto wako umeshuka hadi ${s.avg}%. Tafadhali fika shuleni tuongee.')">💬 Mjulishe Mzazi</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna mwanafunzi aliyeshuka chini ya 40% kwa sasa.</td></tr>'}
+          </table>
+        </div>
+
+        <div class="panel" style="border-left:4px solid #d97706;">
+          <h3>🚨 2B. Tahadhari ya Utoro: Wanafunzi Waliokosa Vipindi Mara 2 au Zaidi (${truants.length})</h3>
+          <table><tr><th>Mwanafunzi</th><th>Kidato</th><th>Siku Alizotoroka</th><th>Simu ya Mzazi</th><th>Hatua ya Haraka</th></tr>
+          ${truants.map(s => `<tr><td><b>${s.full_name}</b></td><td>${s.class_name}</td><td style="color:#d97706;"><b>Siku ${s.absCount}</b></td><td>${s.parent_phone || '-'}</td>
+            <td><button class="btn btn-amber" onclick="SGB.sendSMS('${s.parent_phone || ''}', 'SANGABUYE SEC: Mtoto wako ${s.full_name} (${s.class_name}) amekosa masomo siku ${s.absCount} bila taarifa.')">📲 Tuma SMS ya Onyo</button></td></tr>`).join('') || '<tr><td colspan="5">Hakuna rekodi ya utoro uliokithiri kwa sasa.</td></tr>'}
+          </table>
+        </div>`;
+      return;
+    }
+    if (tab === 'class_ledger') {
+      const students = SGB.select('academic_students');
+      const classes = [...new Set(students.map(s => s.class_name).filter(Boolean))];
+
+      area.innerHTML = `
+        <div class="panel">
+          <h3>📊 3. Kadi Kuu ya Mwalimu wa Darasa (Class Teacher Master Ledger)</h3>
+          <div style="display:grid; grid-template-columns:1fr auto; gap:10px; margin-bottom:10px;">
+            <select id="clLedgerClass" onchange="renderClassLedger()">
+              ${classes.map(c => `<option value="${c}">${c}</option>`).join('') || '<option value="Form 1A">Form 1A</option>'}
+            </select>
+            <button class="btn btn-blue" onclick="window.print()">🖨️ Chapisha Kadi ya Darasa (A4)</button>
+          </div>
+          <div id="classLedgerTable"></div>
+        </div>`;
+      renderClassLedger();
+      return;
+    }
+    const sickLogs = SGB.select('school_dispensary');
+    const allSt = SGB.select('academic_students');
+    area.innerHTML = `
+      <div class="panel" style="border-left:4px solid #059669;">
+        <h3>🏥 4. Daftari la Afya ya Wanafunzi & Zahanati ya Shule (Sickbay Log)</h3>
+        <form onsubmit="addDispensaryRecord(event)" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+          <input type="text" id="skName" list="sickStList" required placeholder="Jina la Mwanafunzi">
+          <datalist id="sickStList">${allSt.map(s => `<option value="${s.full_name}">`).join('')}</datalist>
+          <input type="text" id="skSymptoms" required placeholder="Dalili / Ugonjwa (Mfano: Homa, Kichwa, Tumbo)">
+          <input type="text" id="skTreatment" required placeholder="Matibabu / Hatua (Mfano: Panadol, Amepelekwa Hospitali)">
+          <select id="skStatus"><option value="Amepumzika Bwenini/Shuleni">Hali: Amepumzika Shuleni</option><option value="Amepelekwa Hospitali / Rufaa">Hali: Amepelekwa Hospitali</option><option value="Ameruhusiwa Kwenda Nyumbani">Hali: Ameruhusiwa Nyumbani</option></select>
+          <input type="date" id="skDate" value="${new Date().toISOString().slice(0, 10)}" required>
+          <button type="submit" class="btn btn-green">💾 Hifadhi & Mjulishe Mzazi</button>
+        </form>
+        <table><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Dalili</th><th>Matibabu / Hatua</th><th>Hali</th><th>Mawasiliano</th></tr>
+        ${sickLogs.map(k => `<tr><td>${k.tx_date}</td><td><b>${k.student_name}</b></td><td>${k.symptoms}</td><td>${k.treatment}</td><td><b>${k.status}</b></td>
+          <td><button class="btn btn-green" onclick="notifySickParent('${k.student_name}', '${k.symptoms}', '${k.treatment}')">💬 WhatsApp Mzazi</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna rekodi za wagonjwa bado.</td></tr>'}
+        </table>
+      </div>`;
+  }
+  function renderIdCards() {
+    const type = document.getElementById('idTypeSel')?.value || 'STUDENTS';
+    const cls = document.getElementById('idClassSel')?.value || 'ALL';
+    const box = document.getElementById('idCardsGrid');
+    if (!box) return;
+
+    if (type === 'STAFF') {
+      const staff = SGB.select('users_profile').filter(u => u.role !== 'student');
+      box.innerHTML = staff.map(u => `
+        <div class="id-card">
+          <div class="id-head"><b>SHULE YA SEKONDARI SANGABUYE</b><br>KITAMBULISHO CHA MTUMISHI (STAFF ID)</div>
+          <div class="id-body">
+            <div><b>Jina:</b> ${(u.full_name || u.username).toUpperCase()}<br><b>Cheo:</b> ${(u.role || '').toUpperCase()}<br><b>Simu:</b> ${u.phone_number || '-'}<br><b>Ilemela MC</b></div>
+            <img src="${SGB.qrImg('STAFF:' + u.username)}" style="height:62px;">
+          </div>
+        </div>`).join('') || '<p>Hakuna watumishi waliosajiliwa.</p>';
+    } else {
+      let sts = SGB.select('academic_students');
+      if (cls !== 'ALL') sts = sts.filter(s => s.class_name === cls);
+      box.innerHTML = sts.map(s => `
+        <div class="id-card">
+          <div class="id-head"><b>SHULE YA SEKONDARI SANGABUYE</b><br>KITAMBULISHO CHA MWANAFUNZI</div>
+          <div class="id-body">
+            <div><b>Jina:</b> ${(s.full_name || '').toUpperCase()}<br><b>Kidato:</b> ${s.class_name} (${s.student_category || 'Kutwa'})<br><b>PREM:</b> ${s.prem_no || '-'}<br><b>S.L.P 11898, Mwanza</b></div>
+            <img src="${SGB.qrImg('STUDENT:' + (s.prem_no || s.full_name))}" style="height:62px;">
+          </div>
+        </div>`).join('') || '<p>Hakuna wanafunzi waliosajiliwa.</p>';
+    }
+  }
+
+  function renderClassLedger() {
+    const cls = document.getElementById('clLedgerClass')?.value || '';
+    const sts = SGB.select('academic_students').filter(s => s.class_name === cls);
+    const res = SGB.select('exam_results').filter(r => r.class_name === cls);
+    const box = document.getElementById('classLedgerTable');
+    if (!box) return;
+
+    box.innerHTML = `
+      <table><tr><th>#</th><th>Jina la Mwanafunzi</th><th>Jinsia</th><th>Idadi ya Masomo</th><th>Jumla ya Alama</th><th>Wastani (%)</th><th>Hali</th></tr>
+      ${sts.map((s, i) => {
+        const myRes = res.filter(r => (r.student_name || '').toLowerCase() === (s.full_name || '').toLowerCase());
+        const tot = myRes.reduce((a, b) => a + Number(b.score || 0), 0);
+        const avg = myRes.length ? (tot / myRes.length).toFixed(1) : '0.0';
+        return `<tr><td>${i + 1}</td><td><b>${s.full_name}</b></td><td>${s.gender || '-'}</td><td>${myRes.length}</td><td>${tot}</td><td><b>${avg}%</b></td><td>${Number(avg) >= 40 ? '✅ Anafanya Vizuri' : '⚠️ Anahitaji Remedial'}</td></tr>`;
+      }).join('') || '<tr><td colspan="7">Hakuna wanafunzi kwenye darasa hili.</td></tr>'}
+      </table>`;
+  }
+
+  function addDispensaryRecord(e) {
+    e.preventDefault();
+    const student_name = document.getElementById('skName').value.trim();
+    const symptoms = document.getElementById('skSymptoms').value.trim();
+    const treatment = document.getElementById('skTreatment').value.trim();
+    const status = document.getElementById('skStatus').value;
+    const tx_date = document.getElementById('skDate').value;
+    SGB.insert('school_dispensary', { student_name, symptoms, treatment, status, tx_date, recorded_by: user.full_name || 'Zahanati' });
+    alert('✅ Taarifa ya afya imehifadhiwa!');
+    openAddon('dispensary');
+  }
+
+  function notifySickParent(name, symp, treat) {
+    const st = SGB.select('academic_students').find(s => (s.full_name || '').toLowerCase() === name.toLowerCase());
+    const phone = st ? (st.parent_phone || '') : '';
+    SGB.sendWhatsApp(phone, `SANGABUYE SEC (ZAHANATI): Mzazi wa ${name}, mtoto wako ameugua (${symp}) na amepatiwa huduma (${treat}).`);
+  }
+
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+  function installPwaApp() {
+    if (deferredPrompt) { deferredPrompt.prompt(); }
+    else { alert('📱 Kwenye kivinjari chako (Chrome/Safari), bofya menyu ya nukta tatu (⋮) au Share kisha chagua "Add to Home Screen / Install App" ili iwe App kamili simuni!'); }
+  }
+
+  openAddon('id_cards', document.querySelector('.tab-btn'));
+</script>
+</body>
+</html>
