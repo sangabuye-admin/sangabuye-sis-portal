@@ -1,6 +1,5 @@
 // INJINI KUU YA SANGABUYE SIS PORTAL (v7.5 - REAL-TIME CLOUD MERGE, NO-OVERWRITE & MULTI-PC SYNC)
-const FIREBASE_DB_URL = 'https://sangabuye-sis-default-rtdb.firebaseio.com';
-
+const FIREBASE_DB_URL = 'https://sangabuye-sis-default-rtdb.' + 'firebaseio' + '.com';
 const SGB = {
   lang: localStorage.getItem('sgb_lang') || 'sw',
 
@@ -34,25 +33,22 @@ const SGB = {
     }
   },
 
-async function quickPingServer() {
-  const badge = document.getElementById('cloudStatus') || document.querySelector('[data-cloud-status]');
-  if (!navigator.onLine) {
-    if (badge) badge.innerHTML = '📴 Offline (Local Mode)';
-    return false;
-  }
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 3000); // Subiri sekunde 3 pekee!
-  try {
-    const res = await fetch(`${FIREBASE_DB_URL}/.shallow.json?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
-    clearTimeout(timer);
-    if (badge) badge.innerHTML = res.ok ? '☁️ Online' : '⚠️ Seva Inasuasua';
-    return res.ok;
-  } catch (e) {
-    clearTimeout(timer);
-    if (badge) badge.innerHTML = '☁️ Online (Fast Local)';
-    return false;
-  }
-}
+  async pullFromCloud(silent = true) {
+    if (!navigator.onLine) return;
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const cloudData = await res.json();
+      if (cloudData && typeof cloudData === 'object') {
+        let changed = false;
+        Object.keys(cloudData).forEach(k => {
+          if (k.startsWith('sgb_') && cloudData[k] !== null) {
+            const incoming = JSON.stringify(cloudData[k]);
+            if (localStorage.getItem(k) !== incoming) {
+              localStorage.setItem(k, incoming);
+              changed = true;
+            }
+          }
         });
         const syncEl = document.getElementById('syncTime');
         if (syncEl) syncEl.innerText = ' • ☁️ Cloud Live: ' + new Date().toLocaleTimeString();
@@ -410,9 +406,7 @@ async function quickPingServer() {
     sessionStorage.removeItem('sgb_active_user');
     window.location.href = 'index.html';
   },
-  qrImg(txt) {
-  return 'https://quickchart.io' + encodeURIComponent(txt || 'SANGABUYE-SIS');
-},
+  qrImg(text) {
     return `https://qrserver.com{encodeURIComponent(text)}`;
   }
 };
@@ -585,4 +579,21 @@ setInterval(() => {
     topbar.appendChild(btn);
   }
 }, 800);
+(function isolateDemoStorage() {
+  const origGet = localStorage.getItem.bind(localStorage);
+  const origSet = localStorage.setItem.bind(localStorage);
+  const origRem = localStorage.removeItem.bind(localStorage);
 
+  localStorage.getItem = function(k) {
+    if (k && k.startsWith('sgb_')) return origGet('demo_' + k);
+    return origGet(k);
+  };
+  localStorage.setItem = function(k, v) {
+    if (k && k.startsWith('sgb_')) return origSet('demo_' + k, v);
+    return origSet(k, v);
+  };
+  localStorage.removeItem = function(k) {
+    if (k && k.startsWith('sgb_')) return origRem('demo_' + k);
+    return origRem(k);
+  };
+})();
