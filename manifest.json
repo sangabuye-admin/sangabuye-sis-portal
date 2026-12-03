@@ -1,16 +1,21 @@
 {
-  "name": "Sangabuye Secondary School SIS Portal",
+  "name": "Sangabuye SIS Portal",
   "short_name": "Sangabuye SIS",
-  "start_url": "./index.html",
+  "start_url": "index.html",
   "display": "standalone",
   "background_color": "#0f294a",
-  "theme_color": "#0f294a",
-  "description": "Mfumo Jumuishi wa Usimamizi wa Shule - Sangabuye Secondary School (Ilemela - Mwanza)",
+  "theme_color": "#064e3b",
+  "description": "Mfumo Jumuishi wa Shule ya Sekondari Sangabuye (Form 1-6)",
   "icons": [
     {
-      "src": "https://flaticon.com",
+      "src": "shule2.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "shule2.jpg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg"
     }
   ]
 }
