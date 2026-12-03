@@ -162,6 +162,13 @@
         </table>
       </div>`;
   }
+    function makeLocalQR(text) {
+    if (typeof QRious !== 'undefined') {
+      const qr = new QRious({ value: String(text || 'SANGABUYE'), size: 120 });
+      return qr.toDataURL();
+    }
+    return 'https://quickchart.io' + encodeURIComponent(text || 'SANGABUYE');
+  }
   function renderIdCards() {
     const type = document.getElementById('idTypeSel')?.value || 'STUDENTS';
     const cls = document.getElementById('idClassSel')?.value || 'ALL';
