@@ -407,7 +407,9 @@ const SGB = {
     sessionStorage.removeItem('sgb_active_user');
     window.location.href = 'index.html';
   },
-  qrImg(text) {
+  qrImg(txt) {
+  return 'https://quickchart.io' + encodeURIComponent(txt || 'SANGABUYE-SIS');
+},
     return `https://qrserver.com{encodeURIComponent(text)}`;
   }
 };
