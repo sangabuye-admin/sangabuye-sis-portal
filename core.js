@@ -34,22 +34,25 @@ const SGB = {
     }
   },
 
-  async pullFromCloud(silent = true) {
-    if (!navigator.onLine) return;
-    try {
-      const res = await fetch(`${FIREBASE_DB_URL}/.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const cloudData = await res.json();
-      if (cloudData && typeof cloudData === 'object') {
-        let changed = false;
-        Object.keys(cloudData).forEach(k => {
-          if (k.startsWith('sgb_') && cloudData[k] !== null) {
-            const incoming = JSON.stringify(cloudData[k]);
-            if (localStorage.getItem(k) !== incoming) {
-              localStorage.setItem(k, incoming);
-              changed = true;
-            }
-          }
+async function quickPingServer() {
+  const badge = document.getElementById('cloudStatus') || document.querySelector('[data-cloud-status]');
+  if (!navigator.onLine) {
+    if (badge) badge.innerHTML = '📴 Offline (Local Mode)';
+    return false;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3000); // Subiri sekunde 3 pekee!
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/.shallow.json?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (badge) badge.innerHTML = res.ok ? '☁️ Online' : '⚠️ Seva Inasuasua';
+    return res.ok;
+  } catch (e) {
+    clearTimeout(timer);
+    if (badge) badge.innerHTML = '☁️ Online (Fast Local)';
+    return false;
+  }
+}
         });
         const syncEl = document.getElementById('syncTime');
         if (syncEl) syncEl.innerText = ' • ☁️ Cloud Live: ' + new Date().toLocaleTimeString();
