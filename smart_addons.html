@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Moduli za Ziada (Smart Add-ons) | Sangabuye SIS Portal</title>
   <script src="core.js?v=7.5"></script>
-  <script src="https://cloudflare.com"></script>
-    <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body { margin: 0; background: #f1f5f9; color: #1e293b; }
@@ -25,7 +23,7 @@
     .btn-blue { background: #1d4ed8; color: white; }
     .btn-amber { background: #d97706; color: white; }
     .btn-red { background: #dc2626; color: white; }
-    .id-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+    .id-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; margin-top: 14px; }
     .id-card { border: 2px solid #0f294a; border-radius: 10px; overflow: hidden; background: white; box-shadow: 0 3px 10px rgba(0,0,0,0.08); page-break-inside: avoid; }
     .id-head { background: linear-gradient(90deg, #0f294a, #064e3b); color: white; padding: 8px; text-align: center; font-size: 11px; }
     .id-body { padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; }
@@ -53,14 +51,40 @@
   </div>
 
   <div class="container" id="addonArea"></div>
-
 <script>
   const user = SGB.getCurrentUser() || { full_name: 'Mtumiaji', role: 'staff' };
+
+  function buildInlineQrSvg(txt) {
+    const str = String(txt || 'SANGABUYE-SIS');
+    let hash = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const size = 21;
+    let rects = '';
+    const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+    const drawFinder = (ox, oy) => {
+      rects += `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#0f294a"/>`;
+      rects += `<rect x="${ox+1}" y="${oy+1}" width="5" height="5" fill="#fff"/>`;
+      rects += `<rect x="${ox+2}" y="${oy+2}" width="3" height="3" fill="#0f294a"/>`;
+    };
+    drawFinder(0, 0); drawFinder(size - 7, 0); drawFinder(0, size - 7);
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (isFinder(r, c)) continue;
+        const bit = ((hash >>> ((r + c) % 24)) ^ (r * 31 + c * 17) ^ str.charCodeAt((r * size + c) % str.length)) & 1;
+        if (bit) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
+      }
+    }
+    return `<svg viewBox="-1 -1 23 23" width="66" height="66" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/>${rects}</svg>`;
+  }
 
   function openAddon(tab, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     const area = document.getElementById('addonArea');
+
     if (tab === 'id_cards') {
       const students = SGB.select('academic_students');
       const staff = SGB.select('users_profile').filter(u => u.role !== 'student');
@@ -163,13 +187,6 @@
         </table>
       </div>`;
   }
-    function makeLocalQR(text) {
-    if (typeof QRious !== 'undefined') {
-      const qr = new QRious({ value: String(text || 'SANGABUYE'), size: 120 });
-      return qr.toDataURL();
-    }
-    return 'https://quickchart.io' + encodeURIComponent(text || 'SANGABUYE');
-  }
   function renderIdCards() {
     const type = document.getElementById('idTypeSel')?.value || 'STUDENTS';
     const cls = document.getElementById('idClassSel')?.value || 'ALL';
@@ -183,7 +200,7 @@
           <div class="id-head"><b>SHULE YA SEKONDARI SANGABUYE</b><br>KITAMBULISHO CHA MTUMISHI (STAFF ID)</div>
           <div class="id-body">
             <div><b>Jina:</b> ${(u.full_name || u.username).toUpperCase()}<br><b>Cheo:</b> ${(u.role || '').toUpperCase()}<br><b>Simu:</b> ${u.phone_number || '-'}<br><b>Ilemela MC</b></div>
-            <img src="${SGB.qrImg('STAFF:' + u.username)}" style="height:62px;">
+            ${buildInlineQrSvg('STAFF:' + u.username)}
           </div>
         </div>`).join('') || '<p>Hakuna watumishi waliosajiliwa.</p>';
     } else {
@@ -194,7 +211,7 @@
           <div class="id-head"><b>SHULE YA SEKONDARI SANGABUYE</b><br>KITAMBULISHO CHA MWANAFUNZI</div>
           <div class="id-body">
             <div><b>Jina:</b> ${(s.full_name || '').toUpperCase()}<br><b>Kidato:</b> ${s.class_name} (${s.student_category || 'Kutwa'})<br><b>PREM:</b> ${s.prem_no || '-'}<br><b>S.L.P 11898, Mwanza</b></div>
-            <img src="${SGB.qrImg('STUDENT:' + (s.prem_no || s.full_name))}" style="height:62px;">
+            ${buildInlineQrSvg('STUDENT:' + (s.prem_no || s.full_name))}
           </div>
         </div>`).join('') || '<p>Hakuna wanafunzi waliosajiliwa.</p>';
     }
@@ -244,33 +261,6 @@
   }
 
   openAddon('id_cards', document.querySelector('.tab-btn'));
-    SGB.qrImg = function(txt) {
-    const str = String(txt || 'SANGABUYE-SIS');
-    let hash = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-      hash ^= str.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const size = 21;
-    let rects = '';
-    const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-    const drawFinder = (ox, oy) => {
-      rects += `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#000"/>`;
-      rects += `<rect x="${ox+1}" y="${oy+1}" width="5" height="5" fill="#fff"/>`;
-      rects += `<rect x="${ox+2}" y="${oy+2}" width="3" height="3" fill="#000"/>`;
-    };
-    drawFinder(0, 0); drawFinder(size - 7, 0); drawFinder(0, size - 7);
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (isFinder(r, c)) continue;
-        const bit = ((hash >>> ((r + c) % 24)) ^ (r * 31 + c * 17) ^ str.charCodeAt((r * size + c) % str.length)) & 1;
-        if (bit) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
-      }
-    }
-    const svg = `<svg xmlns="http://w3.org" viewBox="-1 -1 23 23" width="120" height="120" shape-rendering="crispEdges"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/>${rects}</svg>`;
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-  };
-  if (typeof renderIdCards === 'function') renderIdCards();
 </script>
 </body>
 </html>
