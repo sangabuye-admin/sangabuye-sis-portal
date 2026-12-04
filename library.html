@@ -878,28 +878,21 @@
       return origInsert(table, obj);
     };
   })();
-   setInterval(() => {
-    if (typeof QRCode === 'undefined') return;
-    document.querySelectorAll('img').forEach(img => {
-      const s = img.getAttribute('src') || '';
-      if (s.includes('qr') || s.includes('data:image/svg+xml') || (img.naturalWidth === 0 && img.complete)) {
-        const m = s.match(/(?:data|text)=([^&]+)/);
-        const rawText = m ? decodeURIComponent(m[1]) : (img.alt || img.closest('div')?.innerText?.replace(/\s+/g, ' ').trim().slice(0, 45) || 'SANGABUYE-SIS');
-        const holder = document.createElement('span');
-        holder.style.cssText = 'display:inline-block; background:#fff; padding:3px; border:1px solid #cbd5e1; border-radius:4px;';
-        new QRCode(holder, {
-          text: rawText,
-          width: 72,
-          height: 72,
-          colorDark: '#000000',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-        img.replaceWith(holder);
-      }
-    });
-  }, 600);
-
+setInterval(() => {
+  if (typeof window.makeScannableQR !== 'function') return;
+  document.querySelectorAll('img').forEach(img => {
+    if (img.dataset.qrFixed) return;
+    const s = img.getAttribute('src') || '';
+    if (s.includes('qr') || s.includes('data:image/svg+xml') || (img.naturalWidth === 0 && img.complete)) {
+      const m = s.match(/(?:data|text)=([^&]+)/);
+      const rawText = m ? decodeURIComponent(m[1]) : (img.alt || img.closest('div')?.innerText?.replace(/\s+/g, ' ').trim().slice(0, 45) || 'SANGABUYE-SIS');
+      const holder = document.createElement('span');
+      window.makeScannableQR(holder, rawText, img.clientHeight || 72);
+      const newImg = holder.firstChild;
+      if (newImg) { newImg.dataset.qrFixed = '1'; img.replaceWith(newImg); }
+    }
+  });
+}, 600);
 
 </script>
 </body>
