@@ -55,31 +55,26 @@
 <script>
   const user = SGB.getCurrentUser() || { full_name: 'Mtumiaji', role: 'staff' };
 
-  function buildInlineQrSvg(txt) {
+    function buildInlineQrSvg(txt) {
     const str = String(txt || 'SANGABUYE-SIS');
-    let hash = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-      hash ^= str.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const size = 21;
-    let rects = '';
-    const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-    const drawFinder = (ox, oy) => {
-      rects += `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#0f294a"/>`;
-      rects += `<rect x="${ox+1}" y="${oy+1}" width="5" height="5" fill="#fff"/>`;
-      rects += `<rect x="${ox+2}" y="${oy+2}" width="3" height="3" fill="#0f294a"/>`;
-    };
-    drawFinder(0, 0); drawFinder(size - 7, 0); drawFinder(0, size - 7);
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (isFinder(r, c)) continue;
-        const bit = ((hash >>> ((r + c) % 24)) ^ (r * 31 + c * 17) ^ str.charCodeAt((r * size + c) % str.length)) & 1;
-        if (bit) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
+    if (typeof qrcode === 'function') {
+      const qr = qrcode(0, 'M');
+      qr.addData(str);
+      qr.make();
+      const count = qr.getModuleCount();
+      let rects = '';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
+          }
+        }
       }
+      return `<svg viewBox="-2 -2 ${count + 4} ${count + 4}" width="72" height="72" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${count + 4}" height="${count + 4}" fill="#fff"/>${rects}</svg>`;
     }
-    return `<svg viewBox="-1 -1 23 23" width="66" height="66" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/>${rects}</svg>`;
+    return `<div style="font-size:10px;border:1px solid #ccc;padding:4px;">${str}</div>`;
   }
+
 
   function openAddon(tab, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
