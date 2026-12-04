@@ -68,7 +68,8 @@
     let x = 1;
     for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x = (x << 1) ^ (x & 128 ? 0x11d : 0); }
     for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
-    const gen =;
+    const gen = new Array(1);
+    gen[0] = 1;
     for (let i = 0; i < ecLen; i++) {
       const next = new Uint8Array(gen.length + 1);
       for (let j = 0; j < gen.length; j++) {
@@ -84,7 +85,7 @@
       rem[ecLen - 1] = 0;
       if (f) for (let j = 0; j < ecLen; j++) rem[j] ^= exp[log[gen[j + 1]] + log[f]];
     }
-    const codewords = [...bytes, ...rem];
+    const codewords = bytes.concat(Array.from(rem));
 
     const grid = Array.from({ length: N }, () => new Int8Array(N));
     const fixed = Array.from({ length: N }, () => new Uint8Array(N));
@@ -126,12 +127,13 @@
       }
     }
 
-    const fmt =;
+    const fmtStr = '111011111000100';
     const f1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
     const f2 = [[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
     for (let i = 0; i < 15; i++) {
-      grid[f1[i][0]][f1[i][1]] = fmt[i];
-      grid[f2[i][0]][f2[i][1]] = fmt[i];
+      const bitVal = Number(fmtStr.charAt(i));
+      grid[f1[i][0]][f1[i][1]] = bitVal;
+      grid[f2[i][0]][f2[i][1]] = bitVal;
     }
 
     let rects = '';
@@ -140,6 +142,7 @@
     }
     return `<svg viewBox="-2 -2 ${N + 4} ${N + 4}" width="78" height="78" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="#fff"/>${rects}</svg>`;
   }
+
   function openAddon(tab, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
