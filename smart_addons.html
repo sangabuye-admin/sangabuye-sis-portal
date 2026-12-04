@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Moduli za Ziada (Smart Add-ons) | Sangabuye SIS Portal</title>
   <script src="core.js?v=7.5"></script>
-  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body { margin: 0; background: #f1f5f9; color: #1e293b; }
@@ -24,7 +23,7 @@
     .btn-blue { background: #1d4ed8; color: white; }
     .btn-amber { background: #d97706; color: white; }
     .btn-red { background: #dc2626; color: white; }
-    .id-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; margin-top: 14px; }
+    .id-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 14px; margin-top: 14px; }
     .id-card { border: 2px solid #0f294a; border-radius: 10px; overflow: hidden; background: white; box-shadow: 0 3px 10px rgba(0,0,0,0.08); page-break-inside: avoid; }
     .id-head { background: linear-gradient(90deg, #0f294a, #064e3b); color: white; padding: 8px; text-align: center; font-size: 11px; }
     .id-body { padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; }
@@ -55,27 +54,92 @@
 <script>
   const user = SGB.getCurrentUser() || { full_name: 'Mtumiaji', role: 'staff' };
 
-    function buildInlineQrSvg(txt) {
-    const str = String(txt || 'SANGABUYE-SIS');
-    if (typeof qrcode === 'function') {
-      const qr = qrcode(0, 'M');
-      qr.addData(str);
-      qr.make();
-      const count = qr.getModuleCount();
-      let rects = '';
-      for (let r = 0; r < count; r++) {
-        for (let c = 0; c < count; c++) {
-          if (qr.isDark(r, c)) {
-            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
+  function buildInlineQrSvg(txt) {
+    const str = String(txt || 'SANGABUYE').slice(0, 48);
+    const N = 29, dataCap = 53, ecLen = 15;
+    const bytes = [0x40 | (str.length >> 4), ((str.length & 0x0f) << 4) | (str.charCodeAt(0) >> 4)];
+    for (let i = 0; i < str.length - 1; i++) {
+      bytes.push(((str.charCodeAt(i) & 0x0f) << 4) | (str.charCodeAt(i + 1) >> 4));
+    }
+    bytes.push((str.charCodeAt(str.length - 1) & 0x0f) << 4);
+    while (bytes.length < dataCap) bytes.push(bytes.length % 2 === str.length % 2 ? 0xec : 0x11);
+
+    const exp = new Uint8Array(512), log = new Uint8Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x = (x << 1) ^ (x & 128 ? 0x11d : 0); }
+    for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+    const gen =;
+    for (let i = 0; i < ecLen; i++) {
+      const next = new Uint8Array(gen.length + 1);
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j];
+        next[j + 1] ^= exp[log[gen[j]] + i];
+      }
+      gen.splice(0, gen.length, ...next);
+    }
+    const rem = new Uint8Array(ecLen);
+    for (let i = 0; i < dataCap; i++) {
+      const f = bytes[i] ^ rem[0];
+      for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+      rem[ecLen - 1] = 0;
+      if (f) for (let j = 0; j < ecLen; j++) rem[j] ^= exp[log[gen[j + 1]] + log[f]];
+    }
+    const codewords = [...bytes, ...rem];
+
+    const grid = Array.from({ length: N }, () => new Int8Array(N));
+    const fixed = Array.from({ length: N }, () => new Uint8Array(N));
+    const setF = (r, c, v) => { if (r >= 0 && r < N && c >= 0 && c < N) { grid[r][c] = v; fixed[r][c] = 1; } };
+    const finder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const inB = r >= 0 && r < 7 && c >= 0 && c < 7;
+        const v = inB && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0;
+        setF(r0 + r, c0 + c, v);
+      }
+    };
+    finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+      setF(22 + r, 22 + c, (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0);
+    }
+    for (let i = 8; i < N - 8; i++) { setF(6, i, i % 2 === 0 ? 1 : 0); setF(i, 6, i % 2 === 0 ? 1 : 0); }
+    for (let i = 0; i < 9; i++) {
+      if (!fixed[8][i]) setF(8, i, 0);
+      if (!fixed[i][8]) setF(i, 8, 0);
+      if (i < 8 && !fixed[8][N - 1 - i]) setF(8, N - 1 - i, 0);
+      if (i < 8 && !fixed[N - 1 - i][8]) setF(N - 1 - i, 8, 0);
+    }
+    setF(N - 8, 8, 1);
+
+    let bitIdx = 0;
+    for (let right = N - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < N; vert++) {
+        const r = ((right + 1) & 2) ? vert : N - 1 - vert;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = right - dx;
+          if (!fixed[r][c]) {
+            const cw = codewords[bitIdx >> 3] || 0;
+            const bit = (cw >> (7 - (bitIdx & 7))) & 1;
+            grid[r][c] = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+            bitIdx++;
           }
         }
       }
-      return `<svg viewBox="-2 -2 ${count + 4} ${count + 4}" width="72" height="72" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${count + 4}" height="${count + 4}" fill="#fff"/>${rects}</svg>`;
     }
-    return `<div style="font-size:10px;border:1px solid #ccc;padding:4px;">${str}</div>`;
+
+    const fmt =;
+    const f1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const f2 = [[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+    for (let i = 0; i < 15; i++) {
+      grid[f1[i][0]][f1[i][1]] = fmt[i];
+      grid[f2[i][0]][f2[i][1]] = fmt[i];
+    }
+
+    let rects = '';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (grid[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
+    }
+    return `<svg viewBox="-2 -2 ${N + 4} ${N + 4}" width="78" height="78" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="#fff"/>${rects}</svg>`;
   }
-
-
   function openAddon(tab, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
@@ -107,6 +171,7 @@
       renderIdCards();
       return;
     }
+
     if (tab === 'early_warn') {
       const students = SGB.select('academic_students');
       const results = SGB.select('exam_results');
@@ -163,6 +228,7 @@
       renderClassLedger();
       return;
     }
+
     const sickLogs = SGB.select('school_dispensary');
     const allSt = SGB.select('academic_students');
     area.innerHTML = `
@@ -196,7 +262,7 @@
           <div class="id-head"><b>SHULE YA SEKONDARI SANGABUYE</b><br>KITAMBULISHO CHA MTUMISHI (STAFF ID)</div>
           <div class="id-body">
             <div><b>Jina:</b> ${(u.full_name || u.username).toUpperCase()}<br><b>Cheo:</b> ${(u.role || '').toUpperCase()}<br><b>Simu:</b> ${u.phone_number || '-'}<br><b>Ilemela MC</b></div>
-            ${buildInlineQrSvg('STAFF:' + u.username)}
+            ${buildInlineQrSvg(`SGB-STAFF|${u.full_name || u.username}|${u.role}`)}
           </div>
         </div>`).join('') || '<p>Hakuna watumishi waliosajiliwa.</p>';
     } else {
@@ -207,7 +273,7 @@
           <div class="id-head"><b>SHULE YA SEKONDARI SANGABUYE</b><br>KITAMBULISHO CHA MWANAFUNZI</div>
           <div class="id-body">
             <div><b>Jina:</b> ${(s.full_name || '').toUpperCase()}<br><b>Kidato:</b> ${s.class_name} (${s.student_category || 'Kutwa'})<br><b>PREM:</b> ${s.prem_no || '-'}<br><b>S.L.P 11898, Mwanza</b></div>
-            ${buildInlineQrSvg('STUDENT:' + (s.prem_no || s.full_name))}
+            ${buildInlineQrSvg(`SGB-ST|${s.full_name}|${s.class_name}|${s.prem_no || ''}`)}
           </div>
         </div>`).join('') || '<p>Hakuna wanafunzi waliosajiliwa.</p>';
     }
@@ -230,7 +296,6 @@
       }).join('') || '<tr><td colspan="7">Hakuna wanafunzi kwenye darasa hili.</td></tr>'}
       </table>`;
   }
-
   function addDispensaryRecord(e) {
     e.preventDefault();
     const student_name = document.getElementById('skName').value.trim();
