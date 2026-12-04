@@ -38,37 +38,42 @@
   <div class="topbar">
     <div><strong>🚀 SANGABUYE SMART ADD-ONS (ID Cards, Early-Warning, Class Ledger & Afya)</strong></div>
     <div style="display:flex; gap:8px;">
-      <button class="btn btn-amber" onclick="installPwaApp()">📱 Install App Simuni</button>
-      <button class="btn btn-blue" onclick="history.back()">⬅️ Rudi Dashibodi</button>
+      <button type="button" class="btn btn-amber" onclick="installPwaApp()">📱 Install App Simuni</button>
+      <button type="button" class="btn btn-blue" onclick="goBackDashboard()">⬅️ Rudi Dashibodi</button>
     </div>
   </div>
 
   <div class="nav-tabs">
-    <button class="tab-btn active" onclick="openAddon('id_cards', this)">🪪 1. Vitambulisho vyenye QR Code</button>
-    <button class="tab-btn" onclick="openAddon('early_warn', this)">🤖 2. Tahadhari (Ufaulu & Utoro)</button>
-    <button class="tab-btn" onclick="openAddon('class_ledger', this)">📊 3. Kadi ya Mwalimu wa Darasa</button>
-    <button class="tab-btn" onclick="openAddon('dispensary', this)">🏥 4. Daftari la Afya (Sickbay)</button>
+    <button type="button" class="tab-btn active" onclick="openAddon('id_cards', this)">🪪 1. Vitambulisho vyenye QR Code</button>
+    <button type="button" class="tab-btn" onclick="openAddon('early_warn', this)">🤖 2. Tahadhari (Ufaulu & Utoro)</button>
+    <button type="button" class="tab-btn" onclick="openAddon('class_ledger', this)">📊 3. Kadi ya Mwalimu wa Darasa</button>
+    <button type="button" class="tab-btn" onclick="openAddon('dispensary', this)">🏥 4. Daftari la Afya (Sickbay)</button>
   </div>
 
   <div class="container" id="addonArea"></div>
 <script>
-  const user = SGB.getCurrentUser() || { full_name: 'Mtumiaji', role: 'staff' };
+  const user = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || { full_name: 'Mtumiaji', role: 'staff' }) : { full_name: 'Mtumiaji', role: 'staff' };
 
   function buildInlineQrSvg(txt) {
     const str = String(txt || 'SANGABUYE').slice(0, 48);
     const N = 29, dataCap = 53, ecLen = 15;
-    const bytes = [0x40 | (str.length >> 4), ((str.length & 0x0f) << 4) | (str.charCodeAt(0) >> 4)];
+    const bytes = new Array(0);
+    bytes.push(0x40 | (str.length >> 4));
+    bytes.push(((str.length & 0x0f) << 4) | (str.charCodeAt(0) >> 4));
     for (let i = 0; i < str.length - 1; i++) {
       bytes.push(((str.charCodeAt(i) & 0x0f) << 4) | (str.charCodeAt(i + 1) >> 4));
     }
     bytes.push((str.charCodeAt(str.length - 1) & 0x0f) << 4);
-    while (bytes.length < dataCap) bytes.push(bytes.length % 2 === str.length % 2 ? 0xec : 0x11);
+    while (bytes.length < dataCap) {
+      bytes.push(bytes.length % 2 === str.length % 2 ? 0xec : 0x11);
+    }
 
     const exp = new Uint8Array(512), log = new Uint8Array(256);
     let x = 1;
     for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x = (x << 1) ^ (x & 128 ? 0x11d : 0); }
     for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
-    const gen = new Array(1);
+
+    let gen = new Uint8Array(1);
     gen[0] = 1;
     for (let i = 0; i < ecLen; i++) {
       const next = new Uint8Array(gen.length + 1);
@@ -76,8 +81,9 @@
         next[j] ^= gen[j];
         next[j + 1] ^= exp[log[gen[j]] + i];
       }
-      gen.splice(0, gen.length, ...next);
+      gen = next;
     }
+
     const rem = new Uint8Array(ecLen);
     for (let i = 0; i < dataCap; i++) {
       const f = bytes[i] ^ rem[0];
@@ -90,6 +96,7 @@
     const grid = Array.from({ length: N }, () => new Int8Array(N));
     const fixed = Array.from({ length: N }, () => new Uint8Array(N));
     const setF = (r, c, v) => { if (r >= 0 && r < N && c >= 0 && c < N) { grid[r][c] = v; fixed[r][c] = 1; } };
+
     const finder = (r0, c0) => {
       for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
         const inB = r >= 0 && r < 7 && c >= 0 && c < 7;
@@ -98,6 +105,7 @@
       }
     };
     finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+
     for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
       setF(22 + r, 22 + c, (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0);
     }
@@ -142,8 +150,7 @@
     }
     return `<svg viewBox="-2 -2 ${N + 4} ${N + 4}" width="78" height="78" style="border:1px solid #cbd5e1; border-radius:4px; background:#fff; flex-shrink:0;" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="#fff"/>${rects}</svg>`;
   }
-
-  function openAddon(tab, btn) {
+  window.openAddon = function(tab, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     const area = document.getElementById('addonArea');
@@ -165,7 +172,7 @@
               <option value="ALL">Madarasa Yote</option>
               ${classes.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
-            <button class="btn btn-green" onclick="window.print()">🖨️ Chapisha Vitambulisho (A4)</button>
+            <button type="button" class="btn btn-green" onclick="window.print()">🖨️ Chapisha Vitambulisho (A4)</button>
           </div>
         </div>
         <div class="panel">
@@ -180,7 +187,7 @@
       const results = SGB.select('exam_results');
       const att = SGB.select('class_attendance');
 
-      const lowPerf = [];
+      const lowPerf = new Array(0);
       students.forEach(st => {
         const stRes = results.filter(r => (r.student_name || '').toLowerCase() === (st.full_name || '').toLowerCase());
         if (stRes.length > 0) {
@@ -189,7 +196,7 @@
         }
       });
 
-      const truants = [];
+      const truants = new Array(0);
       students.forEach(st => {
         const absCount = att.filter(a => (a.student_name || '').toLowerCase() === (st.full_name || '').toLowerCase() && (a.status || '').toLowerCase() === 'absent').length;
         if (absCount >= 2) truants.push({ ...st, absCount });
@@ -200,7 +207,7 @@
           <h3>🤖 2A. Tahadhari ya Mapema: Wanafunzi Wenye Wastani Chini ya 40% (${lowPerf.length})</h3>
           <table><tr><th>Mwanafunzi</th><th>Kidato</th><th>Masomo</th><th>Wastani (%)</th><th>Simu ya Mzazi</th><th>Hatua ya Haraka</th></tr>
           ${lowPerf.map(s => `<tr><td><b>${s.full_name}</b></td><td>${s.class_name}</td><td>${s.subjectsCount}</td><td style="color:#dc2626;"><b>${s.avg}%</b></td><td>${s.parent_phone || '-'}</td>
-            <td><button class="btn btn-green" onclick="SGB.sendWhatsApp('${s.parent_phone || ''}', 'SANGABUYE SEC: Mzazi wa ${s.full_name} (${s.class_name}), wastani wa mtoto wako umeshuka hadi ${s.avg}%. Tafadhali fika shuleni tuongee.')">💬 Mjulishe Mzazi</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna mwanafunzi aliyeshuka chini ya 40% kwa sasa.</td></tr>'}
+            <td><button type="button" class="btn btn-green" onclick="SGB.sendWhatsApp('${s.parent_phone || ''}', 'SANGABUYE SEC: Mzazi wa ${s.full_name} (${s.class_name}), wastani wa mtoto wako umeshuka hadi ${s.avg}%. Tafadhali fika shuleni tuongee.')">💬 Mjulishe Mzazi</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna mwanafunzi aliyeshuka chini ya 40% kwa sasa.</td></tr>'}
           </table>
         </div>
 
@@ -208,7 +215,7 @@
           <h3>🚨 2B. Tahadhari ya Utoro: Wanafunzi Waliokosa Vipindi Mara 2 au Zaidi (${truants.length})</h3>
           <table><tr><th>Mwanafunzi</th><th>Kidato</th><th>Siku Alizotoroka</th><th>Simu ya Mzazi</th><th>Hatua ya Haraka</th></tr>
           ${truants.map(s => `<tr><td><b>${s.full_name}</b></td><td>${s.class_name}</td><td style="color:#d97706;"><b>Siku ${s.absCount}</b></td><td>${s.parent_phone || '-'}</td>
-            <td><button class="btn btn-amber" onclick="SGB.sendSMS('${s.parent_phone || ''}', 'SANGABUYE SEC: Mtoto wako ${s.full_name} (${s.class_name}) amekosa masomo siku ${s.absCount} bila taarifa.')">📲 Tuma SMS ya Onyo</button></td></tr>`).join('') || '<tr><td colspan="5">Hakuna rekodi ya utoro uliokithiri kwa sasa.</td></tr>'}
+            <td><button type="button" class="btn btn-amber" onclick="SGB.sendSMS('${s.parent_phone || ''}', 'SANGABUYE SEC: Mtoto wako ${s.full_name} (${s.class_name}) amekosa masomo siku ${s.absCount} bila taarifa.')">📲 Tuma SMS ya Onyo</button></td></tr>`).join('') || '<tr><td colspan="5">Hakuna rekodi ya utoro uliokithiri kwa sasa.</td></tr>'}
           </table>
         </div>`;
       return;
@@ -224,7 +231,7 @@
             <select id="clLedgerClass" onchange="renderClassLedger()">
               ${classes.map(c => `<option value="${c}">${c}</option>`).join('') || '<option value="Form 1A">Form 1A</option>'}
             </select>
-            <button class="btn btn-blue" onclick="window.print()">🖨️ Chapisha Kadi ya Darasa (A4)</button>
+            <button type="button" class="btn btn-blue" onclick="window.print()">🖨️ Chapisha Kadi ya Darasa (A4)</button>
           </div>
           <div id="classLedgerTable"></div>
         </div>`;
@@ -248,11 +255,11 @@
         </form>
         <table><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Dalili</th><th>Matibabu / Hatua</th><th>Hali</th><th>Mawasiliano</th></tr>
         ${sickLogs.map(k => `<tr><td>${k.tx_date}</td><td><b>${k.student_name}</b></td><td>${k.symptoms}</td><td>${k.treatment}</td><td><b>${k.status}</b></td>
-          <td><button class="btn btn-green" onclick="notifySickParent('${k.student_name}', '${k.symptoms}', '${k.treatment}')">💬 WhatsApp Mzazi</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna rekodi za wagonjwa bado.</td></tr>'}
+          <td><button type="button" class="btn btn-green" onclick="notifySickParent('${k.student_name}', '${k.symptoms}', '${k.treatment}')">💬 WhatsApp Mzazi</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna rekodi za wagonjwa bado.</td></tr>'}
         </table>
       </div>`;
-  }
-  function renderIdCards() {
+  };
+  window.renderIdCards = function() {
     const type = document.getElementById('idTypeSel')?.value || 'STUDENTS';
     const cls = document.getElementById('idClassSel')?.value || 'ALL';
     const box = document.getElementById('idCardsGrid');
@@ -280,9 +287,9 @@
           </div>
         </div>`).join('') || '<p>Hakuna wanafunzi waliosajiliwa.</p>';
     }
-  }
+  };
 
-  function renderClassLedger() {
+  window.renderClassLedger = function() {
     const cls = document.getElementById('clLedgerClass')?.value || '';
     const sts = SGB.select('academic_students').filter(s => s.class_name === cls);
     const res = SGB.select('exam_results').filter(r => r.class_name === cls);
@@ -298,8 +305,9 @@
         return `<tr><td>${i + 1}</td><td><b>${s.full_name}</b></td><td>${s.gender || '-'}</td><td>${myRes.length}</td><td>${tot}</td><td><b>${avg}%</b></td><td>${Number(avg) >= 40 ? '✅ Anafanya Vizuri' : '⚠️ Anahitaji Remedial'}</td></tr>`;
       }).join('') || '<tr><td colspan="7">Hakuna wanafunzi kwenye darasa hili.</td></tr>'}
       </table>`;
-  }
-  function addDispensaryRecord(e) {
+  };
+
+  window.addDispensaryRecord = function(e) {
     e.preventDefault();
     const student_name = document.getElementById('skName').value.trim();
     const symptoms = document.getElementById('skSymptoms').value.trim();
@@ -309,20 +317,25 @@
     SGB.insert('school_dispensary', { student_name, symptoms, treatment, status, tx_date, recorded_by: user.full_name || 'Zahanati' });
     alert('✅ Taarifa ya afya imehifadhiwa!');
     openAddon('dispensary');
-  }
+  };
 
-  function notifySickParent(name, symp, treat) {
+  window.notifySickParent = function(name, symp, treat) {
     const st = SGB.select('academic_students').find(s => (s.full_name || '').toLowerCase() === name.toLowerCase());
     const phone = st ? (st.parent_phone || '') : '';
     SGB.sendWhatsApp(phone, `SANGABUYE SEC (ZAHANATI): Mzazi wa ${name}, mtoto wako ameugua (${symp}) na amepatiwa huduma (${treat}).`);
-  }
+  };
+
+  window.goBackDashboard = function() {
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = 'index.html';
+  };
 
   let deferredPrompt;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
-  function installPwaApp() {
+  window.installPwaApp = function() {
     if (deferredPrompt) { deferredPrompt.prompt(); }
     else { alert('📱 Kwenye kivinjari chako (Chrome/Safari), bofya menyu ya nukta tatu (⋮) au Share kisha chagua "Add to Home Screen / Install App" ili iwe App kamili simuni!'); }
-  }
+  };
 
   openAddon('id_cards', document.querySelector('.tab-btn'));
 </script>
