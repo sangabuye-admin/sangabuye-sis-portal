@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ofisi ya Mhasibu (FFARS & Enterprise Finance v7.5) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body { margin: 0; background: #f1f5f9; display: flex; min-height: 100vh; color: #1e293b; overflow-x: hidden; }
@@ -1529,6 +1530,12 @@
       return origInsert(table, obj);
     };
   })();
+  SGB.qrImg = function(txt) {
+  if (typeof QRious !== 'undefined') {
+    return new QRious({ value: String(txt || 'SANGABUYE-SIS'), size: 130 }).toDataURL();
+  }
+  return 'https://quickchart.io' + encodeURIComponent(txt || 'SANGABUYE-SIS');
+};
 </script>
 </body>
 </html>
