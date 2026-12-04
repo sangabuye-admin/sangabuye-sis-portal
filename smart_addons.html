@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Moduli za Ziada (Smart Add-ons) | Sangabuye SIS Portal</title>
   <script src="core.js?v=7.5"></script>
+  <script src="https://cloudflare.com"></script>
     <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
@@ -243,6 +244,13 @@
   }
 
   openAddon('id_cards', document.querySelector('.tab-btn'));
+  SGB.qrImg = function(txt) {
+  if (typeof QRious !== 'undefined') {
+    return new QRious({ value: String(txt || 'SANGABUYE-SIS'), size: 130 }).toDataURL();
+  }
+  return 'https://quickchart.io' + encodeURIComponent(txt || 'SANGABUYE-SIS');
+};
+renderIdCards();
 </script>
 </body>
 </html>
