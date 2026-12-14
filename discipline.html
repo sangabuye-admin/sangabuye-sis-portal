@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ofisi ya Nidhamu (Discipline Office) | Sangabuye SIS Portal</title>
+  <script src="core.js?v=7.5"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar { background: linear-gradient(90deg, #7f1d1d, #b91c1c); color: white; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 1000; }
+    .burger-btn { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); color: white; font-size: 19px; padding: 4px 10px; border-radius: 6px; cursor: pointer; line-height: 1.2; }
+    .burger-btn:hover { background: rgba(255,255,255,0.3); }
+    .layout-shell { display: flex; flex: 1; min-height: calc(100vh - 52px); }
+    .sidebar { width: 255px; background: #1e1b1b; color: #f8fafc; display: flex; flex-direction: column; transition: width 0.25s ease, transform 0.25s ease; flex-shrink: 0; border-right: 1px solid #334155; }
+    .sidebar.collapsed { width: 0; overflow: hidden; border-right: none; }
+    .sb-profile { padding: 18px 14px 14px; text-align: center; background: linear-gradient(180deg, #450a0a, #1e1b1b); border-bottom: 1px solid #3f3f46; cursor: pointer; }
+    .sb-profile img { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 3px solid #f87171; background: #fff; margin-bottom: 8px; }
+    .sb-profile .sb-name { font-weight: bold; font-size: 13.5px; color: #fff; }
+    .sb-profile .sb-role { font-size: 11px; color: #fca5a5; margin-top: 2px; }
+    .sb-menu { padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+    .tab-btn { width: 100%; text-align: left; padding: 9px 12px; border: none; background: transparent; border-radius: 7px; font-weight: 600; font-size: 12.2px; cursor: pointer; color: #e2e8f0; display: flex; align-items: center; gap: 8px; transition: 0.15s; }
+    .tab-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .tab-btn.active { background: #b91c1c; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+    .main-content { flex: 1; padding: 16px; overflow-x: hidden; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; overflow-x: auto; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: white; padding: 12px; border-radius: 9px; border-left: 4px solid #b91c1c; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .kpi small { color: #64748b; font-weight: bold; font-size: 10.5px; }
+    .kpi h3 { margin: 4px 0 0; font-size: 20px; color: #0f172a; }
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11.8px; }
+    th, td { border: 1px solid #e2e8f0; padding: 6.5px 8px; text-align: left; }
+    th { background: #fef2f2; color: #7f1d1d; }
+    .btn { padding: 7px 11px; border: none; border-radius: 6px; font-weight: bold; font-size: 11.5px; cursor: pointer; color: white; }
+    .b-red { background: #dc2626; } .b-green { background: #059669; } .b-blue { background: #1d4ed8; } .b-amber { background: #d97706; }
+    .st-banner { background: #eff6ff; border: 1px solid #bfdbfe; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #1e3a8a; margin-top: 8px; }
+    .st-err { background: #fef2f2; border: 1px solid #fecaca; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #b91c1c; font-weight: bold; margin-top: 8px; }
+    .word-toolbar { display: flex; gap: 4px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #cbd5e1; border-bottom: none; padding: 6px; border-radius: 6px 6px 0 0; align-items: center; }
+    .word-toolbar button { background: white; border: 1px solid #cbd5e1; padding: 4px 7px; border-radius: 4px; cursor: pointer; font-size: 11.5px; color: #0f172a; font-weight: bold; }
+    .word-toolbar button:hover { background: #e2e8f0; }
+    .word-editor { min-height: 115px; border: 1px solid #cbd5e1; padding: 10px; border-radius: 0 0 6px 6px; background: white; font-size: 13px; line-height: 1.55; outline: none; }
+    .letter-a4, .letter-a4 * { font-family: 'Times New Roman', Georgia, serif !important; }
+    .letter-a4 { background: white; border: 1px solid #94a3b8; padding: 16mm 18mm; max-width: 210mm; margin: 12px auto; line-height: 1.65; font-size: 13.5px; color: #000; }
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; top: 50px; bottom: 0; left: 0; z-index: 999; width: 250px; }
+      .sidebar.collapsed { transform: translateX(-100%); width: 250px; }
+    }
+    @media print { .topbar, .sidebar, .no-print { display: none !important; } body { background: white; display: block; } .main-content { padding: 0; } .card { box-shadow: none; padding: 0; } .letter-a4 { border: none; margin: 0; padding: 5mm; width: 100%; } @page { size: A4 portrait; margin: 12mm; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button type="button" class="burger-btn" onclick="toggleDiscSidebar()" title="Ficha / Onyesha Menyu">☰</button>
+      <strong>⚖️ OFISI YA NIDHAMU YA SHULE (DISCIPLINE OFFICE)</strong>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button type="button" class="btn b-green" onclick="syncAcademicStudents()">🔄 Vuta Majina Taaluma</button>
+      <button type="button" class="btn b-blue" onclick="goBackPrev()">⬅️ Rudi</button>
+      <button type="button" class="btn b-amber" onclick="SGB.logout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="discSidebar">
+      <div class="sb-profile" onclick="openDiscTab('profile', document.getElementById('tabProfileBtn'))" title="Bofya kubadili Wasifu & Picha">
+        <img id="topAvatarImg" src="shule2.jpg" alt="Profile">
+        <div class="sb-name" id="topUserName">Mwalimu wa Nidhamu</div>
+        <div class="sb-role" id="topUserRole">Ofisi ya Nidhamu</div>
+      </div>
+      <nav class="sb-menu">
+        <button type="button" class="tab-btn active" onclick="openDiscTab('dashboard', this)">📊 1. Dashibodi & Chati</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('log', this)">🚨 2. Daftari la Kesi & Pongezi</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('summons', this)">✉️ 3. Wito wa Mzazi (A4)</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('committee', this)">⚖️ 4. Kamati ya Nidhamu</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('history', this)">🔍 5. Historia ya Mwanafunzi</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('suspension', this)">📜 6. Kusimamishwa (A4)</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('bond', this)">🤝 7. Hati ya Ahadi (A4)</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('prefects', this)">🛡️ 8. Baraza la Viongozi</button>
+        <button type="button" class="tab-btn" onclick="openDiscTab('disc_clearance', this)">✅ 9. Saini ya Clearance</button>
+        <button type="button" id="tabProfileBtn" class="tab-btn" onclick="openDiscTab('profile', this)">👤 10. Wasifu & Picha Yangu</button>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <div class="wrap" id="discArea"></div>
+    </main>
+  </div>
+
+<script>
+  const baseUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || { username: 'nidhamu', full_name: 'Mwalimu Mkuu wa Nidhamu', role: 'discipline' }) : { username: 'nidhamu', full_name: 'Mwalimu Mkuu wa Nidhamu', role: 'discipline' };
+
+  function getMyProfile() {
+    const saved = JSON.parse(localStorage.getItem('sgb_disc_profile_' + (baseUser.username || 'nidhamu')) || 'null');
+    return {
+      full_name: saved?.full_name || baseUser.full_name || 'Mwalimu Mkuu wa Nidhamu',
+      title: saved?.title || 'Mwalimu Mkuu wa Nidhamu (Discipline Master/Mistress)',
+      phone: saved?.phone || baseUser.phone_number || '',
+      email: saved?.email || '',
+      bio: saved?.bio || 'Msimamizi wa nidhamu, malezi na maadili ya wanafunzi Shule ya Sekondari Sangabuye.',
+      photo: saved?.photo || 'shule2.jpg'
+    };
+  }
+
+  function refreshTopProfileBadge() {
+    const p = getMyProfile();
+    const img = document.getElementById('topAvatarImg');
+    const nm = document.getElementById('topUserName');
+    if (img) img.src = p.photo || 'shule2.jpg';
+    if (nm) nm.innerText = p.full_name;
+  }
+  window.toggleDiscSidebar = function() {
+    const sb = document.getElementById('discSidebar');
+    if (sb) sb.classList.toggle('collapsed');
+  };
+
+  function refreshTopProfileBadge() {
+    const p = getMyProfile();
+    const img = document.getElementById('topAvatarImg');
+    const nm = document.getElementById('topUserName');
+    const rl = document.getElementById('topUserRole');
+    if (img) img.src = p.photo || 'shule2.jpg';
+    if (nm) nm.innerText = p.full_name;
+    if (rl) rl.innerText = p.title;
+  }
+
+  function getAcademicStudents() {
+    if (typeof SGB === 'undefined' || !SGB.select) return [];
+    const a = SGB.select('academic_students') || [];
+    const b = SGB.select('students') || [];
+    const c = (SGB.select('users_profile') || []).filter(u => (u.role || '').toLowerCase() === 'student');
+    const map = new Map();
+    [...a, ...b, ...c].forEach(s => {
+      const name = (s.full_name || s.name || '').trim();
+      if (name && !map.has(name.toLowerCase())) {
+        map.set(name.toLowerCase(), {
+          full_name: name,
+          class_name: s.class_name || s.form || s.stream || '-',
+          prem_no: s.prem_no || s.reg_or_staff_no || s.reg_no || '-',
+          parent_phone: s.parent_phone || s.phone_number || '',
+          student_category: s.student_category || 'Kutwa',
+          gender: s.gender || '-'
+        });
+      }
+    });
+    return Array.from(map.values()).sort((x, y) => x.full_name.localeCompare(y.full_name));
+  }
+
+  function matchesClassFilter(studentClass, filterVal) {
+    if (!filterVal || filterVal === 'ALL') return true;
+    const sc = (studentClass || '').toUpperCase();
+    if (filterVal === 'FORM_1') return sc.includes('FORM 1') || sc.includes('KIDATO CHA 1');
+    if (filterVal === 'FORM_2') return sc.includes('FORM 2') || sc.includes('KIDATO CHA 2');
+    if (filterVal === 'FORM_3') return sc.includes('FORM 3') || sc.includes('KIDATO CHA 3');
+    if (filterVal === 'FORM_4') return sc.includes('FORM 4') || sc.includes('KIDATO CHA 4');
+    if (filterVal === 'FORM_5') return sc.includes('FORM 5') || sc.includes('KIDATO CHA 5');
+    if (filterVal === 'FORM_6') return sc.includes('FORM 6') || sc.includes('KIDATO CHA 6');
+    return studentClass === filterVal;
+  }
+  function renderStudentPickerHtml(prefix, labelTitle) {
+    const sts = getAcademicStudents();
+    const streams = [...new Set(sts.map(s => s.class_name).filter(c => c && c !== '-'))].sort();
+    return `
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px; border-radius:8px; margin-bottom:10px;">
+        <div style="font-weight:bold; font-size:12px; color:#0f294a; margin-bottom:6px;">${labelTitle || '🔎 Chagua Kidato/Darasa & Tafuta Jina la Mwanafunzi (Kutoka Ofisi ya Taaluma):'}</div>
+        <div style="display:grid; grid-template-columns:220px 1fr auto; gap:8px;">
+          <select id="${prefix}_cls" onchange="filterDatalistByClass('${prefix}')">
+            <option value="ALL">Madarasa Yote (${sts.length})</option>
+            <optgroup label="Ngazi ya Kidato (Forms)">
+              <option value="FORM_1">Kidato cha 1 (Form 1 Yote)</option>
+              <option value="FORM_2">Kidato cha 2 (Form 2 Yote)</option>
+              <option value="FORM_3">Kidato cha 3 (Form 3 Yote)</option>
+              <option value="FORM_4">Kidato cha 4 (Form 4 Yote)</option>
+              <option value="FORM_5">Kidato cha 5 (Form 5 Yote)</option>
+              <option value="FORM_6">Kidato cha 6 (Form 6 Yote)</option>
+            </optgroup>
+            <optgroup label="Mikondo Maalum (Streams)">
+              ${streams.map(c => `<option value="${c}">${c}</option>`).join('')}
+            </optgroup>
+          </select>
+          <input type="text" id="${prefix}_inp" list="${prefix}_list" oninput="verifyStudentLive('${prefix}')" placeholder="Anza kuandika jina la mwanafunzi hapa...">
+          <datalist id="${prefix}_list">${sts.map(s => `<option value="${s.full_name}">${s.class_name} | PREM: ${s.prem_no}</option>`).join('')}</datalist>
+          <button type="button" class="btn b-blue" onclick="verifyStudentLive('${prefix}', true)">🔍 Tafuta</button>
+        </div>
+        <div id="${prefix}_info"></div>
+      </div>`;
+  }
+
+  window.filterDatalistByClass = function(prefix) {
+    const cls = document.getElementById(prefix + '_cls')?.value || 'ALL';
+    const sts = getAcademicStudents().filter(s => matchesClassFilter(s.class_name, cls));
+    const dl = document.getElementById(prefix + '_list');
+    if (dl) dl.innerHTML = sts.map(s => `<option value="${s.full_name}">${s.class_name} | PREM: ${s.prem_no}</option>`).join('');
+    verifyStudentLive(prefix);
+  };
+
+  window.verifyStudentLive = function(prefix, showAlert = false) {
+    const val = (document.getElementById(prefix + '_inp')?.value || '').trim();
+    const cls = document.getElementById(prefix + '_cls')?.value || 'ALL';
+    const box = document.getElementById(prefix + '_info');
+    if (!box) return null;
+    if (!val) { box.innerHTML = ''; return null; }
+
+    const sts = getAcademicStudents().filter(s => matchesClassFilter(s.class_name, cls));
+    const exact = sts.find(s => s.full_name.toLowerCase() === val.toLowerCase()) || getAcademicStudents().find(s => s.full_name.toLowerCase() === val.toLowerCase());
+    if (exact) {
+      box.innerHTML = `<div class="st-banner">✅ <b>Mwanafunzi Amepatikana:</b> ${exact.full_name.toUpperCase()} | <b>Kidato:</b> ${exact.class_name} | <b>Jinsia:</b> ${exact.gender} | <b>Kategoria:</b> ${exact.student_category} | <b>PREM:</b> ${exact.prem_no} | <b>Simu ya Mzazi:</b> ${exact.parent_phone || '-'}</div>`;
+      return exact;
+    }
+    const partial = sts.filter(s => s.full_name.toLowerCase().includes(val.toLowerCase()));
+    if (partial.length === 0) {
+      box.innerHTML = `<div class="st-err">⚠️ Jina "${val}" HALIMO kwenye orodha ya darasa hili au Ofisi ya Taaluma!</div>`;
+      if (showAlert) alert(`⚠️ Jina "${val}" halimo kwenye orodha ya Ofisi ya Taaluma!`);
+    } else {
+      box.innerHTML = `<div style="font-size:11.5px; color:#475569; margin-top:5px;">💡 Mapendekezo (${partial.length}): ${partial.slice(0, 6).map(p => `<b style="cursor:pointer;text-decoration:underline;color:#1d4ed8;" onclick="document.getElementById('${prefix}_inp').value='${p.full_name}';verifyStudentLive('${prefix}')">${p.full_name} (${p.class_name})</b>`).join(', ')}</div>`;
+    }
+    return null;
+  };
+
+  function renderWordEditorHtml(editorId, placeholderHtml) {
+    return `
+      <div>
+        <div class="word-toolbar no-print">
+          <button type="button" onclick="execWordCmd('${editorId}','bold')" title="Bold"><b>B</b></button>
+          <button type="button" onclick="execWordCmd('${editorId}','italic')" title="Italic"><i>I</i></button>
+          <button type="button" onclick="execWordCmd('${editorId}','underline')" title="Underline"><u>U</u></button>
+          <button type="button" onclick="execWordCmd('${editorId}','strikeThrough')" title="Strike"><s>S</s></button>
+          <button type="button" onclick="execWordCmd('${editorId}','insertOrderedList')" title="Orodha ya Namba">1. Orodha</button>
+          <button type="button" onclick="execWordCmd('${editorId}','insertUnorderedList')" title="Vitone">• Vitone</button>
+          <button type="button" onclick="execWordCmd('${editorId}','justifyLeft')" title="Kushoto">⬅ Left</button>
+          <button type="button" onclick="execWordCmd('${editorId}','justifyCenter')" title="Kati">↔ Center</button>
+          <button type="button" onclick="execWordCmd('${editorId}','justifyRight')" title="Kulia">➡ Right</button>
+          <button type="button" onclick="execWordCmd('${editorId}','justifyFull')" title="Panga Sawa">☰ Justify</button>
+          <select onchange="execWordCmdVal('${editorId}','fontSize',this.value)" style="width:auto;padding:3px 6px;font-size:11px;">
+            <option value="3">Ukubwa: Kawaida</option>
+            <option value="2">Ndogo</option>
+            <option value="4">Kubwa</option>
+            <option value="5">Kubwa Sana</option>
+          </select>
+          <input type="color" onchange="execWordCmdVal('${editorId}','foreColor',this.value)" value="#000000" title="Rangi ya Maandishi" style="width:28px;height:25px;padding:1px;">
+          <button type="button" onclick="execWordCmd('${editorId}','removeFormat')" title="Safisha Muundo">🧹 Safisha</button>
+        </div>
+        <div id="${editorId}" class="word-editor" contenteditable="true">${placeholderHtml}</div>
+      </div>`;
+  }
+
+  window.execWordCmd = function(id, cmd) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, null); } };
+  window.execWordCmdVal = function(id, cmd, val) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, val); } };
+  window.openDiscTab = function(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const area = document.getElementById('discArea');
+    const students = getAcademicStudents();
+    const cases = SGB.select('discipline_cases');
+    const meetings = SGB.select('discipline_committee_logs');
+    const prefects = SGB.select('school_prefects');
+
+    if (tab === 'dashboard') {
+      const offenses = cases.filter(c => c.record_type !== 'PONGEZI');
+      const praises = cases.filter(c => c.record_type === 'PONGEZI');
+      const blocked = offenses.filter(c => c.clearance_status !== 'CLEARED').length;
+      const cleared = offenses.filter(c => c.clearance_status === 'CLEARED').length;
+
+      // Takwimu kwa Kila Kidato (Form 1 - Form 6)
+      const forms = ['FORM_1', 'FORM_2', 'FORM_3', 'FORM_4', 'FORM_5', 'FORM_6'];
+      const formLabels = ['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'Form 6'];
+      const formCounts = forms.map(f => offenses.filter(c => matchesClassFilter(c.class_name, f)).length);
+      const maxCount = Math.max(1, ...formCounts);
+
+      const totCases = Math.max(1, cases.length);
+      const offPct = Math.round((offenses.length / totCases) * 100);
+      const prPct = 100 - offPct;
+
+      area.innerHTML = `
+        <div class="kpi-row">
+          <div class="kpi" style="border-color:#1d4ed8;"><small>WANAFUNZI (TAALUMA)</small><h3>${students.length}</h3></div>
+          <div class="kpi" style="border-color:#dc2626;"><small>KESI ZINAZOZUIA CLEARANCE</small><h3 style="color:#dc2626;">${blocked}</h3></div>
+          <div class="kpi" style="border-color:#059669;"><small>KESI ZILIZOMALIZIKA</small><h3 style="color:#059669;">${cleared}</h3></div>
+          <div class="kpi" style="border-color:#7c3aed;"><small>VIKAO VYA KAMATI</small><h3>${meetings.length}</h3></div>
+          <div class="kpi" style="border-color:#d97706;"><small>BARAZA LA VIONGOZI</small><h3>${prefects.length}</h3></div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="card">
+            <h4 style="margin:0 0 10px; color:#0f294a;">📊 Chati 1: Idadi ya Kesi za Nidhamu Kwa Kila Kidato (Form 1 – 6)</h4>
+            <div style="display:flex; align-items:flex-end; justify-content:space-around; height:170px; padding:12px 8px 4px; border-bottom:2px solid #cbd5e1; background:#f8fafc; border-radius:8px;">
+              ${formLabels.map((lbl, idx) => {
+                const cnt = formCounts[idx];
+                const h = Math.max(8, Math.round((cnt / maxCount) * 130));
+                const colors = ['#dc2626', '#d97706', '#2563eb', '#7c3aed', '#059669', '#0f294a'];
+                return `<div style="text-align:center; width:44px;">
+                  <div style="font-size:11px; font-weight:bold; margin-bottom:3px;">${cnt}</div>
+                  <div style="height:${h}px; background:${colors[idx]}; border-radius:5px 5px 0 0; transition:0.3s;"></div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div style="display:flex; justify-content:space-around; padding-top:5px; font-size:11px; font-weight:bold; color:#475569;">
+              ${formLabels.map(l => `<span style="width:44px; text-align:center;">${l}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <h4 style="margin:0 0 10px; color:#0f294a;">🍩 Chati 2: Uwiano wa Makosa vs Pongezi & Hali ya Clearance</h4>
+            <div style="display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap; gap:14px; padding-top:10px;">
+              <div style="width:130px; height:130px; border-radius:50%; background:conic-gradient(#dc2626 0% ${offPct}%, #059669 ${offPct}% 100%); display:flex; align-items:center; justify-content:center;">
+                <div style="width:76px; height:76px; border-radius:50%; background:white; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:bold;">
+                  <span>${cases.length}</span><small style="color:#64748b;">Rekodi</small>
+                </div>
+              </div>
+              <div style="font-size:12px; line-height:1.9;">
+                <div><span style="display:inline-block;width:12px;height:12px;background:#dc2626;border-radius:3px;"></span> <b>Makosa:</b> ${offenses.length} (${offPct}%)</div>
+                <div><span style="display:inline-block;width:12px;height:12px;background:#059669;border-radius:3px;"></span> <b>Pongezi:</b> ${praises.length} (${prPct}%)</div>
+                <div><span style="display:inline-block;width:12px;height:12px;background:#d97706;border-radius:3px;"></span> <b>Clearance Zilizozuiliwa:</b> ${blocked}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 style="margin:0 0 8px; color:#7f1d1d;">🚨 Matukio ya Hivi Karibuni ya Kinidhamu (Recent Activity)</h4>
+          <table>
+            <thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Aina</th><th>Maelezo</th><th>Clearance</th></tr></thead>
+            <tbody>${cases.slice(0, 6).map(c => `<tr><td>${c.tx_date}</td><td><b>${c.student_name}</b></td><td>${c.class_name || '-'}</td><td>${c.record_type}</td><td>${c.offense}</td><td><b>${c.clearance_status}</b></td></tr>`).join('') || '<tr><td colspan="6">Hakuna tukio lililorekodiwa bado.</td></tr>'}</tbody>
+          </table>
+        </div>`;
+      return;
+    }
+    if (tab === 'log') {
+      area.innerHTML = `
+        <div class="card" style="border-left:4px solid #dc2626;">
+          <h3>✍️ 2. Rekodi Tukio Jipya la Nidhamu au Pongezi</h3>
+          ${renderStudentPickerHtml('lg')}
+          <form onsubmit="saveDiscRecord(event)" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+            <select id="dcType">
+              <option value="KOSA">Aina: 🚨 Kosa la Kinidhamu / Uharibifu</option>
+              <option value="PONGEZI">Aina: 🌟 Pongezi / Tabia Njema</option>
+            </select>
+            <select id="dcSeverity">
+              <option value="Kawaida (Onyo / Adhabu ya Shule)">Daraja: Kawaida (Onyo)</option>
+              <option value="Kubwa (Mzazi Aitwe / Fidia ya Mali)">Daraja: Kubwa (Wito wa Mzazi / Fidia)</option>
+              <option value="Kamati ya Nidhamu">Daraja: Kamati ya Nidhamu</option>
+              <option value="Sifa Njema">Daraja: Sifa Njema (Pongezi)</option>
+            </select>
+            <select id="dcClearance">
+              <option value="PENDING">Clearance: ⛔ Zuia mpaka amalize adhabu/fidia</option>
+              <option value="CLEARED">Clearance: ✅ Safi (Haina kizuizi)</option>
+            </select>
+            <input type="text" id="dcOffense" style="grid-column: span 2;" required placeholder="Maelezo ya Kosa / Pongezi">
+            <input type="text" id="dcAction" required placeholder="Adhabu / Fidia / Tuzo">
+            <input type="date" id="dcDate" value="${new Date().toISOString().slice(0,10)}" required>
+            <button type="submit" class="btn b-red" style="grid-column: span 2;">💾 Hifadhi Kwenye Daftari la Nidhamu</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0;">📋 Orodha ya Kesi & Pongezi Zilizorekodiwa (${cases.length})</h3>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="tblSearchLog" placeholder="Tafuta kwenye jedwali..." style="width:220px;">
+              <button type="button" class="btn b-blue" onclick="filterCaseTable()">🔍 Tafuta</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Aina</th><th>Maelezo</th><th>Adhabu / Hatua</th><th>Clearance</th><th>Vitendo</th></tr></thead>
+            <tbody id="casesTbody">${renderCaseRows(cases)}</tbody>
+          </table>
+        </div>`;
+      return;
+    }
+    if (tab === 'summons') {
+      area.innerHTML = `
+        <div class="card no-print" style="border-left:4px solid #1d4ed8;">
+          <h3>✉️ 3. Andaa Barua Rasmi ya Wito wa Mzazi (Muundo wa Kiserikali - A4)</h3>
+          ${renderStudentPickerHtml('sm')}
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div><small><b>Tarehe ya Barua:</b></small><input type="date" id="smLetterDate" value="${new Date().toISOString().slice(0,10)}"></div>
+            <div><small><b>Tarehe ya Kikao Shuleni:</b></small><input type="date" id="smMeetDate" value="${new Date(Date.now()+2*86400000).toISOString().slice(0,10)}"></div>
+            <div><small><b>Muda wa Kikao:</b></small><input type="time" id="smMeetTime" value="09:00"></div>
+          </div>
+          <small><b>Orodha ya Makosa / Sababu za Wito (Kihariri cha Word):</b></small>
+          ${renderWordEditorHtml('smWordEditor', '<ol><li>Utoro wa vipindi bila ruhusa ya uongozi wa shule.</li><li>Kutokamilisha kazi za darasani na maagizo ya walimu.</li></ol>')}
+          <div style="margin-top:10px; text-align:right;">
+            <button type="button" class="btn b-blue" onclick="buildSummonsLetter()">📄 Zalisha Barua Rasmi ya Wito (A4)</button>
+          </div>
+        </div>
+        <div id="summonsPreview"></div>`;
+      return;
+    }
+
+    if (tab === 'committee') {
+      area.innerHTML = `
+        <div class="card" style="border-left:4px solid #7f1d1d;">
+          <h3>⚖️ 4. Kumbukumbu za Vikao vya Kamati ya Nidhamu (Microsoft Word Style)</h3>
+          ${renderStudentPickerHtml('cm')}
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-bottom:10px;">
+            <div><small><b>Tarehe ya Kikao:</b></small><input type="date" id="cmDate" value="${new Date().toISOString().slice(0,10)}" required></div>
+            <div><small><b>Wajumbe & Mashahidi Waliohudhuria:</b></small><input type="text" id="cmWitnesses" placeholder="Majina ya wajumbe wa kamati / mashahidi"></div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <small><b>1. Muhtasari wa Makosa, Ushahidi & Utetezi wa Mwanafunzi (Kihariri cha Word):</b></small>
+            ${renderWordEditorHtml('cmMinutesEditor', '<ol><li><b>Kosa la Kwanza:</b> Andika maelezo ya kosa hapa...</li><li><b>Utetezi wa Mwanafunzi:</b> Andika maelezo ya utetezi hapa...</li></ol>')}
+          </div>
+          <div style="margin-bottom:10px;">
+            <small><b>2. Uamuzi na Mapendekezo ya Kamati Kwa Mkuu wa Shule (Kihariri cha Word):</b></small>
+            ${renderWordEditorHtml('cmVerdictEditor', '<ol><li><b>Uamuzi wa Kamati:</b> Andika uamuzi hapa...</li><li><b>Mapendekezo:</b> Andika mapendekezo kwa Mkuu wa Shule hapa...</li></ol>')}
+          </div>
+          <button type="button" class="btn b-red" onclick="saveCommitteeLog()">📤 Hifadhi Muhtasari & Uamuzi wa Kamati</button>
+        </div>
+        <div class="card">
+          <h3>📑 Muhtasari wa Vikao Vilivyofanyika (${meetings.length})</h3>
+          <table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Muhtasari wa Makosa</th><th>Uamuzi & Mapendekezo</th></tr></thead>
+          <tbody>${meetings.map(m => `<tr><td>${m.tx_date}</td><td><b>${m.student_name}</b></td><td>${m.class_name || '-'}</td><td>${m.minutes}</td><td>${m.verdict}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna kikao kilichorekodiwa bado.</td></tr>'}</tbody></table>
+        </div>`;
+      return;
+    }
+    if (tab === 'history') {
+      area.innerHTML = `<div class="card"><h3>🔍 5. Tafuta Historia Kamili ya Mwenendo wa Mwanafunzi</h3>${renderStudentPickerHtml('hs')}
+        <button type="button" class="btn b-blue" onclick="searchStudentConduct()">🔍 Fungua Historia Kamili</button><div id="conductResult" style="margin-top:14px;"></div></div>`;
+      return;
+    }
+
+    if (tab === 'suspension') {
+      area.innerHTML = `<div class="card no-print" style="border-left:4px solid #7f1d1d;"><h3>📜 6. Andaa Barua Rasmi ya Kusimamishwa Masomo (A4)</h3>${renderStudentPickerHtml('sp')}
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div><small><b>Tarehe ya Barua:</b></small><input type="date" id="spLetterDate" value="${new Date().toISOString().slice(0,10)}"></div>
+          <div><small><b>Siku za Kusimamishwa:</b></small><input type="number" id="spDays" value="14" min="1"></div>
+          <div><small><b>Tarehe ya Kurejea:</b></small><input type="date" id="spReturnDate" value="${new Date(Date.now()+14*86400000).toISOString().slice(0,10)}"></div>
+        </div>
+        <small><b>Orodha ya Makosa (Kihariri cha Word):</b></small>
+        ${renderWordEditorHtml('spWordEditor', '<ol><li>Utovu wa nidhamu na kukaidi maagizo halali ya walimu.</li></ol>')}
+        <div style="margin-top:10px; text-align:right;"><button type="button" class="btn b-red" onclick="buildSuspensionLetter()">📄 Zalisha Barua ya Kusimamishwa (A4)</button></div></div><div id="suspensionPreview"></div>`;
+      return;
+    }
+
+    if (tab === 'bond') {
+      area.innerHTML = `<div class="card no-print" style="border-left:4px solid #059669;"><h3>🤝 7. Hati ya Ahadi ya Mwenendo Mwema (A4)</h3>${renderStudentPickerHtml('bd')}
+        <div style="margin-bottom:8px;"><small><b>Tarehe ya Hati:</b></small><input type="date" id="bdLetterDate" value="${new Date().toISOString().slice(0,10)}" style="max-width:200px;"></div>
+        ${renderWordEditorHtml('bdWordEditor', '<ol><li>Kufuata sheria zote za Shule ya Sekondari Sangabuye.</li><li>Kuhudhuria vipindi vyote darasani.</li></ol>')}
+        <div style="margin-top:10px; text-align:right;"><button type="button" class="btn b-green" onclick="buildConductBond()">📜 Zalisha Fomu ya Ahadi (A4)</button></div></div><div id="bondPreview"></div>`;
+      return;
+    }
+
+    if (tab === 'prefects') {
+      area.innerHTML = `<div class="card" style="border-left:4px solid #1d4ed8;"><h3>🛡️ 8. Baraza la Viongozi wa Wanafunzi</h3>${renderStudentPickerHtml('pf')}
+        <form onsubmit="savePrefect(event)" style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+          <select id="pfTitle"><option value="Kiranja Mkuu (Head Boy / Head Girl)">Kiranja Mkuu (Head Boy / Girl)</option><option value="Kiranja wa Nidhamu">Kiranja wa Nidhamu</option><option value="Kiranja wa Taaluma">Kiranja wa Taaluma</option><option value="Kiranja wa Usafi & Mazingira">Kiranja wa Usafi & Mazingira</option><option value="Kiranja wa Bweni">Kiranja wa Bweni</option></select>
+          <button type="submit" class="btn b-blue">➕ Sajili Kiongozi</button>
+        </form>
+        <table><thead><tr><th>#</th><th>Jina</th><th>Kidato</th><th>Wadhifa</th><th>Tarehe</th></tr></thead>
+        <tbody>${prefects.map((p, i) => `<tr><td>${i+1}</td><td><b>${p.student_name}</b></td><td>${p.class_name || '-'}</td><td>${p.title}</td><td>${p.tx_date}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna viongozi waliosajiliwa.</td></tr>'}</tbody></table></div>`;
+      return;
+    }
+
+    if (tab === 'disc_clearance') {
+      const clrList = SGB.select('student_clearances');
+      area.innerHTML = `<div class="card" style="border-left:4px solid #059669;"><h3>✅ 9. Saini & Maoni ya Ofisi ya Nidhamu (Clearance)</h3>${renderStudentPickerHtml('cl')}
+        <form onsubmit="signDisciplineClearance(event)" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <select id="dcClrReason"><option value="Kuhitimu Masomo (Form 4 / Form 6)">Sababu: Kuhitimu Masomo</option><option value="Uhamisho Kwenda Shule Nyingine">Sababu: Uhamisho</option><option value="Kufunga Muhula">Sababu: Kufunga Muhula</option></select>
+          <select id="dcClrStatus"><option value="SIGNED">Hali: ✅ SAFI — Nimesaini</option><option value="BLOCKED">Hali: ⛔ IMEZUILIWA</option></select>
+          <input type="text" id="dcClrComment" required placeholder="Maoni ya Ofisi ya Nidhamu">
+          <button type="submit" class="btn b-green" style="grid-column: span 3;">✍️ Weka Maoni & Saini Sehemu ya Nidhamu</button>
+        </form></div>
+        <div class="card"><table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Hali</th><th>Maoni</th><th>Aliyesaini</th></tr></thead>
+        <tbody>${clrList.map(c => `<tr><td>${c.tx_date || '-'}</td><td><b>${c.student_name}</b></td><td>${c.class_name || '-'}</td><td><b>${c.disc_status || 'PENDING'}</b></td><td>${c.disc_comment || '-'}</td><td>${c.disc_signed_by || '-'}</td></tr>`).join('') || '<tr><td colspan="6">Hakuna fomu iliyosainiwa bado.</td></tr>'}</tbody></table></div>`;
+      return;
+    }
+
+    const prof = getMyProfile();
+    area.innerHTML = `
+      <div class="card" style="border-left:4px solid #1d4ed8; max-width:750px; margin:0 auto;">
+        <h3>👤 10. Wasifu Wangu & Picha ya Mtumiaji (User Profile)</h3>
+        <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-bottom:14px; background:#f8fafc; padding:12px; border-radius:8px;">
+          <img id="profPreviewImg" src="${prof.photo}" style="width:92px; height:92px; border-radius:50%; object-fit:cover; border:3px solid #b91c1c; background:#fff;">
+          <div style="flex:1;">
+            <div style="font-size:16px; font-weight:bold; color:#0f294a;">${prof.full_name}</div>
+            <div style="font-size:12.5px; color:#b91c1c; font-weight:bold;">${prof.title}</div>
+            <div style="margin-top:8px;">
+              <label style="font-size:11.5px; font-weight:bold;">📸 Pandisha Picha Mpya ya Wasifu (JPG/PNG):</label>
+              <input type="file" accept="image/*" onchange="uploadProfilePhoto(this)" style="margin-top:4px;">
+            </div>
+          </div>
+        </div>
+        <form onsubmit="saveMyProfile(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div><small><b>Jina Kamili:</b></small><input type="text" id="prFullName" value="${prof.full_name}" required></div>
+          <div><small><b>Cheo / Wadhifa:</b></small><input type="text" id="prTitle" value="${prof.title}" required></div>
+          <div><small><b>Namba ya Simu:</b></small><input type="text" id="prPhone" value="${prof.phone}" placeholder="07XX XXX XXX"></div>
+          <div><small><b>Barua Pepe (Email):</b></small><input type="email" id="prEmail" value="${prof.email}" placeholder="nidhamu@sangabuye.sc.tz"></div>
+          <div style="grid-column: span 2;"><small><b>Maelezo Mafupi ya Ofisi:</b></small><textarea id="prBio" rows="2">${prof.bio}</textarea></div>
+          <button type="submit" class="btn b-green" style="grid-column: span 2;">💾 Hifadhi Taarifa za Wasifu Wangu</button>
+        </form>
+      </div>`;
+  };
+  window.uploadProfilePhoto = function(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxW = 220;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const p = getMyProfile();
+        p.photo = dataUrl;
+        localStorage.setItem('sgb_disc_profile_' + (baseUser.username || 'nidhamu'), JSON.stringify(p));
+        const prev = document.getElementById('profPreviewImg');
+        if (prev) prev.src = dataUrl;
+        refreshTopProfileBadge();
+        alert('✅ Picha yako ya wasifu imepandishwa na kuhifadhiwa!');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.saveMyProfile = function(e) {
+    e.preventDefault();
+    const p = getMyProfile();
+    p.full_name = document.getElementById('prFullName').value.trim();
+    p.title = document.getElementById('prTitle').value.trim();
+    p.phone = document.getElementById('prPhone').value.trim();
+    p.email = document.getElementById('prEmail').value.trim();
+    p.bio = document.getElementById('prBio').value.trim();
+    localStorage.setItem('sgb_disc_profile_' + (baseUser.username || 'nidhamu'), JSON.stringify(p));
+    refreshTopProfileBadge();
+    alert('✅ Taarifa zako za wasifu zimehifadhiwa!');
+  };
+
+  function renderCaseRows(list) {
+    return list.map(c => `<tr><td>${c.tx_date || '-'}</td><td><b>${c.student_name}</b></td><td>${c.class_name || '-'}</td><td>${c.record_type === 'PONGEZI' ? '🌟 Pongezi' : '🚨 Kosa'}</td><td>${c.offense}</td><td>${c.action_taken}</td>
+      <td><b style="color:${c.clearance_status === 'CLEARED' ? '#059669' : '#dc2626'}">${c.clearance_status === 'CLEARED' ? '✅ SAFI' : '⛔ IMEZUILIWA'}</b></td>
+      <td style="white-space:nowrap;">${c.clearance_status !== 'CLEARED' ? `<button class="btn b-green" onclick="markCaseCleared('${c.id}')">✅ Maliza</button>` : ''}
+      <button class="btn b-amber" onclick="quickWhatsappParent('${c.student_name}', '${c.offense}', '${c.action_taken}')">💬 Mzazi</button></td></tr>`).join('') || '<tr><td colspan="8">Hakuna rekodi.</td></tr>';
+  }
+
+  window.filterCaseTable = function() {
+    const q = (document.getElementById('tblSearchLog')?.value || '').trim().toLowerCase();
+    const filtered = SGB.select('discipline_cases').filter(c => (c.student_name || '').toLowerCase().includes(q) || (c.class_name || '').toLowerCase().includes(q) || (c.offense || '').toLowerCase().includes(q));
+    document.getElementById('casesTbody').innerHTML = renderCaseRows(filtered);
+  };
+  window.saveDiscRecord = function(e) {
+    e.preventDefault();
+    const st = verifyStudentLive('lg', true);
+    if (!st) return;
+    const record_type = document.getElementById('dcType').value;
+    const clearance_status = record_type === 'PONGEZI' ? 'CLEARED' : document.getElementById('dcClearance').value;
+    SGB.insert('discipline_cases', {
+      student_name: st.full_name, class_name: st.class_name, record_type,
+      severity: document.getElementById('dcSeverity').value,
+      offense: document.getElementById('dcOffense').value.trim(),
+      action_taken: document.getElementById('dcAction').value.trim(),
+      clearance_status, tx_date: document.getElementById('dcDate').value,
+      recorded_by: getMyProfile().full_name
+    });
+    alert('✅ Rekodi imehifadhiwa!');
+    openDiscTab('log');
+  };
+
+  window.markCaseCleared = function(id) {
+    if (!confirm('Je, unathibitisha mwanafunzi amemaliza adhabu/fidia na sasa yuko SAFI?')) return;
+    SGB.update('discipline_cases', id, { clearance_status: 'CLEARED' });
+    openDiscTab('log');
+  };
+
+  window.quickWhatsappParent = function(name, offense, action) {
+    const st = getAcademicStudents().find(s => s.full_name.toLowerCase() === name.toLowerCase());
+    SGB.sendWhatsApp(st ? st.parent_phone : '', `SANGABUYE SEC (OFISI YA NIDHAMU): Mzazi wa ${name}, tunakujulisha kuhusu suala la mwanao (${offense}). Hatua: ${action}.`);
+  };
+
+  function govLetterHeaderHtml(refCode, letterDate) {
+    const dtFmt = letterDate ? new Date(letterDate).toLocaleDateString('sw-TZ', { day: '2-digit', month: 'long', year: 'numeric' }) : new Date().toLocaleDateString('sw-TZ');
+    return `
+      <div style="text-align:center; border-bottom:3px double #000; padding-bottom:8px; margin-bottom:14px;">
+        <div style="font-weight:bold; font-size:13px;">JAMHURI YA MUUNGANO WA TANZANIA</div>
+        <div style="font-weight:bold; font-size:12.5px;">OFISI YA RAIS — TAWALA ZA MIKOA NA SERIKALI ZA MITAA (TAMISEMI)</div>
+        <div style="font-weight:bold; font-size:12.5px;">HALMASHAURI YA MANISPAA YA ILEMELA</div>
+        <div style="font-weight:bold; font-size:17px; margin:3px 0;">SHULE YA SEKONDARI SANGABUYE</div>
+        <div style="font-size:11.5px;">Simu: 0784 755 173 / 0615 000 305 &nbsp;|&nbsp; S.L.P 11898, ILEMELA – MWANZA</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:14px; font-size:13px;">
+        <div><b>Kumb. Na:</b> ${refCode}</div>
+        <div><b>Tarehe:</b> ${dtFmt}</div>
+      </div>`;
+  }
+  window.buildSummonsLetter = function() {
+    const st = verifyStudentLive('sm', true);
+    if (!st) return;
+    const lDate = document.getElementById('smLetterDate').value;
+    const mDate = document.getElementById('smMeetDate').value;
+    const mTime = document.getElementById('smMeetTime').value;
+    const offensesHtml = document.getElementById('smWordEditor').innerHTML;
+    const prof = getMyProfile();
+
+    document.getElementById('summonsPreview').innerHTML = `
+      <div class="no-print" style="text-align:right; max-width:210mm; margin:0 auto 8px;">
+        <button class="btn b-green" onclick="window.print()">🖨️ Chapisha Barua (A4)</button>
+        <button class="btn b-amber" onclick="SGB.sendWhatsApp('${st.parent_phone}', 'SANGABUYE SEC: Mzazi wa ${st.full_name} (${st.class_name}), unahitajika kufika shuleni tarehe ${mDate} saa ${mTime} kwa kikao cha nidhamu.')">💬 WhatsApp Mzazi</button>
+      </div>
+      <div class="letter-a4">
+        ${govLetterHeaderHtml('SGB/NID/WITO/' + Date.now().toString().slice(-4), lDate)}
+        <p>Kwa Mzazi / Mlezi wa:<br><b>${st.full_name.toUpperCase()}</b>,<br>Kidato cha <b>${st.class_name}</b> (PREM: <b>${st.prem_no}</b>),<br>Shule ya Sekondari Sangabuye.</p>
+        <p style="font-weight:bold; text-decoration:underline; text-align:center; margin:14px 0;">YAH: WITO WA KUFIKA SHULENI KWA AJILI YA KIKAO CHA NIDHAMU</p>
+        <p>Tafadhali husika na kichwa cha habari hapo juu.</p>
+        <p style="text-align:justify;">Uongozi wa Shule ya Sekondari Sangabuye unakutaarifu kuwa unahitajika kufika shuleni katika <b>Ofisi ya Nidhamu</b> siku ya tarehe <b>${mDate}</b> saa <b>${mTime}</b> asubuhi bila kukosa, ukiwa pamoja na mwanao tajwa hapo juu, ili kujadili masuala yafuatayo:</p>
+        <div style="margin:10px 0 12px 10px;">${offensesHtml}</div>
+        <div style="margin-top:34px;">Wako katika ujenzi wa Taifa,<br><br><br><b>____________________________________</b><br><b>${prof.full_name.toUpperCase()}</b><br><b>Kny: MKUU WA SHULE</b><br><b>SHULE YA SEKONDARI SANGABUYE</b></div>
+      </div>`;
+  };
+
+  window.buildSuspensionLetter = function() {
+    const st = verifyStudentLive('sp', true);
+    if (!st) return;
+    const lDate = document.getElementById('spLetterDate').value;
+    const days = document.getElementById('spDays').value || 14;
+    const retDate = document.getElementById('spReturnDate').value;
+    const offensesHtml = document.getElementById('spWordEditor').innerHTML;
+    const prof = getMyProfile();
+
+    document.getElementById('suspensionPreview').innerHTML = `
+      <div class="no-print" style="text-align:right; max-width:210mm; margin:0 auto 8px;">
+        <button class="btn b-green" onclick="window.print()">🖨️ Chapisha Barua ya Kusimamishwa (A4)</button>
+        <button class="btn b-amber" onclick="SGB.sendWhatsApp('${st.parent_phone}', 'SANGABUYE SEC: Mzazi wa ${st.full_name} (${st.class_name}), mwanao amesimamishwa masomo kwa siku ${days} na unatakiwa kurejea naye tarehe ${retDate}.')">💬 Mjulishe Mzazi</button>
+      </div>
+      <div class="letter-a4">
+        ${govLetterHeaderHtml('SGB/NID/SUSP/' + Date.now().toString().slice(-4), lDate)}
+        <p>Kwa Mzazi / Mlezi wa:<br><b>${st.full_name.toUpperCase()}</b>,<br>Kidato cha <b>${st.class_name}</b> (PREM: <b>${st.prem_no}</b>),<br>Shule ya Sekondari Sangabuye.</p>
+        <p style="font-weight:bold; text-decoration:underline; text-align:center; margin:14px 0;">YAH: KUSIMAMISHWA MASOMO KWA MUDA WA SIKU ${days} (SUSPENSION)</p>
+        <p style="text-align:justify;">Kufuatia kikao cha Kamati ya Nidhamu ya Shule, imethibitika kuwa mwanao <b>${st.full_name}</b> ametenda makosa yafuatayo kinyume na sheria za shule:</p>
+        <div style="margin:10px 0 12px 10px;">${offensesHtml}</div>
+        <p style="text-align:justify;">Hivyo, mwanao amesimamishwa masomo kwa muda wa <b>siku ${days}</b>. Unatakiwa kurejea naye shuleni siku ya tarehe <b>${retDate}</b> saa <b>2:00 asubuhi</b> ukiwa pamoja na mzazi/mlezi halisi.</p>
+        <div style="margin-top:34px;">Wako katika ujenzi wa Taifa,<br><br><br><b>____________________________________</b><br><b>${prof.full_name.toUpperCase()}</b><br><b>Kny: MKUU WA SHULE</b><br><b>SHULE YA SEKONDARI SANGABUYE</b></div>
+      </div>`;
+  };
+  window.buildConductBond = function() {
+    const st = verifyStudentLive('bd', true);
+    if (!st) return;
+    const lDate = document.getElementById('bdLetterDate').value;
+    const termsHtml = document.getElementById('bdWordEditor').innerHTML;
+    const prof = getMyProfile();
+
+    document.getElementById('bondPreview').innerHTML = `
+      <div class="no-print" style="text-align:right; max-width:210mm; margin:0 auto 8px;"><button class="btn b-green" onclick="window.print()">🖨️ Chapisha Hati ya Ahadi (A4)</button></div>
+      <div class="letter-a4">
+        ${govLetterHeaderHtml('SGB/NID/BOND/' + Date.now().toString().slice(-4), lDate)}
+        <p style="font-weight:bold; text-decoration:underline; text-align:center; margin:12px 0;">HATI RASMI YA AHADI YA MWENENDO MWEMA (GOOD CONDUCT BOND)</p>
+        <p style="text-align:justify;">Mimi <b>${st.full_name.toUpperCase()}</b> wa Kidato cha <b>${st.class_name}</b> (PREM: <b>${st.prem_no}</b>), ninaahidi mbele ya Mzazi/Mlezi wangu na Uongozi wa Shule ya Sekondari Sangabuye kuzingatia masharti yafuatayo:</p>
+        <div style="border:1px solid #000; padding:10px 14px; margin:12px 0;">${termsHtml}</div>
+        <table style="margin-top:20px;">
+          <tr><th>Mhusika</th><th>Jina Kamili</th><th>Sahihi & Tarehe</th></tr>
+          <tr><td><b>1. Mwanafunzi</b></td><td>${st.full_name}</td><td style="height:34px;"></td></tr>
+          <tr><td><b>2. Mzazi / Mlezi</b></td><td></td><td style="height:34px;"></td></tr>
+          <tr><td><b>3. Kny: Mkuu wa Shule (Nidhamu)</b></td><td>${prof.full_name}</td><td style="height:34px;"></td></tr>
+          <tr><td><b>4. Mkuu wa Shule (Muhuri)</b></td><td></td><td style="height:34px;"></td></tr>
+        </table>
+      </div>`;
+  };
+
+  window.saveCommitteeLog = function() {
+    const st = verifyStudentLive('cm', true);
+    if (!st) return;
+    const minutesHtml = document.getElementById('cmMinutesEditor').innerHTML;
+    const verdictHtml = document.getElementById('cmVerdictEditor').innerHTML;
+    SGB.insert('discipline_committee_logs', {
+      student_name: st.full_name, class_name: st.class_name,
+      tx_date: document.getElementById('cmDate').value,
+      witnesses: document.getElementById('cmWitnesses').value.trim(),
+      minutes: minutesHtml, verdict: verdictHtml
+    });
+    alert('✅ Muhtasari na Uamuzi wa Kamati vimehifadhiwa!');
+    openDiscTab('committee');
+  };
+
+  window.searchStudentConduct = function() {
+    const st = verifyStudentLive('hs', true);
+    if (!st) return;
+    const list = SGB.select('discipline_cases').filter(c => (c.student_name || '').toLowerCase() === st.full_name.toLowerCase());
+    document.getElementById('conductResult').innerHTML = `
+      <table><thead><tr><th>Tarehe</th><th>Aina</th><th>Maelezo</th><th>Adhabu / Tuzo</th><th>Clearance</th></tr></thead>
+      <tbody>${list.map(c => `<tr><td>${c.tx_date}</td><td>${c.record_type}</td><td>${c.offense}</td><td>${c.action_taken}</td><td>${c.clearance_status}</td></tr>`).join('') || '<tr><td colspan="5">Mwanafunzi huyu hana rekodi ya kosa lolote la kinidhamu.</td></tr>'}</tbody></table>`;
+  };
+  window.savePrefect = function(e) {
+    e.preventDefault();
+    const st = verifyStudentLive('pf', true);
+    if (!st) return;
+    SGB.insert('school_prefects', { student_name: st.full_name, class_name: st.class_name, title: document.getElementById('pfTitle').value, tx_date: new Date().toISOString().slice(0,10) });
+    openDiscTab('prefects');
+  };
+
+  window.signDisciplineClearance = function(e) {
+    e.preventDefault();
+    const st = verifyStudentLive('cl', true);
+    if (!st) return;
+    const allClr = SGB.select('student_clearances');
+    const existing = allClr.find(x => (x.student_name || '').toLowerCase() === st.full_name.toLowerCase());
+    const patch = {
+      student_name: st.full_name, class_name: st.class_name, prem_no: st.prem_no,
+      student_category: st.student_category, gender: st.gender,
+      reason: document.getElementById('dcClrReason').value,
+      disc_status: document.getElementById('dcClrStatus').value,
+      disc_comment: document.getElementById('dcClrComment').value.trim(),
+      disc_signed_by: getMyProfile().full_name,
+      disc_signed_at: new Date().toLocaleDateString('sw-TZ'),
+      tx_date: new Date().toISOString().slice(0, 10)
+    };
+    if (existing) SGB.update('student_clearances', existing.id, patch);
+    else SGB.insert('student_clearances', patch);
+    alert('✅ Maoni na Saini ya Ofisi ya Nidhamu vimehifadhiwa kwenye Fomu Kuu ya Clearance!');
+    openDiscTab('disc_clearance');
+  };
+
+  window.goBackPrev = function() {
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = 'index.html';
+  };
+
+  window.addEventListener('DOMContentLoaded', async function() {
+    refreshTopProfileBadge();
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
+      await SGB.pullFromCloud('academic_students');
+      await SGB.pullFromCloud('students');
+      await SGB.pullFromCloud('users_profile');
+    }
+    openDiscTab('dashboard', document.querySelector('.tab-btn'));
+  });
+</script>
+</body>
+</html>
