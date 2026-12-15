@@ -1,13 +1,21 @@
-// SANGABUYE SIS - CLICKABLE BILINGUAL AUTO-TRANSLATOR (KISWAHILI <-> ENGLISH)
+// SANGABUYE SIS - FULL MENU & FORM BILINGUAL AUTO-TRANSLATOR (KISWAHILI <-> ENGLISH)
 (function() {
   const LANG_KEY = 'sgb_active_lang';
   let currentLang = localStorage.getItem(LANG_KEY) || 'sw';
-  const cache = JSON.parse(localStorage.getItem('sgb_trans_cache_v5') || '{}');
+  const cache = JSON.parse(localStorage.getItem('sgb_trans_cache_v6') || '{}');
 
   const DICT = [
+    // Vichwa Vikuu
     ['OFISI YA NIDHAMU YA SHULE', 'SCHOOL DISCIPLINE OFFICE'],
     ['OFISI YA MAKAMU MKUU WA SHULE', 'DEPUTY HEADMASTER OFFICE'],
+    ['OFISI YA MKUU WA SHULE', 'HEADMASTER OFFICE'],
+    ['OFISI YA MTAALUMA', 'ACADEMIC OFFICE'],
+    ['OFISI YA MHASIBU', 'ACCOUNTS OFFICE'],
+    ['MAKTABA YA SHULE', 'SCHOOL LIBRARY'],
+
+    // Menyu Zote za Pembeni (Sidebar Menus)
     ['Dashibodi & Chati', 'Dashboard & Charts'],
+    ['Dashibodi Kuu', 'Main Dashboard'],
     ['Daftari la Kesi & Pongezi', 'Discipline & Commendation Log'],
     ['Wito wa Mzazi', 'Parent Summons'],
     ['Kamati ya Nidhamu', 'Disciplinary Committee'],
@@ -27,8 +35,23 @@
     ['Ukaguzi wa Usafi & Miundombinu', 'Cleanliness & Infrastructure Inspection'],
     ['Daftari la Wageni & Wazazi', 'Official Visitors & Parents Log'],
     ['Ripoti ya Wiki Kwa Mkuu', 'Weekly Report to Headmaster'],
+    ['Usajili wa Wanafunzi', 'Student Registration'],
+    ['Matokeo ya Mitihani', 'Exam Results'],
+    ['Ingiza Alama', 'Enter Marks'],
+    ['Ripoti za Wanafunzi', 'Student Reports'],
+    ['Ada & Malipo', 'Fees & Payments'],
+    ['Risiti za Malipo', 'Payment Receipts'],
+    ['Matumizi & Vocha', 'Expenses & Vouchers'],
+    ['Mishahara', 'Payroll'],
+    ['Vitabu vya Maktaba', 'Library Books'],
+    ['Uazimaji wa Vitabu', 'Book Borrowing'],
+    ['Watumiaji & Nywila', 'Users & Passwords'],
+    ['Mipangilio ya Mfumo', 'System Settings'],
+
+    // Vitufe & Maneno ya Kawaida
     ['Vuta Majina Taaluma', 'Sync Academic Students'],
     ['Vuta Taarifa Taaluma', 'Sync Academic Data'],
+    ['Fomu ya Clearance', 'Clearance Form'],
     ['Rudi', 'Back'],
     ['Madarasa Yote', 'All Classes'],
     ['Kidato cha 1', 'Form 1'],
@@ -53,7 +76,7 @@
   ];
 
   function localLookup(str, targetLang) {
-    let out = str;
+    let out = String(str || '');
     for (const [sw, en] of DICT) {
       if (targetLang === 'en' && out.includes(sw)) out = out.split(sw).join(en);
       if (targetLang === 'sw' && out.includes(en)) out = out.split(en).join(sw);
@@ -79,7 +102,7 @@
       const tr = data && data.responseData && data.responseData.translatedText;
       if (tr && !tr.includes('INVALID') && tr.toLowerCase() !== clean.toLowerCase()) {
         cache[key] = tr;
-        try { localStorage.setItem('sgb_trans_cache_v5', JSON.stringify(cache)); } catch (e) {}
+        try { localStorage.setItem('sgb_trans_cache_v6', JSON.stringify(cache)); } catch (e) {}
         return tr;
       }
     } catch (e) {}
@@ -87,22 +110,32 @@
   }
 
   function applyInstantTranslation(targetLang) {
+    // 1. Tafsiri Placeholders
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
       if (!el.dataset.origPh) el.dataset.origPh = el.placeholder;
       el.placeholder = localLookup(el.dataset.origPh, targetLang);
     });
 
+    // 2. Tafsiri Options za Select
     document.querySelectorAll('select option').forEach(opt => {
       if (!opt.dataset.origOpt) opt.dataset.origOpt = opt.text;
       opt.text = localLookup(opt.dataset.origOpt, targetLang);
     });
 
+    // 3. Tafsiri Vitufe vyote vya Menyu (.tab-btn, .sb-menu button, a) moja kwa moja
+    document.querySelectorAll('.tab-btn, .sb-menu button, .topbar button, .topbar a, th, h3, h4, small').forEach(el => {
+      if (el.closest('#sgbLangSwitcherBox')) return;
+      if (!el.dataset.origHtml) el.dataset.origHtml = el.innerHTML;
+      el.innerHTML = localLookup(el.dataset.origHtml, targetLang);
+    });
+
+    // 4. Tafsiri maandishi mengine yote ya ukurasa
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     let node;
     while ((node = walker.nextNode())) {
       const p = node.parentElement;
       if (!p || ['SCRIPT', 'STYLE', 'OPTION', 'DATALIST'].includes(p.tagName)) continue;
-      if (p.closest('#sgbLangSwitcherBox') || p.closest('[contenteditable="true"]')) continue;
+      if (p.closest('#sgbLangSwitcherBox') || p.closest('[contenteditable="true"]') || p.closest('.tab-btn')) continue;
       if (!node._origText) node._origText = node.nodeValue;
       const trimmed = node._origText.trim();
       if (trimmed.length >= 2) {
