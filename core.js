@@ -1,15 +1,24 @@
-// KINGA YA WEBVIEW / APK STORAGE (MIT APP INVENTOR)
+// KINGA YA WEBVIEW / APK STORAGE INAYOHIFADHI SESSION KATI YA KURASA (WINDOW.NAME)
 (function() {
   try {
     localStorage.setItem('__sgb_test', '1');
     localStorage.removeItem('__sgb_test');
   } catch (e) {
-    const memStore = {};
+    function loadWinStore() {
+      try {
+        return window.name && window.name.startsWith('SGB_STORE:')
+          ? JSON.parse(window.name.slice(10))
+          : {};
+      } catch (err) { return {}; }
+    }
+    function saveWinStore(obj) {
+      try { window.name = 'SGB_STORE:' + JSON.stringify(obj); } catch (err) {}
+    }
     const safeStorage = {
-      getItem: (k) => (k in memStore ? memStore[k] : null),
-      setItem: (k, v) => { memStore[k] = String(v); },
-      removeItem: (k) => { delete memStore[k]; },
-      clear: () => { Object.keys(memStore).forEach(k => delete memStore[k]); }
+      getItem: (k) => { const d = loadWinStore(); return k in d ? d[k] : null; },
+      setItem: (k, v) => { const d = loadWinStore(); d[k] = String(v); saveWinStore(d); },
+      removeItem: (k) => { const d = loadWinStore(); delete d[k]; saveWinStore(d); },
+      clear: () => { saveWinStore({}); }
     };
     Object.defineProperty(window, 'localStorage', { value: safeStorage });
     Object.defineProperty(window, 'sessionStorage', { value: safeStorage });
