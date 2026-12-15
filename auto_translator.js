@@ -1,10 +1,9 @@
-// SANGABUYE SIS - INSTANT OFFLINE + ONLINE AUTO-TRANSLATOR (KISWAHILI <-> ENGLISH)
+// SANGABUYE SIS - CLICKABLE BILINGUAL AUTO-TRANSLATOR (KISWAHILI <-> ENGLISH)
 (function() {
   const LANG_KEY = 'sgb_active_lang';
   let currentLang = localStorage.getItem(LANG_KEY) || 'sw';
-  const cache = JSON.parse(localStorage.getItem('sgb_trans_cache_v4') || '{}');
+  const cache = JSON.parse(localStorage.getItem('sgb_trans_cache_v5') || '{}');
 
-  // 1. KAMUSI YA NDANI YA HARAKA (INAFANYA KAZI PAPO HAPO BILA MTANDAO)
   const DICT = [
     ['OFISI YA NIDHAMU YA SHULE', 'SCHOOL DISCIPLINE OFFICE'],
     ['OFISI YA MAKAMU MKUU WA SHULE', 'DEPUTY HEADMASTER OFFICE'],
@@ -31,7 +30,6 @@
     ['Vuta Majina Taaluma', 'Sync Academic Students'],
     ['Vuta Taarifa Taaluma', 'Sync Academic Data'],
     ['Rudi', 'Back'],
-    ['Logout', 'Logout'],
     ['Madarasa Yote', 'All Classes'],
     ['Kidato cha 1', 'Form 1'],
     ['Kidato cha 2', 'Form 2'],
@@ -51,9 +49,7 @@
     ['Vitendo', 'Actions'],
     ['Saini Sehemu Yangu', 'Sign My Department'],
     ['Anza kuandika jina la mwanafunzi hapa...', 'Start typing student name here...'],
-    ['Andika herufi chache za jina la mwanafunzi...', 'Type a few letters of student name...'],
-    ['Maoni ya Ofisi ya Nidhamu', 'Discipline Office Remarks'],
-    ['Maoni ya Makamu Mkuu', 'Deputy Head Remarks']
+    ['Andika herufi chache za jina la mwanafunzi...', 'Type a few letters of student name...']
   ];
 
   function localLookup(str, targetLang) {
@@ -65,7 +61,6 @@
     return out;
   }
 
-  // 2. INJINI YA MTANDAO KWA SENTENSI NDEFU ANAZOANDIKA MTUMIAJI
   async function smartTranslate(text, targetLang) {
     const clean = String(text || '').trim();
     if (!clean || clean.length < 2) return text;
@@ -84,14 +79,13 @@
       const tr = data && data.responseData && data.responseData.translatedText;
       if (tr && !tr.includes('INVALID') && tr.toLowerCase() !== clean.toLowerCase()) {
         cache[key] = tr;
-        try { localStorage.setItem('sgb_trans_cache_v4', JSON.stringify(cache)); } catch (e) {}
+        try { localStorage.setItem('sgb_trans_cache_v5', JSON.stringify(cache)); } catch (e) {}
         return tr;
       }
     } catch (e) {}
     return clean;
   }
 
-  // 3. KUTAFSIRI UKURASA MZIMA NA VISANDUKU VYA FOMU PAPO HAPO
   function applyInstantTranslation(targetLang) {
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
       if (!el.dataset.origPh) el.dataset.origPh = el.placeholder;
@@ -124,7 +118,6 @@
     }
   }
 
-  // 4. KUTAFSIRI SENTENSI ANAZOANDIKA MTUMIAJI MARA ANAPOMALIZA KUANDIKA
   function bindInputAutoTranslate() {
     document.addEventListener('blur', async function(e) {
       const el = e.target;
@@ -145,41 +138,62 @@
     }, true);
   }
 
-  window.setSgbLanguage = function(lang) {
-    currentLang = lang;
-    localStorage.setItem(LANG_KEY, lang);
-    updateLangButtons();
-    applyInstantTranslation(lang);
-  };
-
-  function updateLangButtons() {
-    const sw = document.getElementById('sgbBtnSw');
-    const en = document.getElementById('sgbBtnEn');
-    if (!sw || !en) return;
-    sw.style.background = currentLang === 'sw' ? '#059669' : 'transparent';
-    sw.style.color = currentLang === 'sw' ? '#fff' : '#0f172a';
-    en.style.background = currentLang === 'en' ? '#1d4ed8' : 'transparent';
-    en.style.color = currentLang === 'en' ? '#fff' : '#0f172a';
-  }
-
-  window.addEventListener('DOMContentLoaded', function() {
+  function initLangBar() {
+    if (document.getElementById('sgbLangSwitcherBox')) return;
     const bar = document.createElement('div');
     bar.id = 'sgbLangSwitcherBox';
-    bar.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#fff;border:1.5px solid #cbd5e1;border-radius:30px;padding:3px;display:flex;gap:3px;box-shadow:0 4px 14px rgba(0,0,0,0.22);font-family:sans-serif;';
-    bar.innerHTML = `
-      <button type="button" id="sgbBtnSw" onclick="setSgbLanguage('sw')" style="border:none;padding:5px 12px;border-radius:20px;font-weight:bold;font-size:11.5px;cursor:pointer;">🇹🇿 Kiswahili</button>
-      <button type="button" id="sgbBtnEn" onclick="setSgbLanguage('en')" style="border:none;padding:5px 12px;border-radius:20px;font-weight:bold;font-size:11.5px;cursor:pointer;">🇬🇧 English</button>
-    `;
+    bar.style.cssText = 'position:fixed;top:58px;right:16px;z-index:2147483647;background:#ffffff;border:2px solid #0f294a;border-radius:30px;padding:3px;display:flex;gap:4px;box-shadow:0 4px 14px rgba(0,0,0,0.3);pointer-events:auto;';
+
+    const btnSw = document.createElement('button');
+    btnSw.type = 'button';
+    btnSw.textContent = '🇹🇿 Kiswahili';
+    btnSw.style.cssText = 'border:none;padding:5px 12px;border-radius:20px;font-weight:bold;font-size:11.5px;cursor:pointer;';
+
+    const btnEn = document.createElement('button');
+    btnEn.type = 'button';
+    btnEn.textContent = '🇬🇧 English';
+    btnEn.style.cssText = 'border:none;padding:5px 12px;border-radius:20px;font-weight:bold;font-size:11.5px;cursor:pointer;';
+
+    function paintButtons() {
+      btnSw.style.background = currentLang === 'sw' ? '#059669' : 'transparent';
+      btnSw.style.color = currentLang === 'sw' ? '#ffffff' : '#0f172a';
+      btnEn.style.background = currentLang === 'en' ? '#1d4ed8' : 'transparent';
+      btnEn.style.color = currentLang === 'en' ? '#ffffff' : '#0f172a';
+    }
+
+    btnSw.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      currentLang = 'sw';
+      localStorage.setItem(LANG_KEY, 'sw');
+      paintButtons();
+      applyInstantTranslation('sw');
+    });
+
+    btnEn.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      currentLang = 'en';
+      localStorage.setItem(LANG_KEY, 'en');
+      paintButtons();
+      applyInstantTranslation('en');
+    });
+
+    bar.appendChild(btnSw);
+    bar.appendChild(btnEn);
     document.body.appendChild(bar);
-    updateLangButtons();
+    paintButtons();
     bindInputAutoTranslate();
     applyInstantTranslation(currentLang);
 
-    // Tafsiri kila kichupo kinapobadilika
     document.addEventListener('click', function(ev) {
       if (ev.target && ev.target.closest('.tab-btn')) {
-        setTimeout(() => applyInstantTranslation(currentLang), 60);
+        setTimeout(() => applyInstantTranslation(currentLang), 80);
       }
     });
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initLangBar);
+  } else {
+    initLangBar();
+  }
 })();
