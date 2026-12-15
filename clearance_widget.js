@@ -1,90 +1,75 @@
-// SANGABUYE SIS - FIXED BILINGUAL AUTO-TRANSLATOR (KISWAHILI <-> ENGLISH)
+// SANGABUYE SIS - OFFICIAL GOOGLE TRANSLATE ENGINE + FORM AUTO-TRANSLATOR (CORS-SAFE)
 (function() {
   const LANG_KEY = 'sgb_active_lang';
   let currentLang = localStorage.getItem(LANG_KEY) || 'sw';
-  const cache = JSON.parse(localStorage.getItem('sgb_trans_cache_v2') || '{}');
-  let isTranslating = false;
+  const cache = JSON.parse(localStorage.getItem('sgb_trans_cache_v3') || '{}');
 
-  async function translateText(text, targetLang) {
+  // 1. Weka injini rasmi ya Google Translate iliyofichwa (Haina CORS block)
+  const gtDiv = document.createElement('div');
+  gtDiv.id = 'google_translate_element_hidden';
+  gtDiv.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;';
+
+  const hideBannerCss = document.createElement('style');
+  hideBannerCss.textContent = `
+    .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon, #goog-gt-tt, .goog-tooltip, .VIpgJd-ZVi9od-ORHb-OEVmcd { display: none !important; }
+    body { top: 0px !important; }
+  `;
+  document.head.appendChild(hideBannerCss);
+
+  window.googleTranslateElementInit = function() {
+    if (window.google && google.translate) {
+      new google.translate.TranslateElement({
+        pageLanguage: 'sw',
+        includedLanguages: 'en,sw',
+        autoDisplay: false
+      }, 'google_translate_element_hidden');
+    }
+  };
+
+  function setGoogleCookie(lang) {
+    const val = lang === 'en' ? '/sw/en' : '/sw/sw';
+    document.cookie = 'googtrans=' + val + '; path=/';
+    document.cookie = 'googtrans=' + val + '; domain=' + location.hostname + '; path=/';
+  }
+
+  function triggerGoogleCombo(lang) {
+    setGoogleCookie(lang);
+    const combo = document.querySelector('.goog-te-combo');
+    if (combo) {
+      combo.value = lang;
+      combo.dispatchEvent(new Event('change'));
+      return true;
+    }
+    return false;
+  }
+
+  // 2. MyMemory CORS-Enabled API kwa ajili ya Placeholders & Sentensi anazoandika mtumiaji
+  async function translatePhrase(text, targetLang) {
     const clean = String(text || '').trim();
     if (!clean || clean.length < 2 || /^[0-9\s\-\/\.\:\+\(\)@%#=_|]+$/.test(clean)) return text;
     const key = targetLang + '::' + clean;
     if (cache[key]) return cache[key];
 
     try {
-      const host = ['translate', 'googleapis', 'com'].join('.');
-      const url = 'https://' + host + '/translate_a/single?client=gtx&sl=auto&tl=' + targetLang + '&dt=t&q=' + encodeURIComponent(clean);
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const translated = (data && data[0]) ? data[0].map(x => x[0]).join('') : clean;
-        if (translated && translated.toLowerCase() !== clean.toLowerCase()) {
-          cache[key] = translated;
-          try { localStorage.setItem('sgb_trans_cache_v2', JSON.stringify(cache)); } catch (e) {}
-          return translated;
-        }
-      }
-    } catch (e) {}
-
-    // Backup API (MyMemory)
-    try {
       const pair = targetLang === 'en' ? 'sw|en' : 'en|sw';
-      const host2 = ['api', 'mymemory', 'translated', 'net'].join('.');
-      const res2 = await fetch('https://' + host2 + '/get?q=' + encodeURIComponent(clean) + '&langpair=' + pair);
-      const d2 = await res2.json();
-      const tr2 = d2?.responseData?.translatedText;
-      if (tr2 && !tr2.includes('INVALID') && tr2.toLowerCase() !== clean.toLowerCase()) {
-        cache[key] = tr2;
-        try { localStorage.setItem('sgb_trans_cache_v2', JSON.stringify(cache)); } catch (e) {}
-        return tr2;
+      const url = 'https://translated.net' + encodeURIComponent(clean) + '&langpair=' + pair;
+      const res = await fetch(url);
+      const d = await res.json();
+      const tr = d?.responseData?.translatedText;
+      if (tr && !tr.includes('INVALID') && tr.toLowerCase() !== clean.toLowerCase()) {
+        cache[key] = tr;
+        try { localStorage.setItem('sgb_trans_cache_v3', JSON.stringify(cache)); } catch (e) {}
+        return tr;
       }
     } catch (e) {}
-
     return clean;
   }
 
-  async function translateWholePage(targetLang) {
-    if (isTranslating) return;
-    isTranslating = true;
-    try {
-      const inputs = document.querySelectorAll('input[placeholder], textarea[placeholder]');
-      for (const el of inputs) {
-        if (!el.dataset.origPh) el.dataset.origPh = el.placeholder;
-        el.placeholder = await translateText(el.dataset.origPh, targetLang);
-      }
-
-      const selects = document.querySelectorAll('select');
-      for (const sel of selects) {
-        if (['dcStudent', 'smStudent', 'cmStudent', 'hsQuery', 'spStudent', 'bdStudent', 'pfName', 'dcClrStudent', 'saStaff', 'lsTeacher', 'mmStaff', 'trT1', 'trT2', 'trT3'].includes(sel.id)) continue;
-        for (const opt of sel.options) {
-          if (!opt.dataset.origOpt) opt.dataset.origOpt = opt.text;
-          opt.text = await translateText(opt.dataset.origOpt, targetLang);
-        }
-      }
-
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-      const nodes = [];
-      let node;
-      while ((node = walker.nextNode())) {
-        const p = node.parentElement;
-        if (!p) continue;
-        if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'OPTION', 'DATALIST'].includes(p.tagName)) continue;
-        if (p.closest('#sgbLangSwitcherBox') || p.closest('[contenteditable="true"]')) continue;
-        const val = node.nodeValue.trim();
-        if (val.length >= 2 && !/^[0-9\s\-\/\.\:\+\(\)@%#=_|]+$/.test(val)) {
-          nodes.push(node);
-        }
-      }
-
-      for (const n of nodes) {
-        if (!n._origText) n._origText = n.nodeValue;
-        const leading = n._origText.match(/^\s*/)[0];
-        const trailing = n._origText.match(/\s*$/)[0];
-        const tr = await translateText(n._origText.trim(), targetLang);
-        n.nodeValue = leading + tr + trailing;
-      }
-    } finally {
-      isTranslating = false;
+  async function translateFormPlaceholders(lang) {
+    const inputs = document.querySelectorAll('input[placeholder], textarea[placeholder]');
+    for (const el of inputs) {
+      if (!el.dataset.origPh) el.dataset.origPh = el.placeholder;
+      el.placeholder = await translatePhrase(el.dataset.origPh, lang);
     }
   }
 
@@ -99,12 +84,12 @@
       if (isField) {
         const type = (el.type || 'text').toLowerCase();
         if (['password', 'email', 'date', 'time', 'number', 'file', 'color', 'hidden'].includes(type)) return;
-        if (el.hasAttribute('list')) return;
+        if (el.hasAttribute('list')) return; // Linda majina ya wanafunzi kutoka Taaluma
       }
 
       const rawText = isField ? (el.value || '').trim() : (el.innerText || '').trim();
       if (rawText.split(/\s+/).length >= 2) {
-        const translated = await translateText(rawText, currentLang);
+        const translated = await translatePhrase(rawText, currentLang);
         if (translated && translated.toLowerCase() !== rawText.toLowerCase()) {
           if (isField) el.value = translated;
           else el.innerText = translated;
@@ -113,11 +98,16 @@
     }, true);
   }
 
-  window.setSgbLanguage = async function(lang) {
+  window.setSgbLanguage = function(lang) {
     currentLang = lang;
     localStorage.setItem(LANG_KEY, lang);
     updateLangBtnUI();
-    await translateWholePage(lang);
+    translateFormPlaceholders(lang);
+    const ok = triggerGoogleCombo(lang);
+    if (!ok) {
+      setGoogleCookie(lang);
+      window.location.reload();
+    }
   };
 
   function updateLangBtnUI() {
@@ -131,8 +121,15 @@
   }
 
   window.addEventListener('DOMContentLoaded', function() {
+    document.body.appendChild(gtDiv);
+
+    const s = document.createElement('script');
+    s.src = 'https://google.com';
+    document.body.appendChild(s);
+
     const box = document.createElement('div');
     box.id = 'sgbLangSwitcherBox';
+    box.className = 'notranslate';
     box.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#fff;border:1.5px solid #cbd5e1;border-radius:30px;padding:3px;display:flex;gap:3px;box-shadow:0 4px 14px rgba(0,0,0,0.22);font-family:sans-serif;';
     box.innerHTML = `
       <button type="button" id="sgbBtnSw" onclick="setSgbLanguage('sw')" style="border:none;padding:5px 11px;border-radius:20px;font-weight:bold;font-size:11.5px;cursor:pointer;">🇹🇿 Kiswahili</button>
@@ -142,11 +139,12 @@
     updateLangBtnUI();
     attachInputAutoTranslator();
 
-    const obs = new MutationObserver(() => {
-      if (!isTranslating) translateWholePage(currentLang);
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-
-    setTimeout(() => translateWholePage(currentLang), 500);
+    if (currentLang === 'en') {
+      setGoogleCookie('en');
+      setTimeout(() => {
+        triggerGoogleCombo('en');
+        translateFormPlaceholders('en');
+      }, 1200);
+    }
   });
 })();
