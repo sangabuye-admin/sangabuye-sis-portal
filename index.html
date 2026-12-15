@@ -131,7 +131,36 @@
 
 </head>
  <script src="auto_translator.js"></script>
- 
+ <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstallAppBanner();
+  });
+
+  function showInstallAppBanner() {
+    if (document.getElementById('sgbInstallAppBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'sgbInstallAppBtn';
+    btn.type = 'button';
+    btn.innerHTML = '📲 Sakinisha App ya Shule (Install App)';
+    btn.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:linear-gradient(90deg,#059669,#0f294a);color:#fff;border:2px solid #fff;padding:11px 18px;border-radius:30px;font-weight:bold;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,0.35);cursor:pointer;';
+    btn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') btn.remove();
+      deferredPrompt = null;
+    };
+    document.body.appendChild(btn);
+  }
+</script>
+
 <body>
 <!-- 1. TANGAZO LA MKUU WA SHULE LINALOTEMBEA KULIA -> KUSHOTO -->
 <div class="hm-banner">
