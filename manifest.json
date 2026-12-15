@@ -1,11 +1,12 @@
 {
-  "name": "Sangabuye SIS Portal",
+  "name": "Sangabuye Secondary School SIS",
   "short_name": "Sangabuye SIS",
-  "start_url": "index.html",
+  "description": "Mfumo Rasmi wa Kidijitali wa Shule ya Sekondari Sangabuye - Ilemela MC",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f294a",
-  "theme_color": "#064e3b",
-  "description": "Mfumo Jumuishi wa Shule ya Sekondari Sangabuye (Form 1-6)",
+  "theme_color": "#0f294a",
+  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "shule2.jpg",
