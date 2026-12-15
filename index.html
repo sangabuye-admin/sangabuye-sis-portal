@@ -131,33 +131,46 @@
 
 </head>
  <script src="auto_translator.js"></script>
- <script>
+<script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  let deferredPrompt;
+  let deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    showInstallAppBanner();
   });
 
-  function showInstallAppBanner() {
+  function createPersistentInstallBtn() {
     if (document.getElementById('sgbInstallAppBtn')) return;
+    // Ficha kitufe ikiwa tayari amefungua ndani ya App iliyosakinishwa
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) return;
+
     const btn = document.createElement('button');
     btn.id = 'sgbInstallAppBtn';
     btn.type = 'button';
     btn.innerHTML = '📲 Sakinisha App ya Shule (Install App)';
-    btn.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:linear-gradient(90deg,#059669,#0f294a);color:#fff;border:2px solid #fff;padding:11px 18px;border-radius:30px;font-weight:bold;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,0.35);cursor:pointer;';
-    btn.onclick = async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') btn.remove();
-      deferredPrompt = null;
-    };
+    btn.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:2147483647;background:linear-gradient(90deg,#059669,#0f294a);color:#fff;border:2px solid #fff;padding:11px 18px;border-radius:30px;font-weight:bold;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,0.35);cursor:pointer;white-space:nowrap;';
+
+    btn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') btn.remove();
+        deferredPrompt = null;
+      } else {
+        alert('📲 JINSI YA KUWEKA APP KWENYE SIMU YAKO:\n\n• Kwenye Android (Chrome): Bofya alama ya nukta 3 juu kulia (⋮) kisha chagua "Install app" au "Add to Home screen".\n\n• Kwenye iPhone (Safari): Bofya alama ya Share chini (⬆️) kisha chagua "Add to Home Screen".');
+      }
+    });
+
     document.body.appendChild(btn);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', createPersistentInstallBtn);
+  } else {
+    createPersistentInstallBtn();
   }
 </script>
 
