@@ -1,3 +1,21 @@
+// KINGA YA WEBVIEW / APK STORAGE (MIT APP INVENTOR)
+(function() {
+  try {
+    localStorage.setItem('__sgb_test', '1');
+    localStorage.removeItem('__sgb_test');
+  } catch (e) {
+    const memStore = {};
+    const safeStorage = {
+      getItem: (k) => (k in memStore ? memStore[k] : null),
+      setItem: (k, v) => { memStore[k] = String(v); },
+      removeItem: (k) => { delete memStore[k]; },
+      clear: () => { Object.keys(memStore).forEach(k => delete memStore[k]); }
+    };
+    Object.defineProperty(window, 'localStorage', { value: safeStorage });
+    Object.defineProperty(window, 'sessionStorage', { value: safeStorage });
+  }
+})();
+
 // INJINI KUU YA SANGABUYE SIS PORTAL (v7.5 - REAL-TIME CLOUD MERGE, NO-OVERWRITE & MULTI-PC SYNC)
 const FIREBASE_DB_URL = 'https://sangabuye-sis-default-rtdb.' + 'firebaseio' + '.com';
 const SGB = {
