@@ -1,4 +1,4 @@
-// SANGABUYE SIS - UNIVERSAL THERMAL PRINTER (PC BLUETOOTH/USB + APK BRIDGE) & SCANNABLE QR CODE
+// SANGABUYE SIS - UNIVERSAL THERMAL PRINTER (PC BLUETOOTH/USB + APK NATIVE QR) & SCANNABLE PRINT QR
 (function() {
   let btCharacteristic = null;
   let usbWriter = null;
@@ -58,7 +58,7 @@
     const el = document.getElementById('sgbPrinterConnBadge');
     if (el) {
       if (window.AppInventor) {
-        el.innerHTML = '📱 <b>App ya Simu (.APK):</b> Hakikisha umechagua mashine juu, kisha bofya <b>"⚡ Print Thermal"</b>';
+        el.innerHTML = '📱 <b>App ya Simu (.APK):</b> Chagua mashine juu, kisha bofya <b>"⚡ Print Thermal"</b>';
         el.style.color = '#065f46';
       } else {
         el.innerHTML = connectedPrinterName
@@ -154,14 +154,14 @@
     push(0x1B, 0x45, 0x00);
     txt('--------------------------------');
 
-    const qrData = `SANGABUYE SEC | RISITI: ${rcNo} | JINA: ${stName.toUpperCase()} | KIDATO: ${clsName} | KIASI: TZS ${batchTotal.toLocaleString()} | SALIO: TZS ${balance.toLocaleString()} | TAREHE: ${dt}`;
+    const qrData = `SGB|${rcNo}|${stName.toUpperCase()}|${clsName}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
     const qrBytes = enc.encode(qrData);
     const pL = (qrBytes.length + 3) & 0xFF;
     const pH = ((qrBytes.length + 3) >> 8) & 0xFF;
     push(0x1B, 0x61, 0x01);
     push(0x1D, 0x28, 0x6B, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00);
-    push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, 0x06);
-    push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x30);
+    push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, 0x07);
+    push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x31);
     push(0x1D, 0x28, 0x6B, pL, pH, 0x31, 0x50, 0x30, ...qrBytes);
     push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30);
 
@@ -176,14 +176,32 @@
     const pack = getReceiptDataPack(receiptId);
     if (!pack) return alert('⚠️ Hakuna risiti iliyochaguliwa!');
 
-    // 1. Kama imefunguliwa ndani ya App ya Android (.APK ya MIT App Inventor)
+    // 1. Kama imefunguliwa ndani ya App ya Android (.APK ya MIT App Inventor) -> Tuma maandishi + ESC/POS Native QR
     if (window.AppInventor && window.AppInventor.setWebViewString) {
+      const qrShort = `SGB|${pack.rcNo}|${pack.stName.toUpperCase()}|${pack.batchTotal}|BAL:${pack.balance}|${pack.dt}`;
+      const len = qrShort.length + 3;
+      const pL = String.fromCharCode(len & 0xFF);
+      const pH = String.fromCharCode((len >> 8) & 0xFF);
+      const esc = "\x1B", gs = "\x1D";
+      const nativeQrCmd =
+        esc + "\x61\x01" +
+        gs + "\x28\x6B\x04\x00\x31\x41\x32\x00" +
+        gs + "\x28\x6B\x03\x00\x31\x43\x07" +
+        gs + "\x28\x6B\x03\x00\x31\x45\x31" +
+        gs + "\x28\x6B" + pL + pH + "\x31\x50\x30" + qrShort +
+        gs + "\x28\x6B\x03\x00\x31\x51\x30\n";
+
       const cleanSlip =
+        esc + "\x40" + esc + "\x61\x01" + esc + "\x45\x01" +
         "JAMHURI YA MUUNGANO WA TANZANIA\n" +
         "SHULE YA SEKONDARI SANGABUYE\n" +
+        esc + "\x45\x00" +
         "S.L.P 11898, ILEMELA - MWANZA\n" +
         "SIMU: 0784 755 173\n" +
         "--------------------------------\n" +
+        esc + "\x45\x01" + "RISITI RASMI YA MALIPO\n" + esc + "\x45\x00" +
+        "--------------------------------\n" +
+        esc + "\x61\x00" +
         "RISITI NA : " + pack.rcNo + "\n" +
         "TAREHE    : " + pack.dt + "\n" +
         "MWANAFUNZI: " + pack.stName.toUpperCase() + "\n" +
@@ -192,13 +210,23 @@
         "--------------------------------\n" +
         pack.basketItems.map((it, i) => `${i + 1}. ${it.name}: TZS ${Number(it.amount).toLocaleString()}`).join("\n") + "\n" +
         "--------------------------------\n" +
+        esc + "\x45\x01" +
         "JUMLA RISITI : TZS " + pack.batchTotal.toLocaleString() + "\n" +
+        esc + "\x45\x00" +
         "JUMLA ALIPA  : TZS " + pack.allStPaid.toLocaleString() + "\n" +
+        esc + "\x45\x01" +
         "SALIO (DENI) : TZS " + pack.balance.toLocaleString() + "\n" +
-        "MPOKEAJI     : " + pack.cashier + "\n" +
-        "Asante kwa kulipa ada kwa wakati!\n\n\n";
+        esc + "\x45\x00" +
+        "--------------------------------\n" +
+        nativeQrCmd +
+        esc + "\x61\x01" +
+        "SCAN QR KUHALALISHA RISITI\n" +
+        "Mpokeaji: " + pack.cashier + "\n" +
+        "Asante kwa kulipa ada kwa wakati!\n\n\n" +
+        gs + "\x56\x41\x03";
+
       window.AppInventor.setWebViewString("PRINT_TEXT:" + cleanSlip);
-      return alert("📡 Risiti imetumwa moja kwa moja kwenye Bluetooth Thermal Printer ya App!");
+      return alert("📡 Risiti yenye QR Code imetumwa kwenye Bluetooth Printer ya App!");
     }
 
     // 2. Kama mashine ya Bluetooth au USB imeunganishwa kwenye PC
@@ -238,14 +266,14 @@
     if (!pack) return alert('⚠️ Hakuna risiti iliyopatikana kwenye mfumo!');
     const { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
 
-    // QR Code halisi yenye margin kubwa (quiet zone) na ukubwa wa 160x160 ili kamera isome papo hapo
-    const qrText = `SANGABUYE SEC | RISITI: ${rcNo} | JINA: ${stName.toUpperCase()} | KIDATO: ${clsName} | KIASI: TZS ${batchTotal.toLocaleString()} | SALIO: TZS ${balance.toLocaleString()} | TAREHE: ${dt}`;
-    const qrImgSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=160x160&margin=10&ecc=M&data=' + encodeURIComponent(qrText);
+    // QR Code yenye vidoti vikubwa na quiet zone ya kutosha ili isomeke 100% hata ikichapishwa
+    const qrText = `SGB|${rcNo}|${stName.toUpperCase()}|${clsName}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
+    const qrImgSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=220x220&margin=12&ecc=H&format=png&data=' + encodeURIComponent(qrText);
 
     const itemsRowsHtml = basketItems.map((it, i) => `
       <tr>
-        <td style="padding:3px 0;border-bottom:1px dotted #94a3b8;">${i + 1}. ${it.name}</td>
-        <td style="padding:3px 0;border-bottom:1px dotted #94a3b8;text-align:right;"><b>${Number(it.amount).toLocaleString()}/=</b></td>
+        <td style="padding:3px 0;border-bottom:1px dotted #000;">${i + 1}. ${it.name}</td>
+        <td style="padding:3px 0;border-bottom:1px dotted #000;text-align:right;"><b>${Number(it.amount).toLocaleString()}/=</b></td>
       </tr>`).join('');
 
     let overlay = document.getElementById('sgbReceiptPrintOverlay');
@@ -262,6 +290,7 @@
           #sgbReceiptPrintOverlay { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
           .rcpt-no-print { display: none !important; }
           #sgbPrintableReceiptCard { border: none !important; width: 76mm !important; margin: 0 auto !important; }
+          #sgbPrintableQrImg { width: 155px !important; height: 155px !important; image-rendering: pixelated !important; filter: contrast(280%) !important; }
           @page { margin: 2mm; }
         }
       </style>
@@ -305,7 +334,7 @@
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px;"><b>DENI LILILOBAKI:</b><b>TZS ${balance.toLocaleString()}/=</b></div>
           </div>
           <div style="text-align:center;margin:8px 0;background:#fff;padding:4px;">
-            <img src="${qrImgSrc}" width="150" height="150" alt="QR Code" style="display:block;margin:0 auto;">
+            <img id="sgbPrintableQrImg" src="${qrImgSrc}" width="155" height="155" alt="QR Code" style="display:block;margin:0 auto;image-rendering:pixelated;filter:contrast(280%);">
             <div style="font-size:9.5px;font-weight:bold;margin-top:3px;">SCAN QR KUHALALISHA RISITI</div>
           </div>
           <div style="font-size:10.5px;border-top:1px dashed #000;padding-top:5px;text-align:center;">
