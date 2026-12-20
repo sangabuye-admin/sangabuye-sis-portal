@@ -1,20 +1,12 @@
-  // SANGABUYE SIS - REAL SCANNABLE QR CODE + APK BLUETOOTH THERMAL PRINTER
+// SANGABUYE SIS - UNIVERSAL THERMAL PRINTER (PC BLUETOOTH/USB + APK BRIDGE) & SCANNABLE QR CODE
 (function() {
-  if (!window.qrcode) {
-    const s = document.createElement('script');
-    s.src = 'https://cloudflare.com';
-    document.head.appendChild(s);
-  }
-
-
   let btCharacteristic = null;
   let usbWriter = null;
   let connectedPrinterName = '';
 
-  // 1. UNGANISHA BLUETOOTH THERMAL PRINTER (INAFANYA KAZI KWENYE CHROME YA SIMU & PC)
   window.connectBluetoothThermal = async function() {
     if (!navigator.bluetooth) {
-      return alert('ℹ️ Kwenye App ya APK, bofya "🖨️ Print Thermal (Simu/APK)" au tumia Google Chrome kwenye simu yako kuunganisha Bluetooth moja kwa moja.');
+      return alert('ℹ️ Kwenye App ya Simu (.APK), tumia kitufe cha juu "📡 Unganisha Bluetooth Printer" kisha ubofye "⚡ Print Thermal (Simu & PC)".');
     }
     try {
       const device = await navigator.bluetooth.requestDevice({
@@ -40,16 +32,15 @@
           }
         }
       }
-      alert('⚠️ Mashine imepatikana lakini haina njia ya kuchapisha (Write Characteristic).');
+      alert('⚠️ Mashine imepatikana lakini haina njia ya kuchapisha.');
     } catch (err) {
       if (err.name !== 'NotFoundError') alert('❌ Hitilafu ya Bluetooth: ' + err.message);
     }
   };
 
-  // 2. UNGANISHA USB THERMAL PRINTER (KOMPYUTA)
   window.connectUsbThermal = async function() {
     if (!navigator.serial) {
-      return alert('ℹ️ USB Serial ni kwa ajili ya kompyuta (Chrome/Edge).');
+      return alert('ℹ️ USB Serial ni kwa ajili ya kompyuta (Chrome/Edge) pekee.');
     }
     try {
       const port = await navigator.serial.requestPort();
@@ -66,10 +57,15 @@
   function updatePrinterStatusBadge() {
     const el = document.getElementById('sgbPrinterConnBadge');
     if (el) {
-      el.innerHTML = connectedPrinterName
-        ? `🟢 <b>Imeunganishwa na Mashine:</b> ${connectedPrinterName}`
-        : `🔴 <b>Haijaunganishwa:</b> Bofya <b>"📡 Unganisha Bluetooth POS"</b> (Simu Chrome & PC) au <b>"🔌 USB"</b>`;
-      el.style.color = connectedPrinterName ? '#065f46' : '#b91c1c';
+      if (window.AppInventor) {
+        el.innerHTML = '📱 <b>App ya Simu (.APK):</b> Hakikisha umechagua mashine juu, kisha bofya <b>"⚡ Print Thermal"</b>';
+        el.style.color = '#065f46';
+      } else {
+        el.innerHTML = connectedPrinterName
+          ? `🟢 <b>Imeunganishwa na Mashine:</b> ${connectedPrinterName}`
+          : `🔴 <b>Haijaunganishwa:</b> Bofya <b>"📡 Bluetooth (PC)"</b> au <b>"🔌 USB (PC)"</b>`;
+        el.style.color = connectedPrinterName ? '#065f46' : '#b91c1c';
+      }
     }
   }
 
@@ -176,18 +172,38 @@
     return new Uint8Array(bytes);
   }
 
-  // KUCHAPISHA KWENYE THERMAL PRINTER (SIMU CHROME, PC BLUETOOTH/USB, AU APK BRIDGE)
   window.printToThermalPrinterNow = async function(receiptId) {
     const pack = getReceiptDataPack(receiptId);
     if (!pack) return alert('⚠️ Hakuna risiti iliyochaguliwa!');
 
-    const payload = buildEscPosBytes(pack);
-    let bin = '';
-    for (let i = 0; i < payload.length; i++) bin += String.fromCharCode(payload[i]);
-    const b64 = btoa(bin);
+    // 1. Kama imefunguliwa ndani ya App ya Android (.APK ya MIT App Inventor)
+    if (window.AppInventor && window.AppInventor.setWebViewString) {
+      const cleanSlip =
+        "JAMHURI YA MUUNGANO WA TANZANIA\n" +
+        "SHULE YA SEKONDARI SANGABUYE\n" +
+        "S.L.P 11898, ILEMELA - MWANZA\n" +
+        "SIMU: 0784 755 173\n" +
+        "--------------------------------\n" +
+        "RISITI NA : " + pack.rcNo + "\n" +
+        "TAREHE    : " + pack.dt + "\n" +
+        "MWANAFUNZI: " + pack.stName.toUpperCase() + "\n" +
+        "KIDATO    : " + pack.clsName + " (" + pack.cat + ")\n" +
+        "NJIA      : " + pack.method + "\n" +
+        "--------------------------------\n" +
+        pack.basketItems.map((it, i) => `${i + 1}. ${it.name}: TZS ${Number(it.amount).toLocaleString()}`).join("\n") + "\n" +
+        "--------------------------------\n" +
+        "JUMLA RISITI : TZS " + pack.batchTotal.toLocaleString() + "\n" +
+        "JUMLA ALIPA  : TZS " + pack.allStPaid.toLocaleString() + "\n" +
+        "SALIO (DENI) : TZS " + pack.balance.toLocaleString() + "\n" +
+        "MPOKEAJI     : " + pack.cashier + "\n" +
+        "Asante kwa kulipa ada kwa wakati!\n\n\n";
+      window.AppInventor.setWebViewString("PRINT_TEXT:" + cleanSlip);
+      return alert("📡 Risiti imetumwa moja kwa moja kwenye Bluetooth Thermal Printer ya App!");
+    }
 
-    // 1. Kama mashine ya Bluetooth au USB imeunganishwa kwenye Chrome (Simu au PC)
+    // 2. Kama mashine ya Bluetooth au USB imeunganishwa kwenye PC
     if (btCharacteristic || usbWriter) {
+      const payload = buildEscPosBytes(pack);
       try {
         if (btCharacteristic) {
           for (let i = 0; i < payload.length; i += 100) {
@@ -195,23 +211,17 @@
             if (btCharacteristic.properties.writeWithoutResponse) await btCharacteristic.writeValueWithoutResponse(chunk);
             else await btCharacteristic.writeValue(chunk);
           }
-          return alert('✅ Risiti imechapishwa moja kwa moja kwenye Bluetooth Thermal Printer!');
+          return alert('✅ Risiti imechapishwa kwenye Bluetooth Thermal Printer!');
         } else if (usbWriter) {
           await usbWriter.write(payload);
-          return alert('✅ Risiti imechapishwa moja kwa moja kwenye USB Thermal Printer!');
+          return alert('✅ Risiti imechapishwa kwenye USB Thermal Printer!');
         }
       } catch (err) {
         return alert('❌ Hitilafu ya mashine: ' + err.message);
       }
     }
 
-    // 2. Kama imefunguliwa ndani ya App ya Android (.APK ya MIT App Inventor)
-    if (window.AppInventor && window.AppInventor.setWebViewString) {
-      window.AppInventor.setWebViewString('PRINT_THERMAL_B64:' + b64);
-      return alert('📡 Amri ya kuchapisha imetumwa kwenye Bluetooth Printer ya App!');
-    }
-
-    // 3. Kama ni simu ya Android (Chrome) na bado hajaunganisha Bluetooth
+    // 3. Kama ni Chrome ya Simu na bado hajaunganisha Bluetooth
     if (navigator.bluetooth) {
       if (confirm('📡 Mashine ya Bluetooth Thermal haijaunganishwa bado.\n\nJe, ungependa kuiunganisha sasa hivi?')) {
         await window.connectBluetoothThermal();
@@ -220,8 +230,7 @@
       return;
     }
 
-    // 4. Fallback ya mwisho: Android Print Service / RawBT
-    try { window.print(); } catch (e) {}
+    window.print();
   };
 
   window.printOfficialReceiptWithQr = function(receiptId) {
@@ -229,8 +238,9 @@
     if (!pack) return alert('⚠️ Hakuna risiti iliyopatikana kwenye mfumo!');
     const { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
 
+    // QR Code halisi yenye margin kubwa (quiet zone) na ukubwa wa 160x160 ili kamera isome papo hapo
     const qrText = `SANGABUYE SEC | RISITI: ${rcNo} | JINA: ${stName.toUpperCase()} | KIDATO: ${clsName} | KIASI: TZS ${batchTotal.toLocaleString()} | SALIO: TZS ${balance.toLocaleString()} | TAREHE: ${dt}`;
-    const qrFallbackUrl = `https://qrserver.com{encodeURIComponent(qrText)}`;
+    const qrImgSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=160x160&margin=10&ecc=M&data=' + encodeURIComponent(qrText);
 
     const itemsRowsHtml = basketItems.map((it, i) => `
       <tr>
@@ -262,9 +272,9 @@
             <button type="button" onclick="document.getElementById('sgbReceiptPrintOverlay').remove()" style="background:#dc2626;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;">✕</button>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
-            <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11.5px;">📡 Unganisha Bluetooth POS</button>
-            <button type="button" onclick="connectUsbThermal()" style="background:#0f294a;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11.5px;">🔌 USB (PC)</button>
             <button type="button" onclick="printToThermalPrinterNow('${r.id}')" style="background:#059669;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:12px;">⚡ Print Thermal (Simu & PC)</button>
+            <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📡 Bluetooth (PC)</button>
+            <button type="button" onclick="connectUsbThermal()" style="background:#0f294a;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔌 USB (PC)</button>
             <button type="button" onclick="window.print()" style="background:#d97706;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📄 PDF</button>
           </div>
           <div id="sgbPrinterConnBadge" style="font-size:11px;"></div>
@@ -294,10 +304,8 @@
             <div style="display:flex;justify-content:space-between;font-size:11px;"><span>JUMLA ALIYOLIPA:</span><span>${allStPaid.toLocaleString()}/=</span></div>
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px;"><b>DENI LILILOBAKI:</b><b>TZS ${balance.toLocaleString()}/=</b></div>
           </div>
-          <div style="text-align:center;margin:8px 0;">
-            <div id="sgbRealQrBox" style="display:inline-block;padding:4px;background:#fff;">
-              <img src="${qrFallbackUrl}" width="125" height="125" alt="QR Code" style="display:block;margin:0 auto;">
-            </div>
+          <div style="text-align:center;margin:8px 0;background:#fff;padding:4px;">
+            <img src="${qrImgSrc}" width="150" height="150" alt="QR Code" style="display:block;margin:0 auto;">
             <div style="font-size:9.5px;font-weight:bold;margin-top:3px;">SCAN QR KUHALALISHA RISITI</div>
           </div>
           <div style="font-size:10.5px;border-top:1px dashed #000;padding-top:5px;text-align:center;">
@@ -307,15 +315,6 @@
       </div>`;
     document.body.appendChild(overlay);
     updatePrinterStatusBadge();
-
-    // Kama maktaba ya QRCodeJS imeshapakiwa, chora QR ya papo hapo (Offline)
-    if (window.QRCode) {
-      const box = document.getElementById('sgbRealQrBox');
-      if (box) {
-        box.innerHTML = '';
-        new window.QRCode(box, { text: qrText, width: 125, height: 125, correctLevel: window.QRCode.CorrectLevel.M });
-      }
-    }
   };
 
   window.openAllReceiptsQrList = async function() {
@@ -333,7 +332,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
           <strong style="color:#0f294a;font-size:14.5px;">🧾 THERMAL PRINTER & RISITI ZOTE (${list.length})</strong>
           <div style="display:flex;gap:6px;">
-            <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📡 Unganisha Bluetooth</button>
+            <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📡 Bluetooth (PC)</button>
             <button type="button" onclick="connectUsbThermal()" style="background:#0f294a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔌 USB (PC)</button>
             <button type="button" onclick="document.getElementById('sgbAllReceiptsQrModal').remove()" style="background:#dc2626;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
           </div>
