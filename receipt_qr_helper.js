@@ -1,11 +1,11 @@
-  // SANGABUYE SIS - REAL SCANNABLE QR CODE + MOBILE & PC BLUETOOTH THERMAL PRINTER
+  // SANGABUYE SIS - REAL SCANNABLE QR CODE + APK BLUETOOTH THERMAL PRINTER
 (function() {
-  // Pakia maktaba halisi ya QRCodeJS kutoka Cloudflare CDN
-  if (!window.QRCode) {
-    const qScript = document.createElement('script');
-    qScript.src = 'https://cloudflare.com';
-    document.head.appendChild(qScript);
+  if (!window.qrcode) {
+    const s = document.createElement('script');
+    s.src = 'https://cloudflare.com';
+    document.head.appendChild(s);
   }
+
 
   let btCharacteristic = null;
   let usbWriter = null;
