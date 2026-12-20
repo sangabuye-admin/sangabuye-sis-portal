@@ -1,12 +1,31 @@
-// SANGABUYE SIS - UNIVERSAL THERMAL PRINTER (PC BLUETOOTH/USB + ANDROID PHONE RAWBT + QR)
+// SANGABUYE SIS - REAL SCANNABLE QR CODE + MULTI-ITEM CART RECEIPT + MOBILE & PC PRINT
 (function() {
+  // Pakia maktaba halisi ya QR Code ili kamera isome 100%
+  if (!window.qrcode) {
+    const qScript = document.createElement('script');
+    qScript.src = 'https://jsdelivr.net';
+    document.head.appendChild(qScript);
+  }
+
   let btCharacteristic = null;
   let usbWriter = null;
   let connectedPrinterName = '';
 
+  function buildRealQrHtml(text, cellSize = 3) {
+    try {
+      if (window.qrcode) {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(String(text));
+        qr.make();
+        return qr.createImgTag(cellSize, 4);
+      }
+    } catch (e) {}
+    return `<img src="https://qrserver.com{encodeURIComponent(text)}" width="115" height="115" alt="QR">`;
+  }
+
   window.connectBluetoothThermal = async function() {
     if (!navigator.bluetooth) {
-      return alert('⚠️ Kwenye simu/APK, tumia kitufe cha kijani "📱 Print Kwenye Simu (POS)" ambacho kinachapisha moja kwa moja kupitia Bluetooth ya simu (RawBT).');
+      return alert('ℹ️ Kwenye simu, bofya kitufe cha kijani "🖨️ Print Kwenye Simu / POS" — kinafungua Printa ya Bluetooth ya simu moja kwa moja bila kuhitaji programu ya ziada!');
     }
     try {
       const device = await navigator.bluetooth.requestDevice({
@@ -39,7 +58,7 @@
 
   window.connectUsbThermal = async function() {
     if (!navigator.serial) {
-      return alert('⚠️ USB Serial ni kwa ajili ya kompyuta (Chrome/Edge) pekee. Kwenye simu tumia kitufe cha "📱 Print Kwenye Simu (POS)".');
+      return alert('ℹ️ USB Serial ni kwa ajili ya kompyuta (PC). Kwenye simu tumia "🖨️ Print Kwenye Simu / POS".');
     }
     try {
       const port = await navigator.serial.requestPort();
@@ -58,11 +77,12 @@
     if (el) {
       el.innerHTML = connectedPrinterName
         ? `🟢 <b>PC Imeunganishwa:</b> ${connectedPrinterName}`
-        : `📱 <b>Simu:</b> Tumia <b>"Print Kwenye Simu (POS)"</b> | 💻 <b>PC:</b> Unganisha Bluetooth/USB kwanza`;
+        : `📱 <b>Simu:</b> Bofya <b>"Print Kwenye Simu / POS"</b> | 💻 <b>PC:</b> Unganisha Bluetooth/USB`;
       el.style.color = connectedPrinterName ? '#065f46' : '#1e3a8a';
     }
   }
 
+  // KUKUSANYA MICHANGO YOTE ILIYOWEKWA KWENYE KAPU MOJA (MULTI-ITEM CART)
   function getReceiptDataPack(receiptId) {
     const receipts = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('accounting_receipts') : [];
     const r = receiptId ? receipts.find(x => String(x.id) === String(receiptId)) : receipts[0];
@@ -70,24 +90,45 @@
 
     const stName = r.student_name || 'Mwanafunzi';
     const clsName = r.class_name || '-';
-    const amt = Number(r.amount_paid || 0);
     const rcNo = r.receipt_no || ('SGB-RCPT-' + String(r.id || Date.now()).slice(-5));
     const dt = r.tx_date || new Date().toISOString().slice(0, 10);
     const method = r.payment_method || r.channel || 'Benki / Control No';
-    const vote = r.fee_type || r.description || 'Ada na Michango ya Shule';
     const cashier = r.recorded_by || 'Ofisi ya Mhasibu';
 
+    // Tafuta michango yote ya kapu: ama ndani ya r.items / r.cart_items, AU rekodi zote zenye namba sawa ya risiti
+    let basketItems = [];
+    if (Array.isArray(r.items) && r.items.length > 0) {
+      basketItems = r.items.map(it => ({ name: it.name || it.fee_type || it.title || 'Mchango', amount: Number(it.amount || it.amount_paid || 0) }));
+    } else if (Array.isArray(r.cart_items) && r.cart_items.length > 0) {
+      basketItems = r.cart_items.map(it => ({ name: it.name || it.fee_type || 'Mchango', amount: Number(it.amount || it.amount_paid || 0) }));
+    } else if (typeof r.breakdown === 'string' && r.breakdown.includes(':')) {
+      basketItems = r.breakdown.split(',').map(part => {
+        const [k, v] = part.split(':');
+        return { name: (k || '').trim(), amount: Number(String(v || '0').replace(/[^0-9]/g, '')) };
+      }).filter(x => x.name);
+    } else {
+      const sameBatch = receipts.filter(x =>
+        (r.receipt_no && x.receipt_no === r.receipt_no) ||
+        ((x.student_name || '').toLowerCase() === stName.toLowerCase() && x.tx_date === dt && String(x.id) === String(r.id))
+      );
+      if (sameBatch.length > 1) {
+        basketItems = sameBatch.map(x => ({ name: x.fee_type || x.description || 'Mchango', amount: Number(x.amount_paid || 0) }));
+      } else {
+        basketItems = [{ name: r.fee_type || r.description || 'Ada na Michango ya Shule', amount: Number(r.amount_paid || 0) }];
+      }
+    }
+
+    const batchTotal = basketItems.reduce((s, it) => s + Number(it.amount || 0), 0) || Number(r.amount_paid || 0);
     const allStPaid = receipts.filter(x => (x.student_name || '').toLowerCase() === stName.toLowerCase()).reduce((s, x) => s + Number(x.amount_paid || 0), 0);
     const stObj = ((typeof SGB !== 'undefined' && SGB.select) ? SGB.select('academic_students') : []).find(s => (s.full_name || '').toLowerCase() === stName.toLowerCase()) || {};
     const cat = stObj.student_category || 'Kutwa';
     const fees = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('fee_structures').filter(f => f.source_fund === cat && (f.target_class === 'ALL' || f.target_class === clsName)) : [];
     const balance = Math.max(0, fees.reduce((s, f) => s + Number(f.amount || 0), 0) - allStPaid);
 
-    return { r, stName, clsName, amt, rcNo, dt, method, vote, cashier, allStPaid, cat, balance };
+    return { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance };
   }
-
   function buildEscPosBytes(pack) {
-    const { stName, clsName, amt, rcNo, dt, method, vote, cashier, allStPaid, cat, balance } = pack;
+    const { stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
     const enc = new TextEncoder();
     const bytes = [];
     const push = (...arr) => bytes.push(...arr);
@@ -110,19 +151,25 @@
     txt('TAREHE    : ' + dt);
     txt('MWANAFUNZI: ' + stName.toUpperCase());
     txt('KIDATO    : ' + clsName + ' (' + cat + ')');
-    txt('MALIPO    : ' + vote);
     txt('NJIA      : ' + method);
     txt('--------------------------------');
     push(0x1B, 0x45, 0x01);
-    txt('KIASI KILICHOLIPWA: TZS ' + amt.toLocaleString());
+    txt('MICHANGO ILIYOLIPWA:');
     push(0x1B, 0x45, 0x00);
-    txt('JUMLA ALIYOLIPA   : TZS ' + allStPaid.toLocaleString());
+    basketItems.forEach((it, idx) => {
+      txt(`${idx + 1}. ${it.name}: TZS ${Number(it.amount).toLocaleString()}`);
+    });
+    txt('--------------------------------');
     push(0x1B, 0x45, 0x01);
-    txt('SALIO (DENI)      : TZS ' + balance.toLocaleString());
+    txt('JUMLA YA RISITI HII: TZS ' + batchTotal.toLocaleString());
+    push(0x1B, 0x45, 0x00);
+    txt('JUMLA ALIYOLIPA    : TZS ' + allStPaid.toLocaleString());
+    push(0x1B, 0x45, 0x01);
+    txt('SALIO (DENI)       : TZS ' + balance.toLocaleString());
     push(0x1B, 0x45, 0x00);
     txt('--------------------------------');
 
-    const qrData = `SANGABUYE|${rcNo}|${stName.toUpperCase()}|PAID:${amt}|BAL:${balance}|${dt}`;
+    const qrData = `SANGABUYE SEC | RISITI: ${rcNo} | JINA: ${stName.toUpperCase()} | KIDATO: ${clsName} | KIASI: TZS ${batchTotal.toLocaleString()} | SALIO: TZS ${balance.toLocaleString()} | TAREHE: ${dt}`;
     const qrBytes = enc.encode(qrData);
     const pL = (qrBytes.length + 3) & 0xFF;
     const pH = ((qrBytes.length + 3) >> 8) & 0xFF;
@@ -140,29 +187,21 @@
     return new Uint8Array(bytes);
   }
 
-  // 4. CHAPISHA KWENYE SIMU (ANDROID BLUETOOTH POS KUPITIA RAWBT)
-  window.printOnMobileThermalPos = function(receiptId) {
+  window.printViaRawBtApp = function(receiptId) {
     const pack = getReceiptDataPack(receiptId);
-    if (!pack) return alert('⚠️ Hakuna risiti iliyopatikana!');
+    if (!pack) return;
     const bytes = buildEscPosBytes(pack);
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    const b64 = btoa(bin);
-    window.location.href = 'rawbt:base64,' + b64;
+    window.location.href = 'rawbt:base64,' + btoa(bin);
   };
 
-  // 5. CHAPISHA KWENYE PC (BLUETOOTH / USB DIRECT)
   window.sendDirectToThermalMachine = async function(receiptId) {
     const pack = getReceiptDataPack(receiptId);
     if (!pack) return alert('⚠️ Hakuna risiti iliyochaguliwa!');
-
     if (!btCharacteristic && !usbWriter) {
-      if (/Android/i.test(navigator.userAgent)) {
-        return printOnMobileThermalPos(receiptId);
-      }
-      return alert('⚠️ Kwenye Kompyuta (PC): Bofya kwanza "📡 Bluetooth (PC)" au "🔌 USB (PC)".\n\n📱 Kwenye Simu: Bofya kitufe cha kijani "📱 Print Kwenye Simu (POS)".');
+      return window.print();
     }
-
     const payload = buildEscPosBytes(pack);
     try {
       if (btCharacteristic) {
@@ -180,27 +219,20 @@
       alert('❌ Hitilafu ya kuchapisha: ' + err.message);
     }
   };
-  function generateReceiptQrSvg(payloadText, sizePx = 92) {
-    const str = String(payloadText || 'SGB-RCPT');
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-    const N = 21; let rects = '';
-    const isF = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= N - 7) || (r >= N - 7 && c < 7);
-    const fBox = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
-    rects += fBox(0,0) + fBox(N-7,0) + fBox(0,N-7);
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      if (!isF(r, c) && (((h >>> ((r+c)%24)) ^ (r*31+c*17) ^ str.charCodeAt((r*N+c)%str.length)) & 1)) {
-        rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000"/>`;
-      }
-    }
-    return `<svg viewBox="-1 -1 23 23" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/>${rects}</svg>`;
-  }
 
   window.printOfficialReceiptWithQr = function(receiptId) {
     const pack = getReceiptDataPack(receiptId);
     if (!pack) return alert('⚠️ Hakuna risiti iliyopatikana kwenye mfumo!');
-    const { r, stName, clsName, amt, rcNo, dt, method, vote, cashier, allStPaid, cat, balance } = pack;
-    const qrSvg = generateReceiptQrSvg(`SANGABUYE|${rcNo}|${stName}|PAID:${amt}|BAL:${balance}|${dt}`, 100);
+    const { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
+
+    const qrText = `SANGABUYE SEC | RISITI: ${rcNo} | JINA: ${stName.toUpperCase()} | KIDATO: ${clsName} | KIASI: TZS ${batchTotal.toLocaleString()} | SALIO: TZS ${balance.toLocaleString()} | TAREHE: ${dt}`;
+    const qrImgHtml = buildRealQrHtml(qrText, 3);
+
+    const itemsRowsHtml = basketItems.map((it, i) => `
+      <tr>
+        <td style="padding:3px 0;border-bottom:1px dotted #94a3b8;">${i + 1}. ${it.name}</td>
+        <td style="padding:3px 0;border-bottom:1px dotted #94a3b8;text-align:right;"><b>${Number(it.amount).toLocaleString()}/=</b></td>
+      </tr>`).join('');
 
     let overlay = document.getElementById('sgbReceiptPrintOverlay');
     if (overlay) overlay.remove();
@@ -225,12 +257,12 @@
             <strong style="font-size:12px;color:#0f294a;">🖨️ CHAPISHA RISITI (SIMU & PC):</strong>
             <button type="button" onclick="document.getElementById('sgbReceiptPrintOverlay').remove()" style="background:#dc2626;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;">✕</button>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-            <button type="button" onclick="printOnMobileThermalPos('${r.id}')" style="background:#059669;color:#fff;border:none;padding:7px 11px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11.5px;">📱 Print Kwenye Simu (POS)</button>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+            <button type="button" onclick="window.print()" style="background:#059669;color:#fff;border:none;padding:7px 11px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖨️ Print Kwenye Simu / PDF</button>
             <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 9px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📡 BT (PC)</button>
             <button type="button" onclick="connectUsbThermal()" style="background:#0f294a;color:#fff;border:none;padding:6px 9px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔌 USB (PC)</button>
             <button type="button" onclick="sendDirectToThermalMachine('${r.id}')" style="background:#7c3aed;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">⚡ Print (PC)</button>
-            <button type="button" onclick="window.print()" style="background:#d97706;color:#fff;border:none;padding:6px 9px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📄 PDF</button>
+            <button type="button" onclick="printViaRawBtApp('${r.id}')" style="background:#475569;color:#fff;border:none;padding:6px 8px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:10.5px;">📲 RawBT</button>
           </div>
           <div id="sgbPrinterConnBadge" style="font-size:11px;"></div>
         </div>
@@ -243,21 +275,24 @@
             <div style="font-size:10.5px;">SIMU: 0784 755 173</div>
             <div style="font-weight:bold;font-size:12px;margin-top:4px;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 0;">RISITI YA MALIPO (POS)</div>
           </div>
-          <div style="font-size:11.5px;">
+          <div style="font-size:11.5px;margin-bottom:6px;">
             <div><b>RISITI NA:</b> ${rcNo}</div>
             <div><b>TAREHE:</b> ${dt}</div>
             <div><b>MWANAFUNZI:</b> ${stName.toUpperCase()}</div>
             <div><b>KIDATO:</b> ${clsName} (${cat})</div>
-            <div><b>MALIPO:</b> ${vote}</div>
             <div><b>NJIA:</b> ${method}</div>
           </div>
+          <div style="border-top:1.5px dashed #000;padding-top:4px;margin-bottom:4px;">
+            <div style="font-weight:bold;font-size:11.5px;margin-bottom:2px;">MICHANGO ILIYOLIPWA (${basketItems.length}):</div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;">${itemsRowsHtml}</table>
+          </div>
           <div style="border-top:1.5px dashed #000;border-bottom:1.5px dashed #000;padding:6px 0;margin:6px 0;font-size:12.5px;">
-            <div style="display:flex;justify-content:space-between;"><b>KIASI:</b><b>TZS ${amt.toLocaleString()}/=</b></div>
+            <div style="display:flex;justify-content:space-between;"><b>JUMLA RISITI HII:</b><b>TZS ${batchTotal.toLocaleString()}/=</b></div>
             <div style="display:flex;justify-content:space-between;font-size:11px;"><span>JUMLA ALIYOLIPA:</span><span>${allStPaid.toLocaleString()}/=</span></div>
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px;"><b>DENI LILILOBAKI:</b><b>TZS ${balance.toLocaleString()}/=</b></div>
           </div>
           <div style="text-align:center;margin:8px 0;">
-            ${qrSvg}
+            ${qrImgHtml}
             <div style="font-size:9.5px;font-weight:bold;margin-top:2px;">SCAN QR KUHALALISHA RISITI</div>
           </div>
           <div style="font-size:10.5px;border-top:1px dashed #000;padding-top:5px;text-align:center;">
@@ -282,7 +317,7 @@
     box.innerHTML = `
       <div style="background:#fff;width:100%;max-width:820px;max-height:88vh;overflow-y:auto;border-radius:12px;padding:16px;font-family:'Segoe UI',sans-serif;box-shadow:0 15px 40px rgba(0,0,0,0.35);">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-          <strong style="color:#0f294a;font-size:14.5px;">🧾 THERMAL PRINTER & RISITI ZOTE (${list.length})</strong>
+          <strong style="color:#0f294a;font-size:14.5px;">🧾 RISITI ZOTE ZENYE QR CODE & THERMAL (${list.length})</strong>
           <div style="display:flex;gap:6px;">
             <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📡 BT (PC)</button>
             <button type="button" onclick="connectUsbThermal()" style="background:#0f294a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔌 USB (PC)</button>
@@ -307,9 +342,8 @@
               <td style="border:1px solid #cbd5e1;padding:6px;"><b>${r.receipt_no || ('SGB-' + String(r.id).slice(-5))}</b></td>
               <td style="border:1px solid #cbd5e1;padding:6px;"><b>${r.student_name || '-'}</b> (${r.class_name || '-'})</td>
               <td style="border:1px solid #cbd5e1;padding:6px;color:#059669;font-weight:bold;">${Number(r.amount_paid || 0).toLocaleString()}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;white-space:nowrap;">
-                <button type="button" onclick="printOnMobileThermalPos('${r.id}')" style="background:#059669;color:#fff;border:none;padding:5px 8px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;margin-right:3px;">📱 Simu POS</button>
-                <button type="button" onclick="printOfficialReceiptWithQr('${r.id}')" style="background:#1d4ed8;color:#fff;border:none;padding:5px 8px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;">💻 PC / PDF</button>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">
+                <button type="button" onclick="printOfficialReceiptWithQr('${r.id}')" style="background:#059669;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;">🧾 Fungua & Print</button>
               </td>
             </tr>`).join('') || '<tr><td colspan="5" style="padding:12px;text-align:center;">Hakuna risiti zilizorekodiwa bado.</td></tr>'}
           </tbody>
@@ -332,7 +366,7 @@
       SGB.insert = function(table, record) {
         const res = origInsert(table, record);
         if (table === 'accounting_receipts' && res && res.id) {
-          setTimeout(() => printOfficialReceiptWithQr(res.id), 250);
+          setTimeout(() => printOfficialReceiptWithQr(res.id), 300);
         }
         return res;
       };
