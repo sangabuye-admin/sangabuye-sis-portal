@@ -523,12 +523,12 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
             <button type="button" class="btn btn-amber" onclick="sendAllPayrollPreAudit()">📤 Tuma Kwa Pre-Audit</button>
             <button type="button" class="btn btn-green" onclick="payAllApprovedStaff()">💵 Lipa Walioidhinishwa</button>
-            <button type="button" class="btn btn-blue" onclick="printPayrollPV()">🖨️ Print FFARS PV</button>
+            <button type="button" class="btn btn-blue" onclick="printPayrollPV()">🖨️ Print  PV</button>
           </div>
           <table><tr><th>Mtumishi</th><th>Kazi</th><th>Chanzo</th><th>Net Pay</th><th>Hali</th><th>Hatua & Salary Pay Slip</th></tr>
           ${staff.map(s => `<tr><td><b>${s.name || s.staff_name}</b></td><td>${s.job_title||'-'}</td><td>${s.source_fund||'Kutwa'}</td><td><b>${Number(s.net_pay).toLocaleString()}</b></td><td>${s.status}</td>
           <td>
-            ${s.status === 'Pre-Audited & Approved' ? `<button type="button" class="btn btn-green" onclick="paySingleStaff('${s.id}')">💵 Lipa</button>` : ''}
+          ${(s.status || '').includes('Approved') && s.status !== 'Paid' ? `<button type="button" class="btn btn-green" onclick="paySingleStaff('${s.id}')">💵 Lipa</button>` : ''}
             ${s.status === 'Paid' ? `
               <button type="button" class="btn btn-amber" onclick="printSalarySlip('${s.id}', 'THERMAL')">🧾 Slip (Thermal)</button>
               <button type="button" class="btn btn-blue" onclick="printSalarySlip('${s.id}', 'A4')">📄 Slip (A4 PDF)</button>
