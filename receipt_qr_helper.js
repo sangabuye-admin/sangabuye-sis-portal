@@ -1,55 +1,34 @@
-// SANGABUYE SIS - DEEP CART INTERCEPTOR + SCANNABLE QR + THERMAL PRINTER (PC & APK)
+// SANGABUYE SIS - EXACT CART & RECEIPT_NUMBER READER + SCANNABLE QR + THERMAL PRINTER
 (function() {
   let btCharacteristic = null;
   let usbWriter = null;
   let connectedPrinterName = '';
-  let lastCartSnapshot = [];
+  let capturedCartItems = [];
 
-  // 1. Daka kapu la michango mubashara kila linapobadilika kwenye skrini ya Mhasibu
-  function scanLiveCartFromPage() {
-    const found = [];
-    // Kagua jedwali au kadi zote za kapu kwenye ukurasa
-    document.querySelectorAll('table tbody tr, .cart-item, .basket-row, li').forEach(row => {
-      const txt = (row.innerText || '').trim();
-      if (!txt || txt.length < 4 || txt.length > 180) return;
-      if (/^(tarehe|risiti|mwanafunzi|jumla|total|salio|deni|action|hatua|na\.)/i.test(txt)) return;
-
-      // Tafuta jina na kiasi cha pesa kwenye mstari huo (mf. "Chakula   15,000" au "Ulinzi - TZS 5,000")
-      const tds = row.querySelectorAll('td');
-      if (tds.length >= 2) {
-        const c0 = (tds[0].innerText || '').trim();
-        const c1 = (tds[1].innerText || '').trim();
-        const c2 = tds[2] ? (tds[2].innerText || '').trim() : '';
-        const n1 = Number(c1.replace(/[^0-9]/g, ''));
-        const n2 = Number(c2.replace(/[^0-9]/g, ''));
-        if (c0 && isNaN(Number(c0)) && n1 >= 100 && n1 < 50000000) {
-          found.push({ name: c0, amount: n1 });
-        } else if (c1 && isNaN(Number(c1)) && n2 >= 100 && n2 < 50000000) {
-          found.push({ name: c1, amount: n2 });
-        }
-      }
-    });
-
-    // Kagua pia kama kuna variable ya global ya kapu kwenye window
-    for (const k of ['cart', 'feeCart', 'basket', 'receiptCart', 'selectedFees', 'paymentItems']) {
-      if (Array.isArray(window[k]) && window[k].length > 0) {
-        return window[k].map(it => ({
-          name: it.name || it.fee_type || it.particulars || it.item_name || it.title || 'Mchango',
-          amount: Number(it.amount || it.amount_paid || it.price || 0)
-        }));
+  // Daka michango yote iliyomo kwenye #cartTableArea kabla finalizeCartReceipt() haijaisafisha
+  document.addEventListener('click', function(ev) {
+    const btn = ev.target && ev.target.closest('button');
+    if (!btn) return;
+    const onClk = btn.getAttribute('onclick') || '';
+    if (onClk.includes('finalizeCartReceipt') || (btn.innerText || '').includes('Hifadhi Risiti')) {
+      const cartArea = document.getElementById('cartTableArea');
+      if (cartArea) {
+        const items = [];
+        cartArea.querySelectorAll('tbody tr, tr').forEach(tr => {
+          const tds = tr.querySelectorAll('td');
+          if (tds.length >= 3) {
+            const catName = (tds[0].innerText || '').trim();
+            const srcName = (tds[1].innerText || '').trim();
+            const amtVal = Number((tds[2].innerText || '').replace(/[^0-9]/g, ''));
+            if (catName && !/^(mchango|aina|jumla|total)/i.test(catName) && amtVal > 0) {
+              items.push({ name: `${catName} (${srcName})`, amount: amtVal });
+            }
+          }
+        });
+        if (items.length > 0) capturedCartItems = items;
       }
     }
-    return found;
-  }
-
-  // Fuatilia mabadiliko ya skrini ya Mhasibu ili kuhifadhi kapu kabla halijafutwa
-  const domWatcher = new MutationObserver(() => {
-    const snap = scanLiveCartFromPage();
-    if (snap.length > 0) lastCartSnapshot = snap;
-  });
-  window.addEventListener('DOMContentLoaded', () => {
-    domWatcher.observe(document.body, { childList: true, subtree: true });
-  });
+  }, true);
 
   window.connectBluetoothThermal = async function() {
     if (!navigator.bluetooth) {
@@ -116,93 +95,61 @@
     }
   }
 
-  function parseAnyCartRepresentation(r) {
-    // 1. Pekua sifa ZOTE za rekodi r (hata kama ni JSON string au array)
-    for (const [k, v] of Object.entries(r)) {
-      if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object') {
-        return v.map(it => ({
-          name: it.name || it.item_name || it.fee_type || it.particulars || it.title || it.label || 'Mchango',
-          amount: Number(it.amount || it.amount_paid || it.paid || it.value || 0)
-        }));
-      }
-      if (typeof v === 'string' && v.trim().startsWith('[') && v.trim().endsWith(']')) {
-        try {
-          const parsed = JSON.parse(v);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map(it => ({
-              name: it.name || it.item_name || it.fee_type || it.particulars || it.title || 'Mchango',
-              amount: Number(it.amount || it.amount_paid || it.paid || 0)
-            }));
-          }
-        } catch (e) {}
-      }
-    }
-
-    // 2. Pekua maandishi yenye michango mingi iliyotenganishwa na +, koma, |, au mstari mpya
-    const skipKeys = new Set(['id', 'student_name', 'class_name', 'prem_no', 'receipt_no', 'tx_date', 'created_at', 'updated_at', 'recorded_by', 'payment_method', 'channel', 'amount_paid', 'total_amount', 'balance', 'status']);
-    for (const [k, v] of Object.entries(r)) {
-      if (skipKeys.has(k) || typeof v !== 'string') continue;
-      const str = v.trim();
-      if (str.length < 3) continue;
-      if (/[,;\n|+]/.test(str)) {
-        const parts = str.split(/[,;\n|+]+/).map(p => p.trim()).filter(Boolean);
-        if (parts.length > 1) {
-          return parts.map(p => {
-            const m = p.match(/^(.+?)[:\-–=\(\[]\s*(?:TZS|TSH)?\s*([0-9,]+)/i);
-            return m ? { name: m[1].trim(), amount: Number(m[2].replace(/,/g, '')) } : { name: p, amount: 0 };
-          });
-        }
-      }
-    }
-    return null;
-  }
-
   function getReceiptDataPack(receiptId) {
     const receipts = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('accounting_receipts') : [];
     const r = receiptId ? receipts.find(x => String(x.id) === String(receiptId)) : receipts[0];
     if (!r) return null;
 
     const stName = r.student_name || 'Mwanafunzi';
-    const clsName = r.class_name || '-';
-    const rcNo = r.receipt_no || ('SGB-RCPT-' + String(r.id || Date.now()).slice(-5));
-    const dt = r.tx_date || new Date().toISOString().slice(0, 10);
-    const method = r.payment_method || r.channel || 'Benki / Control No';
+    const regNo = r.student_reg_no || r.prem_no || '-';
+    const rcNo = r.receipt_number || r.receipt_no || ('SGB-' + String(r.id || Date.now()).slice(-5));
+    const dt = r.created_at || r.tx_date || new Date().toISOString().slice(0, 10);
+    const method = r.payment_method || 'CRDB Bank';
     const cashier = r.recorded_by || 'Ofisi ya Mhasibu';
-    const batchTotal = Number(r.amount_paid || 0);
 
-    let basketItems = parseAnyCartRepresentation(r);
+    // 1. Tafuta rekodi ZOTE zenye receipt_number sawa (kwa sababu kapu linahifadhi kila mchango na receipt_number moja)
+    const batchRows = receipts.filter(x => r.receipt_number && x.receipt_number && String(x.receipt_number) === String(r.receipt_number));
 
-    // 3. Kama bado haijapatikana ndani ya r, angalia rekodi zingine zenye receipt_no moja
-    if (!basketItems) {
-      const sameNoRows = receipts.filter(x => r.receipt_no && x.receipt_no && String(x.receipt_no) === String(r.receipt_no));
-      if (sameNoRows.length > 1) {
-        basketItems = sameNoRows.map(x => ({
-          name: x.particulars || x.item_name || x.fee_type || x.notes || x.description || 'Mchango',
-          amount: Number(x.amount_paid || 0)
-        }));
-      }
+    let basketItems = [];
+    if (batchRows.length > 1) {
+      basketItems = batchRows.map(x => ({
+        name: `${x.payment_category || 'Mchango'}${x.source_fund ? ' (' + x.source_fund + ')' : ''}`,
+        amount: Number(x.amount_paid || 0)
+      }));
+    } else if (r.payment_category && /[,;\n|+]/.test(r.payment_category)) {
+      const parts = r.payment_category.split(/[,;\n|+]+/).map(p => p.trim()).filter(Boolean);
+      basketItems = parts.map(p => {
+        const m = p.match(/^(.+?)[:\-–=\(\[]\s*(?:TZS|TSH)?\s*([0-9,]+)/i);
+        return m ? { name: m[1].trim(), amount: Number(m[2].replace(/,/g, '')) } : { name: p, amount: 0 };
+      });
+    } else if (capturedCartItems.length > 1) {
+      basketItems = capturedCartItems;
+    } else {
+      basketItems = [{
+        name: `${r.payment_category || 'Malipo ya Shule'}${r.source_fund ? ' (' + r.source_fund + ')' : ''}`,
+        amount: Number(r.amount_paid || 0)
+      }];
     }
 
-    // 4. Tumia kapu lililokamatwa mubashara kutoka skrini ya Mhasibu ikiwa jumla yake inalingana na risiti!
-    if (!basketItems && lastCartSnapshot.length > 0) {
-      const snapSum = lastCartSnapshot.reduce((s, it) => s + Number(it.amount || 0), 0);
-      if (snapSum === batchTotal || lastCartSnapshot.length > 1) {
-        basketItems = lastCartSnapshot;
-      }
-    }
+    const batchTotal = batchRows.length > 1
+      ? batchRows.reduce((s, x) => s + Number(x.amount_paid || 0), 0)
+      : (Number(r.amount_paid || 0) || basketItems.reduce((s, it) => s + Number(it.amount || 0), 0));
 
-    if (!basketItems || basketItems.length === 0) {
-      const singleLabel = r.particulars || r.item_name || r.fee_type || r.notes || r.description || ('Malipo (' + rcNo + ')');
-      basketItems = [{ name: singleLabel, amount: batchTotal }];
-    }
+    const allStPaid = receipts
+      .filter(x => (x.student_name || '').toLowerCase() === stName.toLowerCase())
+      .reduce((s, x) => s + Number(x.amount_paid || 0), 0);
 
-    const allStPaid = receipts.filter(x => (x.student_name || '').toLowerCase() === stName.toLowerCase()).reduce((s, x) => s + Number(x.amount_paid || 0), 0);
-    const stObj = ((typeof SGB !== 'undefined' && SGB.select) ? SGB.select('academic_students') : []).find(s => (s.full_name || '').toLowerCase() === stName.toLowerCase()) || {};
-    const cat = stObj.student_category || 'Kutwa';
-    const fees = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('fee_structures').filter(f => f.source_fund === cat && (f.target_class === 'ALL' || f.target_class === clsName)) : [];
+    const stObj = ((typeof SGB !== 'undefined' && SGB.select) ? SGB.select('academic_students') : [])
+      .find(s => (s.full_name || '').toLowerCase() === stName.toLowerCase()) || {};
+    const clsName = stObj.class_name || r.class_name || '-';
+    const cat = r.source_fund || stObj.student_category || 'Kutwa';
+
+    const fees = (typeof SGB !== 'undefined' && SGB.select)
+      ? SGB.select('fee_structures').filter(f => f.source_fund === cat && (f.target_class === 'ALL' || f.target_class === clsName))
+      : [];
     const balance = Math.max(0, fees.reduce((s, f) => s + Number(f.amount || 0), 0) - allStPaid);
 
-    return { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance };
+    return { r, stName, regNo, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance };
   }
   (function loadQrLib() {
     if (window.QRCode) return;
@@ -212,7 +159,7 @@
   })();
 
   function buildEscPosBytes(pack) {
-    const { stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
+    const { stName, regNo, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, balance } = pack;
     const enc = new TextEncoder();
     const bytes = [];
     const push = (...arr) => bytes.push(...arr);
@@ -234,7 +181,7 @@
     txt('RISITI NA : ' + rcNo);
     txt('TAREHE    : ' + dt);
     txt('MWANAFUNZI: ' + stName.toUpperCase());
-    txt('KIDATO    : ' + clsName + ' (' + cat + ')');
+    txt('REG / KID : ' + regNo + ' (' + clsName + ')');
     txt('NJIA      : ' + method);
     txt('--------------------------------');
     push(0x1B, 0x45, 0x01);
@@ -253,7 +200,7 @@
     push(0x1B, 0x45, 0x00);
     txt('--------------------------------');
 
-    const qrData = `SGB|${rcNo}|${stName.toUpperCase()}|${clsName}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
+    const qrData = `SGB|${rcNo}|${stName.toUpperCase()}|${regNo}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
     const qrBytes = enc.encode(qrData);
     const pL = (qrBytes.length + 3) & 0xFF;
     const pH = ((qrBytes.length + 3) >> 8) & 0xFF;
@@ -303,7 +250,7 @@
         "RISITI NA : " + pack.rcNo + "\n" +
         "TAREHE    : " + pack.dt + "\n" +
         "MWANAFUNZI: " + pack.stName.toUpperCase() + "\n" +
-        "KIDATO    : " + pack.clsName + " (" + pack.cat + ")\n" +
+        "REG / KID : " + pack.regNo + " (" + pack.clsName + ")\n" +
         "NJIA      : " + pack.method + "\n" +
         "--------------------------------\n" +
         pack.basketItems.map((it, i) => `${i + 1}. ${it.name}${it.amount > 0 ? ': TZS ' + Number(it.amount).toLocaleString() : ''}`).join("\n") + "\n" +
@@ -360,9 +307,9 @@
   window.printOfficialReceiptWithQr = function(receiptId) {
     const pack = getReceiptDataPack(receiptId);
     if (!pack) return alert('⚠️ Hakuna risiti iliyopatikana kwenye mfumo!');
-    const { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
+    const { r, stName, regNo, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, balance } = pack;
 
-    const qrText = `SGB|${rcNo}|${stName.toUpperCase()}|${clsName}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
+    const qrText = `SGB|${rcNo}|${stName.toUpperCase()}|${regNo}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
     const itemsRowsHtml = basketItems.map((it, i) => `
       <tr>
         <td style="padding:3px 0;border-bottom:1px dotted #000;">${i + 1}. ${it.name}</td>
@@ -413,7 +360,7 @@
             <div><b>RISITI NA:</b> ${rcNo}</div>
             <div><b>TAREHE:</b> ${dt}</div>
             <div><b>MWANAFUNZI:</b> ${stName.toUpperCase()}</div>
-            <div><b>KIDATO:</b> ${clsName} (${cat})</div>
+            <div><b>REG / KID:</b> ${regNo} (${clsName})</div>
             <div><b>NJIA:</b> ${method}</div>
           </div>
           <div style="border-top:1.5px dashed #000;padding-top:4px;margin-bottom:4px;">
@@ -461,6 +408,17 @@
   window.openAllReceiptsQrList = async function() {
     if (typeof SGB !== 'undefined' && SGB.pullFromCloud) await SGB.pullFromCloud('accounting_receipts');
     const list = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('accounting_receipts') : [];
+    // Panga risiti kwa receipt_number moja ili kapu zima lionekane kama risiti moja
+    const seen = new Set();
+    const uniqueReceipts = [];
+    list.forEach(r => {
+      const key = r.receipt_number || r.id;
+      if (!seen.has(key)) {
+        seen.add(key);
+        uniqueReceipts.push(r);
+      }
+    });
+
     let box = document.getElementById('sgbAllReceiptsQrModal');
     if (box) box.remove();
 
@@ -471,7 +429,7 @@
     box.innerHTML = `
       <div style="background:#fff;width:100%;max-width:820px;max-height:88vh;overflow-y:auto;border-radius:12px;padding:16px;font-family:'Segoe UI',sans-serif;box-shadow:0 15px 40px rgba(0,0,0,0.35);">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-          <strong style="color:#0f294a;font-size:14.5px;">🧾 THERMAL PRINTER & RISITI ZOTE (${list.length})</strong>
+          <strong style="color:#0f294a;font-size:14.5px;">🧾 THERMAL PRINTER & RISITI ZOTE (${uniqueReceipts.length})</strong>
           <div style="display:flex;gap:6px;">
             <button type="button" onclick="connectBluetoothThermal()" style="background:#1d4ed8;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">📡 Bluetooth (PC)</button>
             <button type="button" onclick="connectUsbThermal()" style="background:#0f294a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:11px;">🔌 USB (PC)</button>
@@ -486,20 +444,24 @@
               <th style="border:1px solid #cbd5e1;padding:6px;">Tarehe</th>
               <th style="border:1px solid #cbd5e1;padding:6px;">Risiti Na.</th>
               <th style="border:1px solid #cbd5e1;padding:6px;">Mwanafunzi</th>
-              <th style="border:1px solid #cbd5e1;padding:6px;">Kiasi (TZS)</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Jumla ya Risiti (TZS)</th>
               <th style="border:1px solid #cbd5e1;padding:6px;">Chapisha</th>
             </tr>
           </thead>
           <tbody>
-            ${list.map(r => `<tr class="qr-rcpt-row">
-              <td style="border:1px solid #cbd5e1;padding:6px;">${r.tx_date || '-'}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;"><b>${r.receipt_no || ('SGB-' + String(r.id).slice(-5))}</b></td>
-              <td style="border:1px solid #cbd5e1;padding:6px;"><b>${r.student_name || '-'}</b> (${r.class_name || '-'})</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;color:#059669;font-weight:bold;">${Number(r.amount_paid || 0).toLocaleString()}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">
-                <button type="button" onclick="printOfficialReceiptWithQr('${r.id}')" style="background:#059669;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;">🧾 Fungua & Print</button>
-              </td>
-            </tr>`).join('') || '<tr><td colspan="5" style="padding:12px;text-align:center;">Hakuna risiti zilizorekodiwa bado.</td></tr>'}
+            ${uniqueReceipts.map(r => {
+              const pack = getReceiptDataPack(r.id);
+              const tot = pack ? pack.batchTotal : Number(r.amount_paid || 0);
+              return `<tr class="qr-rcpt-row">
+                <td style="border:1px solid #cbd5e1;padding:6px;">${r.created_at || r.tx_date || '-'}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;"><b>${r.receipt_number || ('SGB-' + String(r.id).slice(-5))}</b></td>
+                <td style="border:1px solid #cbd5e1;padding:6px;"><b>${r.student_name || '-'}</b> <small>(${r.student_reg_no || '-'})</small></td>
+                <td style="border:1px solid #cbd5e1;padding:6px;color:#059669;font-weight:bold;">${tot.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">
+                  <button type="button" onclick="printOfficialReceiptWithQr('${r.id}')" style="background:#059669;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11px;">🧾 Fungua & Print</button>
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="5" style="padding:12px;text-align:center;">Hakuna risiti zilizorekodiwa bado.</td></tr>'}
           </tbody>
         </table>
       </div>`;
@@ -527,7 +489,7 @@
           clearTimeout(batchTimer);
           batchTimer = setTimeout(() => {
             printOfficialReceiptWithQr(lastInsertedReceiptId);
-          }, 500);
+          }, 600);
         }
         return res;
       };
