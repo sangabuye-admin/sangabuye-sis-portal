@@ -1,4 +1,4 @@
-// SANGABUYE SIS - UNIVERSAL THERMAL PRINTER (PC BLUETOOTH/USB + APK NATIVE QR) & SCANNABLE PRINT QR
+// SANGABUYE SIS - MULTI-ITEM CART RECEIPT COLLECTOR + OFFLINE SCANNABLE QR + THERMAL PRINTER
 (function() {
   let btCharacteristic = null;
   let usbWriter = null;
@@ -6,7 +6,7 @@
 
   window.connectBluetoothThermal = async function() {
     if (!navigator.bluetooth) {
-      return alert('ℹ️ Kwenye App ya Simu (.APK), tumia kitufe cha juu "📡 Unganisha Bluetooth Printer" kisha ubofye "⚡ Print Thermal (Simu & PC)".');
+      return alert('ℹ️ Kwenye App ya Simu (.APK), chagua mashine juu kwenye "📡 Unganisha Bluetooth Printer" kisha ubofye "⚡ Print Thermal".');
     }
     try {
       const device = await navigator.bluetooth.requestDevice({
@@ -69,6 +69,7 @@
     }
   }
 
+  // KUKUSANYA MICHANGO YOTE YA KAPU MOJA (HATA KAMA ILIHIFADHIWA KAMA REKODI NYINGI TOFAUTI)
   function getReceiptDataPack(receiptId) {
     const receipts = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('accounting_receipts') : [];
     const r = receiptId ? receipts.find(x => String(x.id) === String(receiptId)) : receipts[0];
@@ -82,22 +83,32 @@
     const cashier = r.recorded_by || 'Ofisi ya Mhasibu';
 
     let basketItems = [];
+
+    // 1. Angalia kama imehifadhiwa kama array ndani ya rekodi
     if (Array.isArray(r.items) && r.items.length > 0) {
       basketItems = r.items.map(it => ({ name: it.name || it.fee_type || it.title || 'Mchango', amount: Number(it.amount || it.amount_paid || 0) }));
     } else if (Array.isArray(r.cart_items) && r.cart_items.length > 0) {
       basketItems = r.cart_items.map(it => ({ name: it.name || it.fee_type || 'Mchango', amount: Number(it.amount || it.amount_paid || 0) }));
-    } else if (typeof r.breakdown === 'string' && r.breakdown.includes(':')) {
-      basketItems = r.breakdown.split(',').map(part => {
-        const [k, v] = part.split(':');
-        return { name: (k || '').trim(), amount: Number(String(v || '0').replace(/[^0-9]/g, '')) };
-      }).filter(x => x.name);
     } else {
-      const sameBatch = receipts.filter(x =>
-        (r.receipt_no && x.receipt_no === r.receipt_no) ||
-        ((x.student_name || '').toLowerCase() === stName.toLowerCase() && x.tx_date === dt && String(x.id) === String(r.id))
-      );
-      if (sameBatch.length > 1) {
-        basketItems = sameBatch.map(x => ({ name: x.fee_type || x.description || 'Mchango', amount: Number(x.amount_paid || 0) }));
+      // 2. Kusanya rekodi ZOTE za mwanafunzi huyo zenye receipt_no sawa AU zilizolipwa tarehe/wakati mmoja
+      const rTime = r.created_at ? new Date(r.created_at).getTime() : 0;
+      const groupRows = receipts.filter(x => {
+        if ((x.student_name || '').toLowerCase() !== stName.toLowerCase()) return false;
+        if (r.receipt_no && x.receipt_no && String(x.receipt_no) === String(r.receipt_no)) return true;
+        if (x.tx_date === dt) {
+          if (rTime && x.created_at) {
+            return Math.abs(new Date(x.created_at).getTime() - rTime) <= 15000; // ndani ya sekunde 15
+          }
+          return true;
+        }
+        return String(x.id) === String(r.id);
+      });
+
+      if (groupRows.length > 0) {
+        basketItems = groupRows.map(x => ({
+          name: x.fee_type || x.vote_head || x.description || 'Mchango wa Shule',
+          amount: Number(x.amount_paid || 0)
+        }));
       } else {
         basketItems = [{ name: r.fee_type || r.description || 'Ada na Michango ya Shule', amount: Number(r.amount_paid || 0) }];
       }
@@ -112,6 +123,14 @@
 
     return { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance };
   }
+  // Pakia maktaba halisi ya QR Code (QRCodeJS)
+  (function loadQrLib() {
+    if (window.QRCode) return;
+    const s = document.createElement('script');
+    s.src = 'https://' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    document.head.appendChild(s);
+  })();
+
   function buildEscPosBytes(pack) {
     const { stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
     const enc = new TextEncoder();
@@ -139,7 +158,7 @@
     txt('NJIA      : ' + method);
     txt('--------------------------------');
     push(0x1B, 0x45, 0x01);
-    txt('MICHANGO ILIYOLIPWA:');
+    txt('MICHANGO ILIYOLIPWA (' + basketItems.length + '):');
     push(0x1B, 0x45, 0x00);
     basketItems.forEach((it, idx) => {
       txt(`${idx + 1}. ${it.name}: TZS ${Number(it.amount).toLocaleString()}`);
@@ -176,7 +195,6 @@
     const pack = getReceiptDataPack(receiptId);
     if (!pack) return alert('⚠️ Hakuna risiti iliyochaguliwa!');
 
-    // 1. Kama imefunguliwa ndani ya App ya Android (.APK ya MIT App Inventor) -> Tuma maandishi + ESC/POS Native QR
     if (window.AppInventor && window.AppInventor.setWebViewString) {
       const qrShort = `SGB|${pack.rcNo}|${pack.stName.toUpperCase()}|${pack.batchTotal}|BAL:${pack.balance}|${pack.dt}`;
       const len = qrShort.length + 3;
@@ -226,10 +244,9 @@
         gs + "\x56\x41\x03";
 
       window.AppInventor.setWebViewString("PRINT_TEXT:" + cleanSlip);
-      return alert("📡 Risiti yenye QR Code imetumwa kwenye Bluetooth Printer ya App!");
+      return alert("📡 Risiti yenye michango yote (" + pack.basketItems.length + ") na QR Code imetumwa kwenye mashine!");
     }
 
-    // 2. Kama mashine ya Bluetooth au USB imeunganishwa kwenye PC
     if (btCharacteristic || usbWriter) {
       const payload = buildEscPosBytes(pack);
       try {
@@ -249,7 +266,6 @@
       }
     }
 
-    // 3. Kama ni Chrome ya Simu na bado hajaunganisha Bluetooth
     if (navigator.bluetooth) {
       if (confirm('📡 Mashine ya Bluetooth Thermal haijaunganishwa bado.\n\nJe, ungependa kuiunganisha sasa hivi?')) {
         await window.connectBluetoothThermal();
@@ -266,10 +282,7 @@
     if (!pack) return alert('⚠️ Hakuna risiti iliyopatikana kwenye mfumo!');
     const { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance } = pack;
 
-    // QR Code yenye vidoti vikubwa na quiet zone ya kutosha ili isomeke 100% hata ikichapishwa
     const qrText = `SGB|${rcNo}|${stName.toUpperCase()}|${clsName}|PAID:${batchTotal}|BAL:${balance}|${dt}`;
-    const qrImgSrc = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=220x220&margin=12&ecc=H&format=png&data=' + encodeURIComponent(qrText);
-
     const itemsRowsHtml = basketItems.map((it, i) => `
       <tr>
         <td style="padding:3px 0;border-bottom:1px dotted #000;">${i + 1}. ${it.name}</td>
@@ -290,7 +303,6 @@
           #sgbReceiptPrintOverlay { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
           .rcpt-no-print { display: none !important; }
           #sgbPrintableReceiptCard { border: none !important; width: 76mm !important; margin: 0 auto !important; }
-          #sgbPrintableQrImg { width: 155px !important; height: 155px !important; image-rendering: pixelated !important; filter: contrast(280%) !important; }
           @page { margin: 2mm; }
         }
       </style>
@@ -333,8 +345,8 @@
             <div style="display:flex;justify-content:space-between;font-size:11px;"><span>JUMLA ALIYOLIPA:</span><span>${allStPaid.toLocaleString()}/=</span></div>
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px;"><b>DENI LILILOBAKI:</b><b>TZS ${balance.toLocaleString()}/=</b></div>
           </div>
-          <div style="text-align:center;margin:8px 0;background:#fff;padding:4px;">
-            <img id="sgbPrintableQrImg" src="${qrImgSrc}" width="155" height="155" alt="QR Code" style="display:block;margin:0 auto;image-rendering:pixelated;filter:contrast(280%);">
+          <div style="text-align:center;margin:8px 0;background:#fff;padding:6px;">
+            <div id="sgbOfflineCanvasQr" style="display:inline-block;padding:8px;background:#fff;"></div>
             <div style="font-size:9.5px;font-weight:bold;margin-top:3px;">SCAN QR KUHALALISHA RISITI</div>
           </div>
           <div style="font-size:10.5px;border-top:1px dashed #000;padding-top:5px;text-align:center;">
@@ -344,6 +356,27 @@
       </div>`;
     document.body.appendChild(overlay);
     updatePrinterStatusBadge();
+
+    // Chora QR Code halisi ndani ya Canvas/Img kwa kutumia QRCodeJS
+    const qrHolder = document.getElementById('sgbOfflineCanvasQr');
+    if (qrHolder) {
+      if (window.QRCode) {
+        new window.QRCode(qrHolder, {
+          text: qrText,
+          width: 150,
+          height: 150,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+      } else {
+        const img = document.createElement('img');
+        img.width = 150;
+        img.height = 150;
+        img.src = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=200x200&margin=12&data=' + encodeURIComponent(qrText);
+        qrHolder.appendChild(img);
+      }
+    }
   };
 
   window.openAllReceiptsQrList = async function() {
@@ -402,13 +435,21 @@
     });
   };
 
+  // Batch Collector: Subiri 500ms ili michango YOTE ya kapu iingie kwanza ndipo ifungue risiti!
+  let batchTimer = null;
+  let lastInsertedReceiptId = null;
+
   function hookNewReceiptAutoPrompt() {
     if (typeof SGB !== 'undefined' && SGB.insert && !SGB._qrReceiptHooked) {
       const origInsert = SGB.insert.bind(SGB);
       SGB.insert = function(table, record) {
         const res = origInsert(table, record);
         if (table === 'accounting_receipts' && res && res.id) {
-          setTimeout(() => printOfficialReceiptWithQr(res.id), 300);
+          lastInsertedReceiptId = res.id;
+          clearTimeout(batchTimer);
+          batchTimer = setTimeout(() => {
+            printOfficialReceiptWithQr(lastInsertedReceiptId);
+          }, 500);
         }
         return res;
       };
