@@ -502,8 +502,8 @@
         <div class="panel">
           <h3>2. Vikao vya Manunuzi</h3>
           <table><tr><th>Kikao</th><th>Chanzo</th><th>Mahitaji</th><th>Bajeti (TZS)</th><th>Hali & Hatua</th></tr>
-          ${procs.map(p => `<tr><td><b>${p.meeting_title}</b></td><td>${p.source_fund||'Kutwa'}</td><td>${p.minutes_summary}</td><td><b>${Number(p.estimated_budget).toLocaleString()}</b></td>
-          <td><b>${p.status}</b> ${p.status === 'Approved' ? `<button type="button" class="btn btn-green" onclick="payApprovedProc('${p.id}')">💵 Lipa</button>` : ''} ${p.status === 'Paid' ? `<button type="button" class="btn btn-blue" onclick="printProcFFARS('${p.id}')">🖨️ FFARS PV</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna vikao.</td></tr>'}
+             ${procs.map(p => `<tr><td><b>${p.meeting_title}</b></td><td>${p.source_fund||'Kutwa'}</td><td>${String(p.minutes_summary||'').split('|').join('<br>')}</td><td><b>${Number(p.estimated_budget).toLocaleString()}</b></td>
+          <td><b>${p.status}</b> ${(p.status || '').includes('Approved') ? `<button type="button" class="btn btn-green" onclick="payApprovedProc('${p.id}')">💵 Lipa</button>` : ''} ${p.status === 'Paid' ? `<button type="button" class="btn btn-blue" onclick="printProcFFARS('${p.id}')">🖨️ Print PV</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna vikao.</td></tr>'}
           </table>
         </div>`;
       renderProcDraft();
