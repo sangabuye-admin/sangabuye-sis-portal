@@ -151,11 +151,15 @@
         </div>`;
       return;
     }
-    if (tab === 'vouchers') {
+     if (tab === 'vouchers') {
       const vchs = SGB.select('expense_vouchers');
+      const pendVchs = vchs.filter(v => (v.status || '').includes('Pending'));
       area.innerHTML = `
         <div class="panel">
-          <h3>💸 Vocha za Matumizi (FFARS Payment Vouchers) Kutoka Kwa Mhasibu</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">💸 Vocha za Matumizi (FFARS Payment Vouchers) Kutoka Kwa Mhasibu</h3>
+            ${pendVchs.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPendingVouchers()">✅✅ Idhinisha Vocha Zote Zinazosubiri (${pendVchs.length})</button>` : ''}
+          </div>
           <table>
             <tr><th>PV #</th><th>Tarehe</th><th>Mlipwaji</th><th>Maelezo</th><th>Chanzo</th><th>Kiasi (TZS)</th><th>Hali</th><th>Idhini ya Mkuu</th></tr>
             ${vchs.map(v => `<tr>
@@ -180,25 +184,44 @@
 
     if (tab === 'procurement') {
       const procs = SGB.select('procurement_committee');
+      const pendProcs = procs.filter(p => (p.status || '').includes('Pending'));
       area.innerHTML = `
         <div class="panel">
-          <h3>🤝 Vikao vya Kamati ya Manunuzi Kutoka Kwa Mhasibu</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">🤝 Vikao & Maombi ya Manunuzi Kutoka Kwa Mhasibu</h3>
+            ${pendProcs.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPendingProcurements()">✅✅ Idhinisha Manunuzi Yote Yanaosubiri (${pendProcs.length})</button>` : ''}
+          </div>
           <table>
-            <tr><th>Kikao</th><th>Tarehe</th><th>Chanzo</th><th>Mahitaji</th><th>Bajeti (TZS)</th><th>Hali</th><th>Idhini ya Mkuu</th></tr>
-            ${procs.map(p => `<tr>
-              <td><b>${p.meeting_title}</b></td>
-              <td>${p.meeting_date || p.created_at}</td>
-              <td>${p.source_fund || 'Kutwa'}</td>
-              <td>${p.minutes_summary}</td>
-              <td><b>${Number(p.estimated_budget).toLocaleString()}</b></td>
-              <td><b>${p.status}</b></td>
-              <td style="white-space:nowrap;">
-                ${(p.status || '').includes('Pending') ? `
-                  <button type="button" class="btn btn-green" onclick="approveProcurement('${p.id}')">✅ Idhinisha Manunuzi</button>
-                  <button type="button" class="btn btn-red" onclick="rejectProcurement('${p.id}')">✕ Kataa</button>
-                ` : '✓ Tayari'}
-              </td>
-            </tr>`).join('') || '<tr><td colspan="7">Hakuna vikao vya manunuzi bado.</td></tr>'}
+            <tr><th>Kikao / Ombi</th><th>Tarehe</th><th>Chanzo</th><th>Mahitaji & Kiasi Chake (TZS)</th><th>Jumla Bajeti (TZS)</th><th>Hali</th><th>Idhini ya Mkuu</th></tr>
+            ${procs.map(p => {
+              const rawSummary = String(p.minutes_summary || '');
+              const parts = rawSummary.split(/\s*[|;\n]\s*/).filter(Boolean);
+              const itemsListHtml = parts.length > 1
+                ? `<ul style="margin:0;padding-left:16px;font-size:12px;">${parts.map((pt, idx) => `
+                    <li style="margin-bottom:4px;">
+                      <span>${pt}</span>
+                      ${(p.status || '').includes('Pending') && !pt.includes('[✅') && !pt.includes('[❌') ? `
+                        <button type="button" style="background:#059669;color:#fff;border:none;padding:2px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;margin-left:4px;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'ACCEPTED')">✅ Accept</button>
+                        <button type="button" style="background:#dc2626;color:#fff;border:none;padding:2px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'REJECTED')">✕ Kataa</button>
+                      ` : ''}
+                    </li>`).join('')}</ul>`
+                : rawSummary;
+
+              return `<tr>
+                <td><b>${p.meeting_title}</b></td>
+                <td>${p.meeting_date || p.created_at}</td>
+                <td>${p.source_fund || 'Kutwa'}</td>
+                <td>${itemsListHtml}</td>
+                <td><b>${Number(p.estimated_budget).toLocaleString()}</b></td>
+                <td><b>${p.status}</b></td>
+                <td style="white-space:nowrap;">
+                  ${(p.status || '').includes('Pending') ? `
+                    <button type="button" class="btn btn-green" onclick="approveProcurement('${p.id}')">✅ Idhinisha Yote</button>
+                    <button type="button" class="btn btn-red" onclick="rejectProcurement('${p.id}')">✕ Kataa</button>
+                  ` : '✓ Tayari'}
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="7">Hakuna vikao vya manunuzi bado.</td></tr>'}
           </table>
         </div>`;
       return;
@@ -206,10 +229,13 @@
 
     if (tab === 'payroll_audit') {
       const staff = SGB.select('staff_payroll');
+      const pendStaff = staff.filter(s => (s.status || '').includes('Pending'));
       area.innerHTML = `
         <div class="panel">
-          <h3>💼 Pre-Audit ya Mishahara ya Watumishi</h3>
-          <button type="button" class="btn btn-green" style="margin-bottom:10px;" onclick="approveAllPayroll()">✅ Idhinisha Watumishi Wote Wanaosubiri</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">💼 Pre-Audit ya Mishahara ya Watumishi</h3>
+            ${pendStaff.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPayroll()">✅✅ Idhinisha Watumishi Wote Wanaosubiri (${pendStaff.length})</button>` : ''}
+          </div>
           <table>
             <tr><th>Mtumishi</th><th>Kazi</th><th>Chanzo</th><th>Gross</th><th>Makato</th><th>Net Pay (TZS)</th><th>Hali</th><th>Hatua</th></tr>
             ${staff.map(s => `<tr>
@@ -220,8 +246,11 @@
               <td>${(Number(s.nssf || 0) + Number(s.paye || 0)).toLocaleString()}</td>
               <td><b>${Number(s.net_pay).toLocaleString()}</b></td>
               <td><b>${s.status}</b></td>
-              <td>
-                ${(s.status || '').includes('Pending') ? `<button type="button" class="btn btn-green" onclick="approveSinglePayroll('${s.id}')">✅ Idhinisha</button>` : '✓ Tayari'}
+              <td style="white-space:nowrap;">
+                ${(s.status || '').includes('Pending') ? `
+                  <button type="button" class="btn btn-green" onclick="approveSinglePayroll('${s.id}')">✅ Idhinisha</button>
+                  <button type="button" class="btn btn-red" onclick="rejectSinglePayroll('${s.id}')">✕ Kataa</button>
+                ` : '✓ Tayari'}
               </td>
             </tr>`).join('') || '<tr><td colspan="8">Hakuna orodha ya mishahara bado.</td></tr>'}
           </table>
