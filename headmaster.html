@@ -573,21 +573,21 @@
   window.decideProcurementSubItem = function(procId, itemIdx, decision) {
     const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
     if (!p) return;
-    const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
+    const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F0-9]+\s+[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
     if (!parts[itemIdx]) return;
 
-    parts[itemIdx] = parts[itemIdx] + (decision === 'ACCEPTED' ? ' [✅ Accepted]' : ' [❌ Rejected]');
+    parts[itemIdx] = parts[itemIdx].replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim() + (decision === 'ACCEPTED' ? ' [✅ Accepted]' : ' [❌ Rejected]');
 
     let acceptedBudget = 0;
     parts.forEach(pt => {
-      const info = window.parseProcLineDetail ? window.parseProcLineDetail(pt) : { total: 0, cleanStatus: 'PENDING' };
+      const info = window.parseProcLineDetail ? window.parseProcLineDetail(pt, 'Pending') : { total: 0, cleanStatus: 'PENDING' };
       if (info.cleanStatus !== 'REJECTED') acceptedBudget += Number(info.total || 0);
     });
 
     const allDone = parts.every(pt => pt.includes('[✅ Accepted]') || pt.includes('[❌ Rejected]'));
     const patch = {
       minutes_summary: parts.join(' | '),
-      estimated_budget: acceptedBudget > 0 ? acceptedBudget : p.estimated_budget
+      estimated_budget: acceptedBudget
     };
     if (allDone) {
       patch.status = acceptedBudget > 0 ? 'Approved by Headmaster' : 'Rejected by Headmaster';
@@ -596,16 +596,35 @@
     renderHMTab('procurement');
   };
 
+  window.toggleHmOfficialStamp = function() {
+    const stampEl = document.getElementById('hmRectPurpleStampBox');
+    const btnEl = document.getElementById('hmToggleStampBtn');
+    if (!stampEl || !btnEl) return;
+    const isHidden = stampEl.style.display === 'none';
+    stampEl.style.display = isHidden ? 'inline-block' : 'none';
+    btnEl.innerHTML = isHidden ? '🚫 Ondoa Muhuri (Kwa Ajili ya Kugonga wa Mkono)' : '🖋️ Weka Muhuri wa Mkuu wa Shule';
+    btnEl.style.background = isHidden ? '#475569' : '#1d4ed8';
+  };
+
   window.downloadSignedProcurementMinutes = function(procId) {
     const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
     if (!p) return;
-    const hmUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || {}) : {};
-    const hmName = hmUser.full_name || 'MKUU WA SHULE';
-    const todayStr = new Date().toLocaleDateString('sw-TZ', { day: '2-digit', month: 'long', year: 'numeric' });
 
-    const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
-    const items = parts.map(pt => window.parseProcLineDetail ? window.parseProcLineDetail(pt) : { name: pt, qty: '-', unitPrice: '-', total: 0, cleanStatus: 'PENDING' });
-    const approvedTotal = items.filter(x => x.cleanStatus !== 'REJECTED').reduce((s, x) => s + Number(x.total || 0), 0) || Number(p.estimated_budget || 0);
+    // Vuta jina halisi la Mkuu wa Shule aliyesajiliwa na ku-login kwenye mfumo
+    const currUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || {}) : {};
+    const allUsers = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('users_profile') || []) : [];
+    const hmProfile = currUser.full_name
+      ? currUser
+      : (allUsers.find(u => /headmaster|mkuu wa shule/i.test(String(u.role || u.job_title || ''))) || {});
+    const hmName = (hmProfile.full_name || hmProfile.name || 'MKUU WA SHULE').toUpperCase();
+
+    const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F0-9]+\s+[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
+    const items = parts.map(pt => window.parseProcLineDetail ? window.parseProcLineDetail(pt, p.status) : { name: pt, qty: '-', unitPrice: '-', total: 0, cleanStatus: 'PENDING' });
+
+    // Jumla inategemea mahitaji YALIYOKUBALIWA pekee (yaliyokataliwa yanatolewa)
+    const approvedTotal = items
+      .filter(x => x.cleanStatus !== 'REJECTED')
+      .reduce((s, x) => s + Number(x.total || 0), 0);
 
     const box = document.getElementById('hmProcMinutesPrintArea');
     if (!box) return;
@@ -620,10 +639,11 @@
           @page { size: A4 portrait; margin: 10mm; }
         }
       </style>
-      <div id="hmPrintableMinutesSheet" style="background:#fff;border:2px solid #0f294a;padding:22px;border-radius:8px;font-family:'Times New Roman',Georgia,serif;color:#000;max-width:820px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,0.15);">
-        <div class="no-print-min" style="display:flex;justify-content:space-between;align-items:center;background:#eff6ff;padding:10px;border-radius:6px;margin-bottom:14px;font-family:'Segoe UI',sans-serif;">
-          <strong style="color:#0f294a;font-size:13px;">📄 MUHTASARI RASMI WA MANUNUZI ULIOSAINIWA & MUHURI WA MKUU WA SHULE</strong>
-          <div style="display:flex;gap:8px;">
+      <div id="hmPrintableMinutesSheet" style="background:#fff;border:2px solid #0f294a;padding:22px;border-radius:8px;font-family:'Times New Roman',Georgia,serif;color:#000;max-width:840px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,0.15);">
+        <div class="no-print-min" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#eff6ff;padding:10px;border-radius:6px;margin-bottom:14px;font-family:'Segoe UI',sans-serif;">
+          <strong style="color:#0f294a;font-size:13px;">📄 MUHTASARI RASMI WA MANUNUZI (A4)</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="hmToggleStampBtn" onclick="toggleHmOfficialStamp()" style="background:#1d4ed8;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:12px;">🖋️ Weka Muhuri wa Mkuu wa Shule</button>
             <button type="button" class="btn btn-green" onclick="window.print()">💾 Hifadhi PDF / Chapisha (A4)</button>
             <button type="button" class="btn btn-red" onclick="document.getElementById('hmProcMinutesPrintArea').innerHTML=''">✕ Funga</button>
           </div>
@@ -644,13 +664,13 @@
           </tr>
           <tr>
             <td style="padding:4px;"><b>Chanzo cha Fedha (Vote):</b> ${p.source_fund || 'Kutwa'}</td>
-            <td style="padding:4px;text-align:right;"><b>Hali ya Idhini:</b> ${p.status}</td>
+            <td style="padding:4px;text-align:right;"><b>Hali ya Jumla:</b> ${p.status}</td>
           </tr>
         </table>
 
         ${p.attendees ? `<div style="font-size:12.5px;margin-bottom:12px;background:#f8fafc;padding:8px;border:1px solid #cbd5e1;"><b>Wajumbe wa Kamati Waliohudhuria:</b> ${p.attendees}</div>` : ''}
 
-        <div style="font-weight:bold;font-size:13px;margin-bottom:6px;">MCHANGANUO WA MAHITAJI YALIYOJADILIWA NA KUIDHINISHWA:</div>
+        <div style="font-weight:bold;font-size:13px;margin-bottom:6px;">MCHANGANUO WA MAHITAJI YALIYOJADILIWA NA UAMUZI WA MKUU WA SHULE:</div>
         <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px;">
           <thead>
             <tr style="background:#f1f5f9;">
@@ -663,48 +683,56 @@
             </tr>
           </thead>
           <tbody>
-            ${items.map((it, i) => `<tr>
-              <td style="border:1px solid #000;padding:6px;text-align:center;">${i + 1}</td>
-              <td style="border:1px solid #000;padding:6px;"><b>${it.name}</b></td>
-              <td style="border:1px solid #000;padding:6px;text-align:center;">${it.qty}</td>
-              <td style="border:1px solid #000;padding:6px;text-align:right;">${it.unitPrice}</td>
-              <td style="border:1px solid #000;padding:6px;text-align:right;"><b>${it.total > 0 ? it.total.toLocaleString() : '-'}</b></td>
-              <td style="border:1px solid #000;padding:6px;text-align:center;"><b>${it.cleanStatus === 'REJECTED' ? 'IMEKATALIWA' : 'IMEPITISHWA'}</b></td>
-            </tr>`).join('')}
+            ${items.map((it, i) => {
+              const isRej = it.cleanStatus === 'REJECTED';
+              const isAcc = it.cleanStatus === 'ACCEPTED';
+              const statusTxt = isRej ? 'IMEKATALIWA' : (isAcc ? 'IMEPITISHWA' : 'INASUBIRI IDHINI');
+              return `<tr style="${isRej ? 'text-decoration:line-through;color:#7f1d1d;background:#fef2f2;' : ''}">
+                <td style="border:1px solid #000;padding:6px;text-align:center;">${i + 1}</td>
+                <td style="border:1px solid #000;padding:6px;"><b>${it.name}</b></td>
+                <td style="border:1px solid #000;padding:6px;text-align:center;">${it.qty}</td>
+                <td style="border:1px solid #000;padding:6px;text-align:right;">${it.unitPrice}</td>
+                <td style="border:1px solid #000;padding:6px;text-align:right;"><b>${it.total > 0 ? it.total.toLocaleString() : '-'}</b></td>
+                <td style="border:1px solid #000;padding:6px;text-align:center;text-decoration:none;"><b>${statusTxt}</b></td>
+              </tr>`;
+            }).join('')}
             <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="border:1px solid #000;padding:7px;text-align:right;">JUMLA KUU ILIYOPITISHWA NA MKUU WA SHULE:</td>
+              <td colspan="4" style="border:1px solid #000;padding:7px;text-align:right;">JUMLA KUU YA MAHITAJI YALIYOPITISHWA PEKEE:</td>
               <td colspan="2" style="border:1px solid #000;padding:7px;font-size:13.5px;">TZS ${approvedTotal.toLocaleString()}/=</td>
             </tr>
           </tbody>
         </table>
 
-        <div style="font-size:12.5px;line-height:1.6;margin-bottom:18px;">
-          <b>Azimio la Kikao & Idhini:</b> Kamati imejiridhisha na mahitaji tajwa hapo juu kulingana na bajeti na mahitaji halisi ya shule. Mhasibu anaruhusiwa kuendelea na taratibu za malipo kwa kuzingatia sheria na taratibu za fedha za umma (FFARS).
+        <div style="font-size:12.5px;line-height:1.6;margin-bottom:20px;">
+          <b>Azimio la Kikao & Idhini:</b> Kamati imejiridhisha na mahitaji yaliyopitishwa hapo juu (yenye jumla ya <b>TZS ${approvedTotal.toLocaleString()}/=</b>). Mahitaji yaliyokataliwa yamesitishwa. Mhasibu anaruhusiwa kuendelea na malipo ya mahitaji yaliyopitishwa pekee kwa kuzingatia taratibu za fedha za umma (FFARS).
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:24px;padding-top:10px;">
-          <div style="font-size:12.5px;line-height:1.7;">
+          <div style="font-size:12.5px;line-height:1.8;">
             <b>Mhasibu / Katibu wa Kamati:</b><br><br>
             Sahihi: ___________________________<br>
             Tarehe: ${p.meeting_date || p.created_at}
           </div>
 
-          <div style="text-align:center;position:relative;padding:6px 14px;">
-            <div style="border:3px double #1e3a8a;color:#1e3a8a;border-radius:50%;width:138px;height:138px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 6px auto;transform:rotate(-8deg);font-family:Arial,sans-serif;background:rgba(239,246,255,0.4);">
-              <div style="font-size:8.5px;font-weight:bold;letter-spacing:0.5px;">SHULE YA SEKONDARI</div>
-              <div style="font-size:11px;font-weight:900;margin:2px 0;">SANGABUYE</div>
-              <div style="font-size:8px;border-top:1px solid #1e3a8a;border-bottom:1px solid #1e3a8a;padding:1px 4px;margin:2px 0;">MKUU WA SHULE</div>
-              <div style="font-size:8.5px;font-weight:bold;">${todayStr}</div>
-              <div style="font-size:7.5px;">S.L.P 11898, ILEMELA</div>
+          <div style="text-align:center;min-width:260px;">
+            <!-- MUHURI HALISI WA MSTATILI WA WINO WA ZAMBARAU (UNAWEKWA/KUONDOLEWA KWA KITUFE) -->
+            <div id="hmRectPurpleStampBox" style="display:none;border:2.5px solid #3730a3;padding:5px 14px;margin-bottom:8px;color:#3730a3;font-family:'Courier New',Courier,monospace;font-weight:bold;letter-spacing:0.8px;line-height:1.25;transform:rotate(-1.5deg);background:rgba(238,242,255,0.25);">
+              <div style="font-size:13px;">HEADMASTER</div>
+              <div style="font-size:12.5px;">SANGABUYE SECONDARY SCHOOL</div>
+              <div style="font-size:12px;">P. O. Box 11898</div>
+              <div style="font-size:12.5px;">ILEMELA-MWANZA.</div>
             </div>
-            <div style="font-family:'Brush Script MT',cursive;font-size:20px;color:#0f294a;margin-top:-18px;">${hmName}</div>
-            <div style="font-size:12px;border-top:1px solid #000;padding-top:2px;"><b>${hmName}</b><br><i>Mkuu wa Shule — S.S. Sangabuye</i></div>
+
+            <div style="margin-top:14px;">
+              Sahihi: ___________________________<br>
+              <b>${hmName}</b><br>
+              <i>Mkuu wa Shule — Shule ya Sekondari Sangabuye</i>
+            </div>
           </div>
         </div>
       </div>`;
     box.scrollIntoView({ behavior: 'smooth' });
   };
-
 
   window.rejectSinglePayroll = function(id) {
     if (!confirm('Ukatae malipo ya mtumishi huyu?')) return;
