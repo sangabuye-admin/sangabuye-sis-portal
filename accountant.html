@@ -1138,23 +1138,37 @@
     const source = document.getElementById('prSource')?.value || 'Kutwa';
     const members = (document.getElementById('prMembers')?.value || '').trim();
 
-    // Kusanya vitu vyote kutoka procDraft (au jedwali la #procDraftTable)
-    const draftList = (typeof procDraft !== 'undefined' && Array.isArray(procDraft)) ? procDraft : [];
     if (!title) return alert('⚠️ Tafadhali andika Kichwa cha Kikao!');
-    if (!draftList.length) return alert('⚠️ Ongeza angalau hitaji moja kwenye orodha kwanza!');
 
-    const cleanItems = draftList.map(it => {
-      const q = Number(it.qty || it.quantity || 1);
-      const p = Number(it.price || it.unit_price || 0);
-      return {
-        name: String(it.name || it.item || '').trim(),
-        unit: String(it.unit || 'Pcs').trim(),
-        qty: q,
-        price: p,
-        total: q * p,
-        status: 'PENDING'
-      };
-    });
+    // Soma moja kwa moja safu zote za mahitaji kwenye jedwali la #procDraftTable
+    const cleanItems = [];
+    const tbl = document.getElementById('procDraftTable');
+    if (tbl) {
+      tbl.querySelectorAll('tr').forEach(tr => {
+        const tds = Array.from(tr.querySelectorAll('td')).map(td => (td.innerText || '').trim());
+        // Mstari wa hitaji una safu 5 au 6: [0:Hitaji, 1:Kipimo, 2:Idadi, 3:Bei, 4:Jumla, 5:Futa]
+        if (tds.length >= 5) {
+          const itemName = tds[0];
+          const unitName = tds[1] || 'Pcs';
+          const q = Number(tds[2].replace(/[^0-9.]/g, '')) || 0;
+          const p = Number(tds[3].replace(/[^0-9.]/g, '')) || 0;
+          if (itemName && !/^(hitaji|makadirio|jumla|total|na\.)/i.test(itemName) && q > 0 && p > 0) {
+            cleanItems.push({
+              name: itemName,
+              unit: unitName,
+              qty: q,
+              price: p,
+              total: q * p,
+              status: 'PENDING'
+            });
+          }
+        }
+      });
+    }
+
+    if (!cleanItems.length) {
+      return alert('⚠️ Ongeza angalau hitaji moja kwenye orodha kwanza!');
+    }
 
     const totalBudget = cleanItems.reduce((s, x) => s + x.total, 0);
     const formattedLines = cleanItems.map(x => `${x.name} | ${x.qty} ${x.unit} | ${x.price} | ${x.total}`).join('\n');
@@ -1171,7 +1185,7 @@
       created_at: date
     });
 
-    if (typeof procDraft !== 'undefined') procDraft.length = 0;
+    if (tbl) tbl.innerHTML = '';
     alert('✅ Kikao na mchanganuo sahihi wa manunuzi (TZS ' + totalBudget.toLocaleString() + ') vimetumwa kwa Mkuu wa Shule!');
     if (typeof renderAccTab === 'function') renderAccTab('procurement');
   };
