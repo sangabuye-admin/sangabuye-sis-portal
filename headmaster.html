@@ -186,61 +186,48 @@
       const procs = SGB.select('procurement_committee');
       const pendProcs = procs.filter(p => (p.status || '').includes('Pending'));
 
-      window.parseProcLineDetail = function(rawLine, parentStatus) {
-        let cleanStatus = rawLine.includes('[✅ Accepted]') ? 'ACCEPTED' : (rawLine.includes('[❌ Rejected]') ? 'REJECTED' : 'PENDING');
-        if (cleanStatus === 'PENDING') {
-          if ((parentStatus || '').includes('Approved')) cleanStatus = 'ACCEPTED';
-          else if ((parentStatus || '').includes('Rejected')) cleanStatus = 'REJECTED';
-        }
-        const txt = rawLine.replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim();
-
-        let name = txt, qty = '-', unitPrice = '-', total = 0;
-
-        // Mtindo A: "Jina (Idadi Kipimo x/@ Bei = Jumla)" au "Jina - Idadi Kipimo @ Bei = Jumla"
-        const m1 = txt.match(/^(.+?)\s*[\(\-\:]?\s*(\d+(?:\.\d+)?)\s*([A-Za-z]*)\s*(?:@|x|\*)\s*([0-9,]+)(?:\s*=\s*(?:TZS|TSH)?\s*([0-9,]+))?\)?$/i);
-        // Mtindo B: "Idadi Kipimo Jina @ Bei = Jumla"
-        const m2 = txt.match(/^(\d+(?:\.\d+)?)\s*([A-Za-z]*)\s+(.+?)\s*(?:@|x|\*|-|:)\s*([0-9,]+)(?:\s*=\s*(?:TZS|TSH)?\s*([0-9,]+))?$/i);
-
-        if (m1) {
-          name = m1[1].trim();
-          const qNum = Number(m1[2]);
-          qty = m1[2] + (m1[3] ? ' ' + m1[3] : '');
-          const up = Number(m1[4].replace(/,/g, ''));
-          unitPrice = up.toLocaleString();
-          total = m1[5] ? Number(m1[5].replace(/,/g, '')) : (qNum * up);
-        } else if (m2) {
-          const qNum = Number(m2[1]);
-          qty = m2[1] + (m2[2] ? ' ' + m2[2] : '');
-          name = m2[3].trim();
-          const up = Number(m2[4].replace(/,/g, ''));
-          unitPrice = up.toLocaleString();
-          total = m2[5] ? Number(m2[5].replace(/,/g, '')) : (qNum * up);
-        } else {
-          // Mtindo C: Tafuta namba zote kwenye mstari (mf. Idadi, Bei, Jumla)
-          const cleanNoCommas = txt.replace(/(\d),(\d)/g, '$1$2');
-          const nums = (cleanNoCommas.match(/\d+(?:\.\d+)?/g) || []).map(Number);
-          name = txt.replace(/[\(\[\=\:\-\@\*].*$/, '').trim() || txt;
-          if (nums.length >= 3) {
-            qty = String(nums[0]);
-            unitPrice = nums[1].toLocaleString();
-            total = nums[2];
-          } else if (nums.length === 2) {
-            if (nums[0] < 1000 && nums[1] >= 100) {
-              qty = String(nums[0]);
-              unitPrice = nums[1].toLocaleString();
-              total = nums[0] * nums[1];
-            } else {
-              qty = '1';
-              unitPrice = nums[0].toLocaleString();
-              total = nums[1];
+      window.getStructuredProcItems = function(p) {
+        // 1. Kama ipo items_json sahihi kutoka accountant.html
+        if (p.items_json) {
+          try {
+            const arr = JSON.parse(p.items_json);
+            if (Array.isArray(arr) && arr.length > 0) {
+              return arr.map(it => {
+                const q = Number(it.qty || 1);
+                const pr = Number(it.price || 0);
+                const tot = q * pr;
+                let st = it.status || 'PENDING';
+                if (st === 'PENDING') {
+                  if ((p.status || '').includes('Approved')) st = 'ACCEPTED';
+                  else if ((p.status || '').includes('Rejected')) st = 'REJECTED';
+                }
+                return { name: it.name, unit: it.unit || '', qty: q, price: pr, total: tot, status: st };
+              });
             }
-          } else if (nums.length === 1) {
-            qty = '1';
-            unitPrice = nums[0].toLocaleString();
-            total = nums[0];
-          }
+          } catch (e) {}
         }
-        return { name, qty, unitPrice, total, cleanStatus, raw: txt };
+        // 2. Kama imehifadhiwa kwenye minutes_summary kwa muundo wa mistari
+        const lines = String(p.minutes_summary || '').split(/\r?\n/).filter(Boolean);
+        return lines.map(ln => {
+          const cleanSt = ln.includes('[✅ Accepted]') ? 'ACCEPTED' : (ln.includes('[❌ Rejected]') ? 'REJECTED' : ((p.status || '').includes('Approved') ? 'ACCEPTED' : ((p.status || '').includes('Rejected') ? 'REJECTED' : 'PENDING')));
+          const raw = ln.replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim();
+          const cols = raw.split(/\s*\|\s*/);
+          if (cols.length >= 4) {
+            const qParts = cols[1].split(/\s+/);
+            const q = Number(qParts[0]) || 1;
+            const u = qParts.slice(1).join(' ');
+            const pr = Number(String(cols[2]).replace(/[^0-9.]/g, '')) || 0;
+            return { name: cols[0], unit: u, qty: q, price: pr, total: q * pr, status: cleanSt };
+          }
+          const m = raw.match(/^(.+?)\s*[\(\-\:]?\s*(\d+(?:\.\d+)?)\s*([A-Za-z]*)\s*(?:@|x|\*)\s*([0-9,]+)/i);
+          if (m) {
+            const q = Number(m[2]);
+            const pr = Number(m[4].replace(/,/g, ''));
+            return { name: m[1].trim(), unit: m[3] || '', qty: q, price: pr, total: q * pr, status: cleanSt };
+          }
+          const val = Number(String(p.estimated_budget || 0));
+          return { name: raw, unit: '', qty: 1, price: val, total: val, status: cleanSt };
+        });
       };
 
       area.innerHTML = `
@@ -251,41 +238,45 @@
           </div>
           <table>
             <tr>
-              <th>Kikao / Ombi</th>
+              <th>Kikao & Wajumbe</th>
               <th>Tarehe</th>
               <th>Chanzo</th>
-              <th>Mchanganuo wa Kila Hitaji (Idadi, Bei & Jumla)</th>
+              <th>Mchanganuo Sahihi (Idadi × Bei = Jumla)</th>
               <th>Jumla Iliyopitishwa (TZS)</th>
               <th>Hali</th>
               <th>Idhini & Muhtasari</th>
             </tr>
             ${procs.map(p => {
-              const rawSummary = String(p.minutes_summary || '');
-              const parts = rawSummary.split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F0-9]+\s+[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
-              const parsedItems = parts.map(pt => window.parseProcLineDetail(pt, p.status));
-              const approvedOnlySum = parsedItems.filter(it => it.cleanStatus !== 'REJECTED').reduce((s, it) => s + Number(it.total || 0), 0);
-              const displayBudget = (p.status || '').includes('Rejected') ? 0 : (approvedOnlySum > 0 ? approvedOnlySum : Number(p.estimated_budget || 0));
+              const items = window.getStructuredProcItems(p);
+              const approvedSum = items.filter(x => x.status !== 'REJECTED').reduce((s, x) => s + x.total, 0);
+              const displayTotal = (p.status || '').includes('Rejected') ? 0 : approvedSum;
 
-              const itemsListHtml = parsedItems.length > 0
-                ? `<table style="width:100%;border-collapse:collapse;font-size:11.5px;background:#f8fafc;">
+              return `<tr>
+                <td>
+                  <b>${p.meeting_title}</b>
+                  ${p.attendees ? `<div style="font-size:11px;color:#475569;margin-top:4px;"><b>Wajumbe:</b> ${p.attendees}</div>` : ''}
+                </td>
+                <td>${p.meeting_date || p.created_at}</td>
+                <td>${p.source_fund || 'Kutwa'}</td>
+                <td>
+                  <table style="width:100%;border-collapse:collapse;font-size:11.5px;background:#f8fafc;">
                     <tr style="background:#e2e8f0;color:#0f294a;">
                       <th style="padding:4px;border:1px solid #cbd5e1;">Na.</th>
                       <th style="padding:4px;border:1px solid #cbd5e1;">Hitaji</th>
                       <th style="padding:4px;border:1px solid #cbd5e1;">Idadi</th>
                       <th style="padding:4px;border:1px solid #cbd5e1;">Bei Kimoja</th>
                       <th style="padding:4px;border:1px solid #cbd5e1;">Jumla (TZS)</th>
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Hali / Uamuzi</th>
+                      <th style="padding:4px;border:1px solid #cbd5e1;">Uamuzi</th>
                     </tr>
-                    ${parsedItems.map((it, idx) => {
-                      const isRej = it.cleanStatus === 'REJECTED';
-                      const isAcc = it.cleanStatus === 'ACCEPTED';
-                      return `
-                      <tr style="background:${isRej ? '#fef2f2' : (isAcc ? '#f0fdf4' : '#fff')};${isRej ? 'text-decoration:line-through;color:#991b1b;' : ''}">
+                    ${items.map((it, idx) => {
+                      const isRej = it.status === 'REJECTED';
+                      const isAcc = it.status === 'ACCEPTED';
+                      return `<tr style="background:${isRej ? '#fef2f2' : (isAcc ? '#f0fdf4' : '#fff')};${isRej ? 'text-decoration:line-through;color:#991b1b;' : ''}">
                         <td style="padding:4px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
                         <td style="padding:4px;border:1px solid #cbd5e1;"><b>${it.name}</b></td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:center;">${it.qty}</td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:right;">${it.unitPrice}</td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:right;font-weight:bold;">${it.total > 0 ? it.total.toLocaleString() : '-'}</td>
+                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:center;">${it.qty} ${it.unit}</td>
+                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:right;">${it.price.toLocaleString()}</td>
+                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:right;font-weight:bold;">${it.total.toLocaleString()}</td>
                         <td style="padding:4px;border:1px solid #cbd5e1;white-space:nowrap;text-align:center;text-decoration:none;">
                           ${isAcc ? '<b style="color:#059669;">✅ Limepitishwa</b>' : (isRej ? '<b style="color:#dc2626;">❌ Limekataliwa</b>' : `
                             <button type="button" style="background:#059669;color:#fff;border:none;padding:3px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;margin-right:2px;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'ACCEPTED')">✅ Accept</button>
@@ -294,15 +285,9 @@
                         </td>
                       </tr>`;
                     }).join('')}
-                  </table>`
-                : rawSummary;
-
-              return `<tr>
-                <td><b>${p.meeting_title}</b></td>
-                <td>${p.meeting_date || p.created_at}</td>
-                <td>${p.source_fund || 'Kutwa'}</td>
-                <td>${itemsListHtml}</td>
-                <td><b style="color:#059669;">${displayBudget.toLocaleString()}</b></td>
+                  </table>
+                </td>
+                <td><b style="color:#059669;">${displayTotal.toLocaleString()}</b></td>
                 <td><b>${p.status}</b></td>
                 <td style="white-space:nowrap;">
                   <div style="display:flex;flex-direction:column;gap:4px;">
@@ -310,7 +295,7 @@
                       <button type="button" class="btn btn-green" onclick="approveProcurement('${p.id}')">✅ Idhinisha Yote</button>
                       <button type="button" class="btn btn-red" onclick="rejectProcurement('${p.id}')">✕ Kataa Yote</button>
                     ` : ''}
-                    <button type="button" class="btn btn-blue" onclick="downloadSignedProcurementMinutes('${p.id}')">🖨️ Muhtasari + Muhuri</button>
+                    <button type="button" class="btn btn-blue" onclick="downloadSignedProcurementMinutes('${p.id}')">🖨️ Muhtasari (A4)</button>
                   </div>
                 </td>
               </tr>`;
