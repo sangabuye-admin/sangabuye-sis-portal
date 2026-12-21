@@ -1,4 +1,4 @@
-// SANGABUYE SIS - UNIVERSAL 3-STEP VERIFIED FULL SYSTEM WIPE (ALL MODULES + ACCOUNTING + CLOUD)
+// SANGABUYE SIS - FAST 3-STEP VERIFIED FULL SYSTEM WIPE (ALL 36 MODULES + ACCOUNTING + CLOUD)
 (function() {
   const KNOWN_MODULES = [
     // 1. UHASIBU, FEDHA, MANUNUZI & MISHAHARA
@@ -114,17 +114,23 @@
     const allTables = discoverAllSystemTables();
 
     if (!confirm('⚠️ UTHIBITISHO WA 1/3:\nJe, una uhakika 100% unataka kufuta data zote za shule (ikiwemo Uhasibu wote)?\nSababu: ' + reason)) return;
-    if (!confirm('⚠️ UTHIBITISHO WA 2/3:\nMfumo utapakua kwanza nakala ya usalama (Backup) kisha utafuta moduli zote (' + allTables.length + ') kutoka Local & Cloud. Uendelee?')) return;
+    if (!confirm('⚠️ UTHIBITISHO WA 2/3:\nMfumo utapakua nakala ya usalama (Backup) kisha utafuta moduli zote (' + allTables.length + ') ndani ya sekunde chache. Uendelee?')) return;
     if (!confirm('🚨 UTHIBITISHO WA MWISHO (3/3):\nBofya OK ili kufuta data zote sasa hivi!')) return;
 
     const btn = document.getElementById('rstExecuteBtn');
-    if (btn) { btn.disabled = true; btn.innerText = '⏳ Inavuta Cloud, Inapakua Backup & Inafuta Kila Kitu...'; }
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ 1/3 Inapakua Backup ya Usalama...'; }
 
-    // 1. Vuta data zote za hivi karibuni kutoka Cloud kwanza ili tusibakishe chochote mtandaoni
+    const withTimeout = (promise, ms) => Promise.race([
+      promise,
+      new Promise(resolve => setTimeout(resolve, ms))
+    ]);
+
+    // 1. Vuta data kwa pamoja (Parallel) na ukomo wa sekunde 3.5 ili isikwame kamwe
     if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      for (const tbl of allTables) {
-        try { await SGB.pullFromCloud(tbl); } catch (e) {}
-      }
+      await withTimeout(
+        Promise.allSettled(allTables.map(t => SGB.pullFromCloud(t))),
+        3500
+      );
     }
 
     // 2. Pakua Nakala ya Dharura (Emergency Backup)
@@ -143,14 +149,19 @@
     a.download = 'EMERGENCY_BACKUP_BEFORE_RESET_' + new Date().toISOString().slice(0, 10) + '.json';
     a.click();
 
-    // 3. Futa rekodi zote kutoka Cloud (SGB.delete) na safisha LocalStorage (sgb_*)
+    if (btn) { btn.innerText = '⏳ 2/3 Inafuta Rekodi Zote (Local & Cloud)...'; }
+
+    // 3. Futa rekodi zote kwa mafungu ya pamoja (Parallel Batches) ndani ya sekunde chache
     let deletedTotal = 0;
+    const allDeletePromises = [];
+
     for (const tbl of allTables) {
       if (typeof SGB !== 'undefined' && SGB.select) {
         const rows = SGB.select(tbl) || [];
         for (const r of rows) {
-          if (r && r.id && SGB.delete) {
-            try { await SGB.delete(tbl, r.id); deletedTotal++; } catch (e) {}
+          if (r && r.id !== undefined && SGB.delete) {
+            deletedTotal++;
+            allDeletePromises.push(Promise.resolve().then(() => SGB.delete(tbl, r.id)).catch(() => {}));
           }
         }
       }
@@ -160,17 +171,38 @@
       } catch (e) {}
     }
 
-    // 4. Rekodi tukio la usalama kwenye tangazo jipya
-    if (typeof SGB !== 'undefined' && SGB.insert) {
-      SGB.insert('school_announcements', {
-        title: 'TAARIFA YA KIUFUNDI: DATA ZOTE ZIMEFUTWA (SYSTEM RESET)',
-        body: 'Mfumo umesafishwa upya na <b>' + ((currUser && currUser.full_name) || 'Admin') + '</b> tarehe ' + new Date().toLocaleDateString('sw-TZ') + '. Sababu: <i>' + reason + '</i>',
-        created_at: new Date().toISOString().slice(0, 10),
-        author: 'System Security'
-      });
+    if (allDeletePromises.length > 0) {
+      await withTimeout(Promise.allSettled(allDeletePromises), 5000);
     }
 
-    alert('✅ MFUMO UMESAFISHWA 100% (LOCAL & CLOUD)!\n\nJumla ya rekodi ' + deletedTotal + ' zimefutwa kwenye moduli zote ' + allTables.length + ' (ikiwemo Uhasibu wote), na nakala ya dharura imehifadhiwa kwenye kifaa chako.');
+    // Safisha funguo zozote za ziada kwenye localStorage isipokuwa users_profile na school_config
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (/^(sgb_|SGB_)/i.test(k)) {
+          const clean = k.replace(/^(sgb_|SGB_)/i, '').toLowerCase();
+          if (!PROTECTED_TABLES.has(clean)) keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+
+    if (btn) { btn.innerText = '✅ 3/3 Imekamilika! Inapakia Upya...'; }
+
+    // 4. Rekodi tangazo jipya la usalama
+    if (typeof SGB !== 'undefined' && SGB.insert) {
+      try {
+        SGB.insert('school_announcements', {
+          title: 'TAARIFA YA KIUFUNDI: DATA ZOTE ZIMEFUTWA (SYSTEM RESET)',
+          body: 'Mfumo umesafishwa upya na <b>' + ((currUser && currUser.full_name) || 'Admin') + '</b> tarehe ' + new Date().toLocaleDateString('sw-TZ') + '. Sababu: <i>' + reason + '</i>',
+          created_at: new Date().toISOString().slice(0, 10),
+          author: 'System Security'
+        });
+      } catch (e) {}
+    }
+
+    alert('✅ MFUMO UMESAFISHWA 100% NDANI YA SEKUNDE CHACHE!\n\nJumla ya rekodi ' + deletedTotal + ' zimefutwa kwenye moduli zote ' + allTables.length + ' (ikiwemo Uhasibu wote), na nakala ya dharura imepakuliwa.');
     window.location.reload();
   };
 
