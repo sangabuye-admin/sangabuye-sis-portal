@@ -484,37 +484,32 @@
     alert('✅ Mishahara yote imeidhinishwa (Pre-Audited)!');
     openTab('payroll_audit');
   };
-  window.approveAllPendingVouchers = function() {
-    const pends = SGB.select('expense_vouchers').filter(v => (v.status || '').includes('Pending'));
-    if (!pends.length) return;
-    if (!confirm('Je, unathibitisha kuidhinisha vocha ZOTE (' + pends.length + ') zinazosubiri?')) return;
-    pends.forEach(v => { if (typeof approveVoucher === 'function') approveVoucher(v.id); else SGB.update('expense_vouchers', v.id, { status: 'Approved by Headmaster' }); });
-    renderHMTab('vouchers');
-  };
-
   window.approveAllPendingProcurements = function() {
     const pends = SGB.select('procurement_committee').filter(p => (p.status || '').includes('Pending'));
     if (!pends.length) return;
     if (!confirm('Je, unathibitisha kuidhinisha maombi YOTE ya manunuzi (' + pends.length + ')?')) return;
-    pends.forEach(p => { if (typeof approveProcurement === 'function') approveProcurement(p.id); else SGB.update('procurement_committee', p.id, { status: 'Approved by Headmaster' }); });
+    pends.forEach(p => {
+      if (typeof approveProcurement === 'function') approveProcurement(p.id);
+      else SGB.update('procurement_committee', p.id, { status: 'Approved by Headmaster' });
+    });
     renderHMTab('procurement');
   };
 
   window.decideProcurementSubItem = function(procId, itemIdx, decision) {
     const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
     if (!p) return;
-      const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
+    const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
     if (!parts[itemIdx]) return;
 
     parts[itemIdx] = parts[itemIdx] + (decision === 'ACCEPTED' ? ' [✅ Accepted]' : ' [❌ Rejected]');
-    // Kokotoa upya bajeti ya vitu vilivyokubaliwa pekee (ikiwa vipo)
+
     let acceptedBudget = 0;
-    let hasRejected = false;
     parts.forEach(pt => {
       const m = pt.match(/([0-9,]{3,})/);
       const val = m ? Number(m[1].replace(/,/g, '')) : 0;
-      if (pt.includes('[❌ Rejected]')) hasRejected = true;
-      else acceptedBudget += val;
+      if (!pt.includes('[❌ Rejected]')) {
+        acceptedBudget += val;
+      }
     });
 
     const allDone = parts.every(pt => pt.includes('[✅ Accepted]') || pt.includes('[❌ Rejected]'));
@@ -528,6 +523,7 @@
     SGB.update('procurement_committee', p.id, patch);
     renderHMTab('procurement');
   };
+
 
   window.rejectSinglePayroll = function(id) {
     if (!confirm('Ukatae malipo ya mtumishi huyu?')) return;
