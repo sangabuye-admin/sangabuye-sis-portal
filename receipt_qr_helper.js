@@ -1,34 +1,55 @@
-// SANGABUYE SIS - REAL CART ITEMS + OFFLINE SCANNABLE QR + THERMAL PRINTER (PC & APK)
+// SANGABUYE SIS - DEEP CART INTERCEPTOR + SCANNABLE QR + THERMAL PRINTER (PC & APK)
 (function() {
   let btCharacteristic = null;
   let usbWriter = null;
   let connectedPrinterName = '';
-  let capturedScreenCart = [];
+  let lastCartSnapshot = [];
 
-  // Daka michango yote iliyomo kwenye kapu la skrini kabla Mhasibu hajahifadhi
-  document.addEventListener('click', function(ev) {
-    const btn = ev.target && ev.target.closest('button');
-    if (!btn) return;
-    const txt = (btn.innerText || '').toLowerCase();
-    if (txt.includes('hifadhi') || txt.includes('lipa') || txt.includes('save') || txt.includes('risiti') || txt.includes('kamilisha')) {
-      const rows = document.querySelectorAll('#cartBody tr, #basketBody tr, .cart-item-row, table tbody tr');
-      const found = [];
-      rows.forEach(tr => {
-        const tds = tr.querySelectorAll('td');
-        if (tds.length >= 2) {
-          const col0 = (tds[0].innerText || '').trim();
-          const col1 = (tds[1].innerText || '').trim();
-          const num1 = Number(col1.replace(/[^0-9]/g, ''));
-          const col2 = tds[2] ? Number((tds[2].innerText || '').replace(/[^0-9]/g, '')) : 0;
-          if (col0 && col0.length > 2 && !/^(tarehe|na\.|jumla|total|mwanafunzi)/i.test(col0)) {
-            if (num1 >= 500 && num1 < 50000000) found.push({ name: col0, amount: num1 });
-            else if (col2 >= 500 && col2 < 50000000 && col1.length > 2) found.push({ name: col1, amount: col2 });
-          }
+  // 1. Daka kapu la michango mubashara kila linapobadilika kwenye skrini ya Mhasibu
+  function scanLiveCartFromPage() {
+    const found = [];
+    // Kagua jedwali au kadi zote za kapu kwenye ukurasa
+    document.querySelectorAll('table tbody tr, .cart-item, .basket-row, li').forEach(row => {
+      const txt = (row.innerText || '').trim();
+      if (!txt || txt.length < 4 || txt.length > 180) return;
+      if (/^(tarehe|risiti|mwanafunzi|jumla|total|salio|deni|action|hatua|na\.)/i.test(txt)) return;
+
+      // Tafuta jina na kiasi cha pesa kwenye mstari huo (mf. "Chakula   15,000" au "Ulinzi - TZS 5,000")
+      const tds = row.querySelectorAll('td');
+      if (tds.length >= 2) {
+        const c0 = (tds[0].innerText || '').trim();
+        const c1 = (tds[1].innerText || '').trim();
+        const c2 = tds[2] ? (tds[2].innerText || '').trim() : '';
+        const n1 = Number(c1.replace(/[^0-9]/g, ''));
+        const n2 = Number(c2.replace(/[^0-9]/g, ''));
+        if (c0 && isNaN(Number(c0)) && n1 >= 100 && n1 < 50000000) {
+          found.push({ name: c0, amount: n1 });
+        } else if (c1 && isNaN(Number(c1)) && n2 >= 100 && n2 < 50000000) {
+          found.push({ name: c1, amount: n2 });
         }
-      });
-      if (found.length > 0) capturedScreenCart = found;
+      }
+    });
+
+    // Kagua pia kama kuna variable ya global ya kapu kwenye window
+    for (const k of ['cart', 'feeCart', 'basket', 'receiptCart', 'selectedFees', 'paymentItems']) {
+      if (Array.isArray(window[k]) && window[k].length > 0) {
+        return window[k].map(it => ({
+          name: it.name || it.fee_type || it.particulars || it.item_name || it.title || 'Mchango',
+          amount: Number(it.amount || it.amount_paid || it.price || 0)
+        }));
+      }
     }
-  }, true);
+    return found;
+  }
+
+  // Fuatilia mabadiliko ya skrini ya Mhasibu ili kuhifadhi kapu kabla halijafutwa
+  const domWatcher = new MutationObserver(() => {
+    const snap = scanLiveCartFromPage();
+    if (snap.length > 0) lastCartSnapshot = snap;
+  });
+  window.addEventListener('DOMContentLoaded', () => {
+    domWatcher.observe(document.body, { childList: true, subtree: true });
+  });
 
   window.connectBluetoothThermal = async function() {
     if (!navigator.bluetooth) {
@@ -95,17 +116,45 @@
     }
   }
 
-  function extractItemLabel(rec) {
-    const ignoreKeys = new Set(['id', 'student_name', 'class_name', 'prem_no', 'receipt_no', 'tx_date', 'created_at', 'updated_at', 'recorded_by', 'payment_method', 'channel', 'amount_paid', 'total_amount', 'balance', 'status']);
-    for (const key of ['particulars', 'item_name', 'fee_name', 'fee_type', 'payment_for', 'vote_head', 'category', 'notes', 'remarks', 'description', 'details']) {
-      if (rec[key] && String(rec[key]).trim().length > 1) return String(rec[key]).trim();
-    }
-    for (const [k, v] of Object.entries(rec)) {
-      if (!ignoreKeys.has(k) && typeof v === 'string' && v.trim().length > 2 && isNaN(Number(v))) {
-        return v.trim();
+  function parseAnyCartRepresentation(r) {
+    // 1. Pekua sifa ZOTE za rekodi r (hata kama ni JSON string au array)
+    for (const [k, v] of Object.entries(r)) {
+      if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object') {
+        return v.map(it => ({
+          name: it.name || it.item_name || it.fee_type || it.particulars || it.title || it.label || 'Mchango',
+          amount: Number(it.amount || it.amount_paid || it.paid || it.value || 0)
+        }));
+      }
+      if (typeof v === 'string' && v.trim().startsWith('[') && v.trim().endsWith(']')) {
+        try {
+          const parsed = JSON.parse(v);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map(it => ({
+              name: it.name || it.item_name || it.fee_type || it.particulars || it.title || 'Mchango',
+              amount: Number(it.amount || it.amount_paid || it.paid || 0)
+            }));
+          }
+        } catch (e) {}
       }
     }
-    return '';
+
+    // 2. Pekua maandishi yenye michango mingi iliyotenganishwa na +, koma, |, au mstari mpya
+    const skipKeys = new Set(['id', 'student_name', 'class_name', 'prem_no', 'receipt_no', 'tx_date', 'created_at', 'updated_at', 'recorded_by', 'payment_method', 'channel', 'amount_paid', 'total_amount', 'balance', 'status']);
+    for (const [k, v] of Object.entries(r)) {
+      if (skipKeys.has(k) || typeof v !== 'string') continue;
+      const str = v.trim();
+      if (str.length < 3) continue;
+      if (/[,;\n|+]/.test(str)) {
+        const parts = str.split(/[,;\n|+]+/).map(p => p.trim()).filter(Boolean);
+        if (parts.length > 1) {
+          return parts.map(p => {
+            const m = p.match(/^(.+?)[:\-–=\(\[]\s*(?:TZS|TSH)?\s*([0-9,]+)/i);
+            return m ? { name: m[1].trim(), amount: Number(m[2].replace(/,/g, '')) } : { name: p, amount: 0 };
+          });
+        }
+      }
+    }
+    return null;
   }
 
   function getReceiptDataPack(receiptId) {
@@ -119,50 +168,34 @@
     const dt = r.tx_date || new Date().toISOString().slice(0, 10);
     const method = r.payment_method || r.channel || 'Benki / Control No';
     const cashier = r.recorded_by || 'Ofisi ya Mhasibu';
+    const batchTotal = Number(r.amount_paid || 0);
 
-    let basketItems = [];
-    const arrField = r.items || r.cart_items || r.cart || r.fees || r.payments;
-    if (Array.isArray(arrField) && arrField.length > 0) {
-      basketItems = arrField.map(it => ({
-        name: it.name || it.item_name || it.fee_type || it.particulars || it.title || extractItemLabel(it) || 'Mchango',
-        amount: Number(it.amount || it.amount_paid || it.paid || 0)
-      }));
-    } else {
-      const rTime = r.created_at ? new Date(r.created_at).getTime() : 0;
-      const groupRows = receipts.filter(x => {
-        if ((x.student_name || '').toLowerCase() !== stName.toLowerCase()) return false;
-        if (r.receipt_no && x.receipt_no && String(x.receipt_no) === String(r.receipt_no)) return true;
-        if (x.tx_date === dt && rTime && x.created_at) {
-          return Math.abs(new Date(x.created_at).getTime() - rTime) <= 15000;
-        }
-        return String(x.id) === String(r.id);
-      });
+    let basketItems = parseAnyCartRepresentation(r);
 
-      const parsedGroup = groupRows.map(x => {
-        const lbl = extractItemLabel(x);
-        return lbl ? { name: lbl, amount: Number(x.amount_paid || 0) } : null;
-      }).filter(Boolean);
-
-      if (parsedGroup.length === 1 && /[,;\n|]/.test(parsedGroup[0].name)) {
-        const parts = parsedGroup[0].name.split(/[,;\n|]+/).map(p => p.trim()).filter(Boolean);
-        if (parts.length > 1) {
-          basketItems = parts.map(p => {
-            const m = p.match(/^(.+?)[:\-–=]\s*(?:TZS|TSH)?\s*([0-9,]+)/i);
-            return m ? { name: m[1].trim(), amount: Number(m[2].replace(/,/g, '')) } : { name: p, amount: 0 };
-          });
-        } else {
-          basketItems = parsedGroup;
-        }
-      } else if (parsedGroup.length > 0) {
-        basketItems = parsedGroup;
-      } else if (capturedScreenCart.length > 0) {
-        basketItems = capturedScreenCart;
-      } else {
-        basketItems = [{ name: 'Malipo ya Shule (' + rcNo + ')', amount: Number(r.amount_paid || 0) }];
+    // 3. Kama bado haijapatikana ndani ya r, angalia rekodi zingine zenye receipt_no moja
+    if (!basketItems) {
+      const sameNoRows = receipts.filter(x => r.receipt_no && x.receipt_no && String(x.receipt_no) === String(r.receipt_no));
+      if (sameNoRows.length > 1) {
+        basketItems = sameNoRows.map(x => ({
+          name: x.particulars || x.item_name || x.fee_type || x.notes || x.description || 'Mchango',
+          amount: Number(x.amount_paid || 0)
+        }));
       }
     }
 
-    const batchTotal = Number(r.amount_paid || 0) || basketItems.reduce((s, it) => s + Number(it.amount || 0), 0);
+    // 4. Tumia kapu lililokamatwa mubashara kutoka skrini ya Mhasibu ikiwa jumla yake inalingana na risiti!
+    if (!basketItems && lastCartSnapshot.length > 0) {
+      const snapSum = lastCartSnapshot.reduce((s, it) => s + Number(it.amount || 0), 0);
+      if (snapSum === batchTotal || lastCartSnapshot.length > 1) {
+        basketItems = lastCartSnapshot;
+      }
+    }
+
+    if (!basketItems || basketItems.length === 0) {
+      const singleLabel = r.particulars || r.item_name || r.fee_type || r.notes || r.description || ('Malipo (' + rcNo + ')');
+      basketItems = [{ name: singleLabel, amount: batchTotal }];
+    }
+
     const allStPaid = receipts.filter(x => (x.student_name || '').toLowerCase() === stName.toLowerCase()).reduce((s, x) => s + Number(x.amount_paid || 0), 0);
     const stObj = ((typeof SGB !== 'undefined' && SGB.select) ? SGB.select('academic_students') : []).find(s => (s.full_name || '').toLowerCase() === stName.toLowerCase()) || {};
     const cat = stObj.student_category || 'Kutwa';
@@ -208,7 +241,7 @@
     txt('MICHANGO ILIYOLIPWA (' + basketItems.length + '):');
     push(0x1B, 0x45, 0x00);
     basketItems.forEach((it, idx) => {
-      txt(`${idx + 1}. ${it.name}: TZS ${Number(it.amount).toLocaleString()}`);
+      txt(`${idx + 1}. ${it.name}${it.amount > 0 ? ': TZS ' + Number(it.amount).toLocaleString() : ''}`);
     });
     txt('--------------------------------');
     push(0x1B, 0x45, 0x01);
@@ -273,7 +306,7 @@
         "KIDATO    : " + pack.clsName + " (" + pack.cat + ")\n" +
         "NJIA      : " + pack.method + "\n" +
         "--------------------------------\n" +
-        pack.basketItems.map((it, i) => `${i + 1}. ${it.name}: TZS ${Number(it.amount).toLocaleString()}`).join("\n") + "\n" +
+        pack.basketItems.map((it, i) => `${i + 1}. ${it.name}${it.amount > 0 ? ': TZS ' + Number(it.amount).toLocaleString() : ''}`).join("\n") + "\n" +
         "--------------------------------\n" +
         esc + "\x45\x01" +
         "JUMLA RISITI : TZS " + pack.batchTotal.toLocaleString() + "\n" +
@@ -333,7 +366,7 @@
     const itemsRowsHtml = basketItems.map((it, i) => `
       <tr>
         <td style="padding:3px 0;border-bottom:1px dotted #000;">${i + 1}. ${it.name}</td>
-        <td style="padding:3px 0;border-bottom:1px dotted #000;text-align:right;"><b>${Number(it.amount).toLocaleString()}/=</b></td>
+        <td style="padding:3px 0;border-bottom:1px dotted #000;text-align:right;"><b>${it.amount > 0 ? Number(it.amount).toLocaleString() + '/=' : ''}</b></td>
       </tr>`).join('');
 
     let overlay = document.getElementById('sgbReceiptPrintOverlay');
@@ -409,16 +442,16 @@
       if (window.QRCode) {
         new window.QRCode(qrHolder, {
           text: qrText,
-          width: 150,
-          height: 150,
+          width: 155,
+          height: 155,
           colorDark: '#000000',
           colorLight: '#ffffff',
           correctLevel: window.QRCode.CorrectLevel.M
         });
       } else {
         const img = document.createElement('img');
-        img.width = 150;
-        img.height = 150;
+        img.width = 155;
+        img.height = 155;
         img.src = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=200x200&margin=12&data=' + encodeURIComponent(qrText);
         qrHolder.appendChild(img);
       }
