@@ -484,7 +484,7 @@
   window.decideProcurementSubItem = function(procId, itemIdx, decision) {
     const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
     if (!p) return;
-    const parts = String(p.minutes_summary || '').split(/\s*[|;\n]\s*/).filter(Boolean);
+      const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
     if (!parts[itemIdx]) return;
 
     parts[itemIdx] = parts[itemIdx] + (decision === 'ACCEPTED' ? ' [✅ Accepted]' : ' [❌ Rejected]');
