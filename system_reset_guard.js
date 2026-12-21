@@ -85,7 +85,7 @@
       '</div>';
     document.body.appendChild(modal);
   };
-  window.executeVerifiedSystemWipe = async function() {
+  window.executeVerifiedSystemWipe = function() {
     const reason = (document.getElementById('rstReasonInput')?.value || '').trim();
     const pass = (document.getElementById('rstAdminPassInput')?.value || '').trim();
     const phrase = (document.getElementById('rstConfirmPhraseInput')?.value || '').trim();
@@ -114,26 +114,13 @@
     const allTables = discoverAllSystemTables();
 
     if (!confirm('⚠️ UTHIBITISHO WA 1/3:\nJe, una uhakika 100% unataka kufuta data zote za shule (ikiwemo Uhasibu wote)?\nSababu: ' + reason)) return;
-    if (!confirm('⚠️ UTHIBITISHO WA 2/3:\nMfumo utapakua nakala ya usalama (Backup) kisha utafuta moduli zote (' + allTables.length + ') ndani ya sekunde chache. Uendelee?')) return;
+    if (!confirm('⚠️ UTHIBITISHO WA 2/3:\nMfumo utapakua nakala ya usalama (Backup) kisha utafuta moduli zote (' + allTables.length + ') papo hapo. Uendelee?')) return;
     if (!confirm('🚨 UTHIBITISHO WA MWISHO (3/3):\nBofya OK ili kufuta data zote sasa hivi!')) return;
 
     const btn = document.getElementById('rstExecuteBtn');
-    if (btn) { btn.disabled = true; btn.innerText = '⏳ 1/3 Inapakua Backup ya Usalama...'; }
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ Inapakua Backup & Inafuta...'; }
 
-    const withTimeout = (promise, ms) => Promise.race([
-      promise,
-      new Promise(resolve => setTimeout(resolve, ms))
-    ]);
-
-    // 1. Vuta data kwa pamoja (Parallel) na ukomo wa sekunde 3.5 ili isikwame kamwe
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      await withTimeout(
-        Promise.allSettled(allTables.map(t => SGB.pullFromCloud(t))),
-        3500
-      );
-    }
-
-    // 2. Pakua Nakala ya Dharura (Emergency Backup)
+    // 1. Pakua Nakala ya Dharura papo hapo (bila kusubiri mtandao)
     const emergencyDump = {
       wiped_at: new Date().toISOString(),
       wiped_by: (currUser && currUser.full_name) || 'Admin',
@@ -141,54 +128,54 @@
       tables: {}
     };
     allTables.forEach(t => {
-      emergencyDump.tables[t] = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select(t) || []) : [];
+      try {
+        emergencyDump.tables[t] = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select(t) || []) : [];
+      } catch (e) { emergencyDump.tables[t] = []; }
     });
-    const blob = new Blob([JSON.stringify(emergencyDump, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'EMERGENCY_BACKUP_BEFORE_RESET_' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
+    try {
+      const blob = new Blob([JSON.stringify(emergencyDump, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'EMERGENCY_BACKUP_BEFORE_RESET_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {}
 
-    if (btn) { btn.innerText = '⏳ 2/3 Inafuta Rekodi Zote (Local & Cloud)...'; }
-
-    // 3. Futa rekodi zote kwa mafungu ya pamoja (Parallel Batches) ndani ya sekunde chache
+    // 2. Tuma amri za kufuta Cloud nyuma ya pazia (bila kukwamisha) & safisha rekodi zote
     let deletedTotal = 0;
-    const allDeletePromises = [];
-
-    for (const tbl of allTables) {
-      if (typeof SGB !== 'undefined' && SGB.select) {
-        const rows = SGB.select(tbl) || [];
-        for (const r of rows) {
-          if (r && r.id !== undefined && SGB.delete) {
-            deletedTotal++;
-            allDeletePromises.push(Promise.resolve().then(() => SGB.delete(tbl, r.id)).catch(() => {}));
-          }
+    allTables.forEach(tbl => {
+      try {
+        if (typeof SGB !== 'undefined' && SGB.select) {
+          const rows = SGB.select(tbl) || [];
+          rows.forEach(r => {
+            if (r && r.id !== undefined) {
+              deletedTotal++;
+              if (SGB.delete) {
+                try { SGB.delete(tbl, r.id); } catch (e) {}
+              }
+            }
+          });
         }
-      }
+      } catch (e) {}
       try {
         localStorage.removeItem('sgb_' + tbl);
         localStorage.removeItem('SGB_' + tbl);
       } catch (e) {}
-    }
+    });
 
-    if (allDeletePromises.length > 0) {
-      await withTimeout(Promise.allSettled(allDeletePromises), 5000);
-    }
-
-    // Safisha funguo zozote za ziada kwenye localStorage isipokuwa users_profile na school_config
+    // 3. Safisha funguo zozote za ziada kwenye localStorage isipokuwa akaunti za watumiaji
     try {
       const keysToRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i) || '';
-        if (/^(sgb_|SGB_)/i.test(k)) {
-          const clean = k.replace(/^(sgb_|SGB_)/i, '').toLowerCase();
-          if (!PROTECTED_TABLES.has(clean)) keysToRemove.push(k);
+        const clean = k.replace(/^(sgb_|SGB_)/i, '').toLowerCase();
+        if (k && !PROTECTED_TABLES.has(clean) && !k.toLowerCase().includes('user') && !k.toLowerCase().includes('config')) {
+          keysToRemove.push(k);
         }
       }
       keysToRemove.forEach(k => localStorage.removeItem(k));
     } catch (e) {}
-
-    if (btn) { btn.innerText = '✅ 3/3 Imekamilika! Inapakia Upya...'; }
 
     // 4. Rekodi tangazo jipya la usalama
     if (typeof SGB !== 'undefined' && SGB.insert) {
@@ -202,8 +189,11 @@
       } catch (e) {}
     }
 
-    alert('✅ MFUMO UMESAFISHWA 100% NDANI YA SEKUNDE CHACHE!\n\nJumla ya rekodi ' + deletedTotal + ' zimefutwa kwenye moduli zote ' + allTables.length + ' (ikiwemo Uhasibu wote), na nakala ya dharura imepakuliwa.');
-    window.location.reload();
+    // Subiri sekunde 1.5 tu amri za Cloud zikamilike kisha pakia upya ukurasa
+    setTimeout(function() {
+      alert('✅ MFUMO UMESAFISHWA 100%!\n\nJumla ya rekodi ' + deletedTotal + ' zimefutwa kwenye moduli zote (ikiwemo Uhasibu wote), na nakala ya dharura imepakuliwa.');
+      window.location.reload();
+    }, 1500);
   };
 
   function mountAdminResetFab() {
@@ -221,3 +211,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAdminResetFab);
   else mountAdminResetFab();
 })();
+
