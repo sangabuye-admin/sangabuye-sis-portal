@@ -1189,6 +1189,101 @@
     alert('✅ Kikao na mchanganuo sahihi wa manunuzi (TZS ' + totalBudget.toLocaleString() + ') vimetumwa kwa Mkuu wa Shule!');
     if (typeof renderAccTab === 'function') renderAccTab('procurement');
   };
+  function extractItemsFromDraftTable() {
+    const cleanItems = [];
+    const tbl = document.getElementById('procDraftTable');
+    if (!tbl) return cleanItems;
+
+    tbl.querySelectorAll('tr').forEach(tr => {
+      // Kagua kama mstari una kitufe cha kufuta (✕) — huo ndio mstari halisi wa hitaji!
+      const hasDelBtn = tr.querySelector('button');
+      const cells = Array.from(tr.querySelectorAll('td, th')).map(c => (c.innerText || '').trim());
+      if (cells.length < 3) return;
+
+      const firstCell = cells[0];
+      if (!firstCell || /^(hitaji|makadirio|jumla|total|na\.|#)/i.test(firstCell)) return;
+      if (!hasDelBtn && cells.length < 4) return;
+
+      // Kusanya namba zote safi kwenye seli za mstari huo (mf. Idadi=30, Bei=35600, Jumla=1068000)
+      const numericCells = [];
+      for (let i = 1; i < cells.length; i++) {
+        const raw = cells[i].replace(/✕|x|futa|delete/gi, '').trim();
+        if (!raw) continue;
+        const cleanNumStr = raw.replace(/[^0-9.]/g, '');
+        if (cleanNumStr && !isNaN(Number(cleanNumStr)) && Number(cleanNumStr) > 0) {
+          numericCells.push(Number(cleanNumStr));
+        }
+      }
+
+      const unitCell = cells[1] && isNaN(Number(cells[1].replace(/,/g, ''))) ? cells[1] : 'Pcs';
+      let q = 1, p = 0;
+      if (numericCells.length >= 2) {
+        q = numericCells[0];
+        p = numericCells[1];
+      } else if (numericCells.length === 1) {
+        q = 1;
+        p = numericCells[0];
+      }
+
+      if (p > 0) {
+        cleanItems.push({
+          name: firstCell,
+          unit: unitCell,
+          qty: q,
+          price: p,
+          total: q * p,
+          status: 'PENDING'
+        });
+      }
+    });
+    return cleanItems;
+  }
+
+  window.submitProcurement = function() {
+    const title = (document.getElementById('prTitle')?.value || '').trim();
+    const date = document.getElementById('prDate')?.value || new Date().toISOString().slice(0, 10);
+    const source = document.getElementById('prSource')?.value || 'Kutwa';
+    const members = (document.getElementById('prMembers')?.value || '').trim();
+
+    if (!title) return alert('⚠️ Tafadhali andika Kichwa cha Kikao!');
+
+    const cleanItems = extractItemsFromDraftTable();
+    if (!cleanItems.length) {
+      return alert('⚠️ Ongeza angalau hitaji moja kwenye orodha kwanza!');
+    }
+
+    const totalBudget = cleanItems.reduce((s, x) => s + x.total, 0);
+    const formattedLines = cleanItems.map(x => `${x.name} | ${x.qty} ${x.unit} | ${x.price} | ${x.total}`).join('\n');
+
+    SGB.insert('procurement_committee', {
+      meeting_title: title,
+      meeting_date: date,
+      source_fund: source,
+      attendees: members,
+      items_json: JSON.stringify(cleanItems),
+      minutes_summary: formattedLines,
+      estimated_budget: totalBudget,
+      status: 'Pending Headmaster Approval',
+      created_at: date
+    });
+
+    const tbl = document.getElementById('procDraftTable');
+    if (tbl) tbl.innerHTML = '';
+    alert('✅ Kikao na mchanganuo sahihi wa manunuzi (TZS ' + totalBudget.toLocaleString() + ') vimetumwa kwa Mkuu wa Shule!');
+    if (typeof renderAccTab === 'function') renderAccTab('procurement');
+  };
+
+  // Daka moja kwa moja kitufe cha "Tuma Kwa Mkuu wa Shule" ili kisisome kodi ya zamani iliyopandishwa (hoisted)
+  document.addEventListener('click', function(ev) {
+    const btn = ev.target && ev.target.closest('button');
+    if (!btn) return;
+    const onClk = btn.getAttribute('onclick') || '';
+    if (onClk.includes('submitProcurement')) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      window.submitProcurement();
+    }
+  }, true);
 
   window.payApprovedProc = function(id) {
     SGB.update('procurement_committee', id, { status: 'Paid' });
