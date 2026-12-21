@@ -1,4 +1,4 @@
-// SANGABUYE SIS - 20 MODERN ACCOUNTANT A4 PDF REPORTS WITH K.N.Y HEADMASTER STAMP
+// SANGABUYE SIS - 20 MODERN ACCOUNTANT A4 PDF REPORTS (LEFT MENU + SINGLE ACCOUNTANT SIGNATURE K.N.Y HM)
 (function() {
   const REPORTS_CATALOG = [
     { id: 1, title: '1. Taarifa Kuu ya Mapato na Matumizi (Income & Expenditure)' },
@@ -150,9 +150,8 @@
       case 6: {
         const map = {};
         recs.forEach(r => { const k = r.payment_category || 'Mengineyo'; map[k] = (map[k] || 0) + Number(r.amount_paid || 0); });
-        const entries = Object.entries(map);
         return tbl(['Na.', 'Aina ya Mchango / Ada', 'Jumla Iliyokusanywa (TZS)'],
-          entries.map(([k, v], i) => `<tr><td style="border:1px solid #000;padding:6px;">${i + 1}</td><td style="border:1px solid #000;padding:6px;"><b>${k}</b></td><td style="border:1px solid #000;padding:6px;text-align:right;"><b>${v.toLocaleString()}</b></td></tr>`),
+          Object.entries(map).map(([k, v], i) => `<tr><td style="border:1px solid #000;padding:6px;">${i + 1}</td><td style="border:1px solid #000;padding:6px;"><b>${k}</b></td><td style="border:1px solid #000;padding:6px;text-align:right;"><b>${v.toLocaleString()}</b></td></tr>`),
           `JUMLA KUU YA MICHANGO YOTE: TZS ${totIn.toLocaleString()}/=`);
       }
 
@@ -262,16 +261,19 @@
 
         bodyTableHtml +
 
-        '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:26px;padding-top:10px;page-break-inside:avoid;">' +
-          '<div style="text-align:center;width:46%;">' +
-            '<div style="margin-top:36px;">Sahihi ya Mhasibu: _______________________<br><b>' + accName + '</b><br><i>Mhasibu wa Shule — S.S. Sangabuye</i><br>Tarehe: <b>' + todayStr + '</b></div>' +
-          '</div>' +
-          '<div style="text-align:center;width:46%;">' +
+        '<div style="display:flex;justify-content:flex-end;margin-top:26px;padding-top:10px;page-break-inside:avoid;">' +
+          '<div style="text-align:center;min-width:270px;">' +
             '<div id="accKnyHmStampSlot" style="display:none;margin-bottom:6px;">' +
               '<img src="hm_stamp.png" alt="Muhuri wa Mkuu wa Shule" style="max-height:76px;display:block;margin:0 auto;" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\';">' +
               '<div style="display:none;border:2.5px solid #3730a3;padding:4px 14px;color:#3730a3;font-family:\'Courier New\',monospace;font-weight:bold;font-size:11.5px;line-height:1.25;letter-spacing:0.6px;transform:rotate(-1deg);">HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P. O. Box 11898<br>ILEMELA-MWANZA.</div>' +
             '</div>' +
-            '<div style="margin-top:24px;">Sahihi: ___________________________<br><b>K.n.y. MKUU WA SHULE</b><br><i>Shule ya Sekondari Sangabuye</i><br>Tarehe: <b>' + todayStr + '</b></div>' +
+            '<div style="margin-top:24px;line-height:1.6;">' +
+              'Sahihi ya Mhasibu: _______________________<br>' +
+              '<b>' + accName + '</b><br>' +
+              '<i>Mhasibu wa Shule</i><br>' +
+              '<b>K.n.y. MKUU WA SHULE</b><br>' +
+              'Tarehe: <b>' + todayStr + '</b>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -353,17 +355,30 @@
     renderSelectedAccountantReport();
   };
 
-  function mountAccReportsFab() {
-    if (document.getElementById('sgbAccReportsFab')) return;
+  function mountAccReportsInLeftMenu() {
+    if (document.getElementById('sgbAccReportsMenuBtn')) return;
+
+    const sideMenu = document.querySelector('.sidebar, aside, nav, .menu, #sidebar');
+    if (sideMenu) {
+      const menuBtn = document.createElement('button');
+      menuBtn.id = 'sgbAccReportsMenuBtn';
+      menuBtn.type = 'button';
+      menuBtn.innerHTML = '📊 Ripoti 20 za Fedha (PDF)';
+      menuBtn.style.cssText = 'width:100%;text-align:left;background:linear-gradient(90deg,#1d4ed8,#059669);color:#fff;border:none;padding:11px 14px;margin-top:8px;border-radius:8px;font-weight:bold;font-size:12.5px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.2);';
+      menuBtn.onclick = openAccountantReportsHub;
+      sideMenu.appendChild(menuBtn);
+      return;
+    }
+
     const btn = document.createElement('button');
-    btn.id = 'sgbAccReportsFab';
+    btn.id = 'sgbAccReportsMenuBtn';
     btn.type = 'button';
     btn.innerHTML = '📊 Ripoti 20 za Fedha (PDF)';
-    btn.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:2147483645;background:linear-gradient(90deg,#0f294a,#1d4ed8);color:#fff;border:2px solid #fff;padding:10px 16px;border-radius:30px;font-weight:bold;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,0.35);cursor:pointer;';
+    btn.style.cssText = 'position:fixed;bottom:62px;left:16px;z-index:2147483645;background:linear-gradient(90deg,#0f294a,#1d4ed8);color:#fff;border:2px solid #fff;padding:10px 16px;border-radius:30px;font-weight:bold;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,0.35);cursor:pointer;';
     btn.onclick = openAccountantReportsHub;
     document.body.appendChild(btn);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAccReportsFab);
-  else mountAccReportsFab();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAccReportsInLeftMenu);
+  else mountAccReportsInLeftMenu();
 })();
