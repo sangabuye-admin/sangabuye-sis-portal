@@ -356,29 +356,42 @@
   };
 
   function mountAccReportsInLeftMenu() {
-    if (document.getElementById('sgbAccReportsMenuBtn')) return;
+    if (document.getElementById('sgbAccReportsMenuBtn')) return true;
 
-    const sideMenu = document.querySelector('.sidebar, aside, nav, .menu, #sidebar');
-    if (sideMenu) {
+    // 1. Tafuta kitufe chochote cha Menu ya Kushoto (chenye onclick="renderAccTab(...)")
+    const sampleMenuBtn = document.querySelector('button[onclick*="renderAccTab"], .sidebar button, aside button, nav button');
+    if (sampleMenuBtn && sampleMenuBtn.parentElement) {
       const menuBtn = document.createElement('button');
       menuBtn.id = 'sgbAccReportsMenuBtn';
       menuBtn.type = 'button';
+      menuBtn.className = sampleMenuBtn.className || '';
       menuBtn.innerHTML = '📊 Ripoti 20 za Fedha (PDF)';
-      menuBtn.style.cssText = 'width:100%;text-align:left;background:linear-gradient(90deg,#1d4ed8,#059669);color:#fff;border:none;padding:11px 14px;margin-top:8px;border-radius:8px;font-weight:bold;font-size:12.5px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.2);';
+      menuBtn.style.cssText = 'width:100%;text-align:left;background:linear-gradient(90deg,#1d4ed8,#059669);color:#fff;border:1px solid #93c5fd;padding:10px 12px;margin-top:8px;border-radius:6px;font-weight:bold;font-size:12.5px;cursor:pointer;display:block;';
       menuBtn.onclick = openAccountantReportsHub;
-      sideMenu.appendChild(menuBtn);
-      return;
+      sampleMenuBtn.parentElement.appendChild(menuBtn);
+      return true;
     }
-
-    const btn = document.createElement('button');
-    btn.id = 'sgbAccReportsMenuBtn';
-    btn.type = 'button';
-    btn.innerHTML = '📊 Ripoti 20 za Fedha (PDF)';
-    btn.style.cssText = 'position:fixed;bottom:62px;left:16px;z-index:2147483645;background:linear-gradient(90deg,#0f294a,#1d4ed8);color:#fff;border:2px solid #fff;padding:10px 16px;border-radius:30px;font-weight:bold;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,0.35);cursor:pointer;';
-    btn.onclick = openAccountantReportsHub;
-    document.body.appendChild(btn);
+    return false;
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAccReportsInLeftMenu);
-  else mountAccReportsInLeftMenu();
+  // Jaribu kuweka kwenye Menu ya Kushoto mara tu inapojichora (kila 400ms)
+  let tries = 0;
+  const menuTimer = setInterval(function() {
+    tries++;
+    if (mountAccReportsInLeftMenu()) {
+      clearInterval(menuTimer);
+    } else if (tries >= 12) {
+      clearInterval(menuTimer);
+      // Fallback: Weka chini kushoto juu ya Thermal Printer (ili kulia kubaki wazi kwa Clearance)
+      if (!document.getElementById('sgbAccReportsMenuBtn')) {
+        const btn = document.createElement('button');
+        btn.id = 'sgbAccReportsMenuBtn';
+        btn.type = 'button';
+        btn.innerHTML = '📊 Ripoti 20 za Fedha (PDF)';
+        btn.style.cssText = 'position:fixed;bottom:64px;left:16px;z-index:2147483645;background:linear-gradient(90deg,#0f294a,#1d4ed8);color:#fff;border:2px solid #fff;padding:10px 16px;border-radius:30px;font-weight:bold;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,0.35);cursor:pointer;';
+        btn.onclick = openAccountantReportsHub;
+        document.body.appendChild(btn);
+      }
+    }
+  }, 400);
 })();
