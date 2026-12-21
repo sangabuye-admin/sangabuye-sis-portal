@@ -1,7 +1,11 @@
-// SANGABUYE SIS - DEEP CLOUD OVERWRITE & FULL SYSTEM WIPE (3-STEP ADMIN GUARD)
+// SANGABUYE SIS - DIRECT FIREBASE RTDB & LOCALSTORAGE SYSTEM WIPE (3-STEP ADMIN GUARD)
 (function() {
+  const FB_URL = (typeof FIREBASE_DB_URL !== 'undefined')
+    ? FIREBASE_DB_URL
+    : ('https://sangabuye-sis-default-rtdb.' + 'firebaseio' + '.com');
+
   const ALL_SYSTEM_TABLES = [
-    // UHASIBU: MAPATO & MATUMIZI YOTE (VOUCHERS, EXPENSES, PAYROLL, IMPREST, PETTY CASH)
+    // UHASIBU: MAPATO, MATUMIZI YOTE, VOCHA, MANUNUZI, MISHAHARA & MASURUFU
     'accounting_receipts', 'accounting_expenses', 'expenses', 'expenditures', 'school_expenses',
     'expense_vouchers', 'ffars_vouchers', 'ffars_expenses', 'cashbook_logs', 'cashbook_transactions',
     'procurement_committee', 'procurement_requests',
@@ -22,26 +26,17 @@
   ];
 
   const PROTECTED_TABLES = new Set([
-    'users_profile', 'school_config', 'system_settings', 'current_user', 'session'
+    'users_profile', 'school_config', 'system_settings', 'current_user', 'session', 'lang'
   ]);
 
   function discoverEveryTable() {
     const set = new Set(ALL_SYSTEM_TABLES);
-    if (typeof SGB !== 'undefined') {
-      if (Array.isArray(SGB.tables)) SGB.tables.forEach(t => !PROTECTED_TABLES.has(t) && set.add(t));
-      if (SGB.schema && typeof SGB.schema === 'object') Object.keys(SGB.schema).forEach(t => !PROTECTED_TABLES.has(t) && set.add(t));
-      for (const prop of ['db', 'data', '_db', 'store', 'cache']) {
-        if (SGB[prop] && typeof SGB[prop] === 'object') {
-          Object.keys(SGB[prop]).forEach(t => !PROTECTED_TABLES.has(t) && set.add(t));
-        }
-      }
-    }
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i) || '';
-        const clean = k.replace(/^(sgb_|SGB_)/i, '');
-        if (clean && !PROTECTED_TABLES.has(clean.toLowerCase()) && !clean.toLowerCase().includes('user') && !clean.toLowerCase().includes('config')) {
-          set.add(clean);
+        if (k.startsWith('sgb_')) {
+          const clean = k.slice(4);
+          if (clean && !PROTECTED_TABLES.has(clean.toLowerCase())) set.add(clean);
         }
       }
     } catch (e) {}
@@ -59,12 +54,12 @@
     modal.innerHTML =
       '<div style="background:#fff;width:100%;max-width:520px;border-radius:12px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.45);font-family:\'Segoe UI\',sans-serif;border-top:6px solid #dc2626;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fecaca;padding-bottom:8px;margin-bottom:12px;">' +
-          '<strong style="color:#b91c1c;font-size:15px;">⚠️ FUTA DATA ZOTE ZA MFUMO (CLOUD & LOCAL)</strong>' +
+          '<strong style="color:#b91c1c;font-size:15px;">⚠️ FUTA DATA ZOTE KWENYE FIREBASE CLOUD & KIFAA</strong>' +
           '<button type="button" onclick="document.getElementById(\'sgbAdminResetModal\').remove()" style="background:#475569;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>' +
         '</div>' +
 
         '<div style="background:#fef2f2;border:1px solid #fca5a5;padding:10px;border-radius:8px;font-size:12px;color:#7f1d1d;margin-bottom:12px;line-height:1.5;">' +
-          '<b>TAHADHARI KALI:</b> Kitendo hiki kitafuta data zote kutoka <b>Cloud na Kifaa</b> (Mapato, Matumizi yote ya Mhasibu, Vocha/PV, Manunuzi, Mishahara, Masurufu, Petty Cash, Stoo, Wanafunzi, Mitihani, Nidhamu & Clearance). Akaunti za watumiaji pekee zitabaki.' +
+          '<b>TAHADHARI KALI:</b> Kitendo hiki kitafuta moja kwa moja kwenye <b>Firebase Cloud Database</b> na kwenye kifaa data zote (<b>Mapato, Matumizi ya TZS 1,011,559, Vocha, Manunuzi, Mishahara, Masurufu, Petty Cash, Stoo, Wanafunzi, Mitihani & Nidhamu</b>). Akaunti za watumiaji pekee zitabaki.' +
         '</div>' +
 
         '<div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">' +
@@ -84,7 +79,7 @@
           '</div>' +
 
           '<button type="button" id="rstExecuteBtn" onclick="executeVerifiedSystemWipe()" style="background:#dc2626;color:#fff;border:none;padding:11px;border-radius:7px;font-weight:bold;font-size:13px;cursor:pointer;margin-top:4px;">' +
-            '🗑️ HAKIKI & FUTA DATA ZOTE SASA' +
+            '🗑️ HAKIKI & FUTA FIREBASE CLOUD SASA' +
           '</button>' +
         '</div>' +
       '</div>';
@@ -116,136 +111,88 @@
       return alert('❌ HATUA YA 3 HAIJAKAMILIKA:\nLazima uandike maneno "FUTA DATA ZOTE" kwa herufi kubwa ili kuthibitisha!');
     }
 
-    if (!confirm('⚠️ UTHIBITISHO WA 1/3:\nJe, una uhakika 100% unataka kufuta data zote za shule (ikiwemo Matumizi ya TZS 1,011,559 na moduli zote)?\nSababu: ' + reason)) return;
-    if (!confirm('⚠️ UTHIBITISHO WA 2/3:\nMfumo utapakua nakala ya usalama (Backup) kisha utafuta Cloud na Kifaa. Uendelee?')) return;
+    if (!confirm('⚠️ UTHIBITISHO WA 1/3:\nJe, una uhakika 100% unataka kufuta data zote kwenye Firebase Cloud (ikiwemo Matumizi yote ya Mhasibu)?\nSababu: ' + reason)) return;
+    if (!confirm('⚠️ UTHIBITISHO WA 2/3:\nMfumo utapakua nakala ya usalama (Backup) kisha utafuta majedwali yote ya Firebase. Uendelee?')) return;
     if (!confirm('🚨 UTHIBITISHO WA MWISHO (3/3):\nBofya OK ili kufuta data zote sasa hivi!')) return;
 
     const btn = document.getElementById('rstExecuteBtn');
-    if (btn) { btn.disabled = true; btn.innerText = '⏳ Inasafisha Cloud na Kifaa...'; }
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ Inavuta & Kufuta Firebase Cloud...'; }
 
-    const tables = discoverEveryTable();
-    const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
-
-    // 1. Vuta data zote kutoka Cloud kwanza
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      await withTimeout(
-        Promise.allSettled(tables.map(t => Promise.resolve().then(() => SGB.pullFromCloud(t)).catch(() => {}))),
-        4000
-      );
-    }
-
-    // 2. Pakua Nakala ya Dharura (Emergency Backup)
-    const dump = { wiped_at: new Date().toISOString(), wiped_by: (currUser && currUser.full_name) || 'Admin', reason: reason, tables: {} };
-    tables.forEach(t => {
-      try { dump.tables[t] = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select(t) || []) : []; } catch (e) { dump.tables[t] = []; }
-    });
+    // 1. Vuta orodha kamili ya nodes zote zilizoko kwenye Firebase Cloud (shallow=true) ili tusibakishe hata moja!
+    let allCloudKeys = discoverEveryTable().map(t => 'sgb_' + t);
     try {
-      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'EMERGENCY_BACKUP_BEFORE_RESET_' + new Date().toISOString().slice(0, 10) + '.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const keysRes = await fetch(FB_URL + '/.json?shallow=true');
+      if (keysRes.ok) {
+        const rootObj = await keysRes.json();
+        if (rootObj && typeof rootObj === 'object') {
+          Object.keys(rootObj).forEach(k => {
+            const clean = k.replace(/^sgb_/, '').toLowerCase();
+            if (!PROTECTED_TABLES.has(clean)) {
+              allCloudKeys.push(k);
+            }
+          });
+        }
+      }
+    } catch (e) {}
+    allCloudKeys = Array.from(new Set(allCloudKeys));
+
+    // 2. Pakua Backup ya Firebase Cloud kabla ya kufuta
+    try {
+      const dumpRes = await fetch(FB_URL + '/.json');
+      if (dumpRes.ok) {
+        const fullCloudData = await dumpRes.json();
+        const blob = new Blob([JSON.stringify({ wiped_at: new Date().toISOString(), reason: reason, firebase_backup: fullCloudData }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'FIREBASE_BACKUP_BEFORE_RESET_' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
     } catch (e) {}
 
-    // 3. Futa kila rekodi kwa kutumia mbinu zote za SGB (delete, remove, del, clear)
-    let deletedTotal = 0;
-    const wipedLog = [];
-    const cloudPromises = [];
+    // 3. Futa moja kwa moja kwenye Firebase Cloud kwa kutuma PUT [] (inazuia Cloud Merge isirudishe data!)
+    const fbDeletePromises = allCloudKeys.map(nodeKey =>
+      fetch(FB_URL + '/' + encodeURIComponent(nodeKey) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: '[]'
+      }).catch(() => {})
+    );
+    await Promise.allSettled(fbDeletePromises);
 
-    tables.forEach(t => {
-      let tblCount = 0;
-      try {
-        if (typeof SGB !== 'undefined' && SGB.select) {
-          const rows = SGB.select(t) || [];
-          rows.forEach(row => {
-            if (row && row.id !== undefined) {
-              tblCount++;
-              deletedTotal++;
-              if (typeof SGB.delete === 'function') cloudPromises.push(Promise.resolve().then(() => SGB.delete(t, row.id)).catch(() => {}));
-              if (typeof SGB.remove === 'function') cloudPromises.push(Promise.resolve().then(() => SGB.remove(t, row.id)).catch(() => {}));
-              if (typeof SGB.del === 'function') cloudPromises.push(Promise.resolve().then(() => SGB.del(t, row.id)).catch(() => {}));
-            }
-          });
-        }
-        if (typeof SGB !== 'undefined' && typeof SGB.clear === 'function') {
-          cloudPromises.push(Promise.resolve().then(() => SGB.clear(t)).catch(() => {}));
-        }
-      } catch (e) {}
-
-      if (tblCount > 0) wipedLog.push(t + ' (' + tblCount + ')');
-
-      // Safisha LocalStorage kwa majina yote yanayowezekana
-      try {
-        localStorage.removeItem('sgb_' + t);
-        localStorage.removeItem('SGB_' + t);
-        localStorage.setItem('sgb_' + t, '[]');
-      } catch (e) {}
+    // 4. Safisha LocalStorage yote isipokuwa users_profile, school_config na lang
+    allCloudKeys.forEach(nodeKey => {
+      try { localStorage.setItem(nodeKey, '[]'); } catch (e) {}
     });
-
-    // 4. Safisha SGB memory object & lazimisha pushToCloud([]) ili Cloud iwe tupu 100%
-    if (typeof SGB !== 'undefined') {
-      for (const prop of ['db', 'data', '_db', 'store', 'cache']) {
-        if (SGB[prop] && typeof SGB[prop] === 'object') {
-          Object.keys(SGB[prop]).forEach(tbl => {
-            if (!PROTECTED_TABLES.has(tbl.toLowerCase()) && Array.isArray(SGB[prop][tbl])) {
-              SGB[prop][tbl] = [];
-            }
-          });
-        }
-      }
-      if (typeof SGB.save === 'function') try { SGB.save(); } catch (e) {}
-      if (typeof SGB.pushToCloud === 'function') {
-        tables.forEach(t => {
-          cloudPromises.push(Promise.resolve().then(() => SGB.pushToCloud(t)).catch(() => {}));
-        });
-      }
-    }
-
-    if (cloudPromises.length > 0) {
-      await withTimeout(Promise.allSettled(cloudPromises), 6000);
-    }
-
-    // 5. Kagua KILA key kwenye localStorage (pamoja na JSON kubwa la mfumo)
     try {
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const k = localStorage.key(i) || '';
-        const clean = k.replace(/^(sgb_|SGB_)/i, '').toLowerCase();
-        if (PROTECTED_TABLES.has(clean) || k.toLowerCase().includes('user') || k.toLowerCase().includes('config')) continue;
-
-        const rawVal = localStorage.getItem(k);
-        if (rawVal && rawVal.trim().startsWith('{')) {
-          try {
-            const parsedObj = JSON.parse(rawVal);
-            let modified = false;
-            Object.keys(parsedObj).forEach(subTbl => {
-              if (!PROTECTED_TABLES.has(subTbl.toLowerCase()) && Array.isArray(parsedObj[subTbl])) {
-                parsedObj[subTbl] = [];
-                modified = true;
-              }
-            });
-            if (modified) localStorage.setItem(k, JSON.stringify(parsedObj));
-          } catch (e) { localStorage.removeItem(k); }
-        } else if (!k.startsWith('sgb_')) {
+        const clean = k.replace(/^sgb_/, '').toLowerCase();
+        if (k && !PROTECTED_TABLES.has(clean) && !k.toLowerCase().includes('user') && !k.toLowerCase().includes('config')) {
           localStorage.removeItem(k);
         }
       }
     } catch (e) {}
 
-    // 6. Rekodi tangazo la usalama
-    if (typeof SGB !== 'undefined' && SGB.insert) {
-      try {
-        SGB.insert('school_announcements', {
-          title: 'TAARIFA YA KIUFUNDI: DATA ZOTE ZIMEFUTWA (SYSTEM RESET)',
-          body: 'Mfumo umesafishwa upya na <b>' + ((currUser && currUser.full_name) || 'Admin') + '</b> tarehe ' + new Date().toLocaleDateString('sw-TZ') + '. Sababu: <i>' + reason + '</i>',
-          created_at: new Date().toISOString().slice(0, 10),
-          author: 'System Security'
-        });
-      } catch (e) {}
-    }
+    // 5. Rekodi tangazo jipya la usalama kwenye Firebase
+    try {
+      const ann = [{
+        id: Date.now(),
+        title: 'TAARIFA YA KIUFUNDI: DATA ZOTE ZIMEFUTWA (SYSTEM RESET)',
+        body: 'Mfumo umesafishwa upya na <b>' + ((currUser && currUser.full_name) || 'Admin') + '</b> tarehe ' + new Date().toLocaleDateString('sw-TZ') + '. Sababu: <i>' + reason + '</i>',
+        created_at: new Date().toISOString().slice(0, 10),
+        author: 'System Security'
+      }];
+      localStorage.setItem('sgb_school_announcements', JSON.stringify(ann));
+      await fetch(FB_URL + '/sgb_school_announcements.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ann)
+      });
+    } catch (e) {}
 
-    alert('✅ MFUMO UMESAFISHWA 100% (CLOUD & KIFAA)!\n\nRekodi ' + deletedTotal + ' zimefutwa:\n' + (wipedLog.join(', ') || 'Moduli zote zimesafishwa'));
+    alert('✅ FIREBASE CLOUD & KIFAA VIMESAFISHWA 100%!\n\nMajedwali ' + allCloudKeys.length + ' (yakiwemo Mapato & Matumizi yote ya Mhasibu) yamefutwa moja kwa moja kwenye Firebase Database!');
     window.location.reload();
   };
 
