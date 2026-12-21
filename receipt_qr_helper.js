@@ -1,11 +1,11 @@
-// SANGABUYE SIS - EXACT CART & RECEIPT_NUMBER READER + SCANNABLE QR + THERMAL PRINTER
+// SANGABUYE SIS - EXACT PAYMENT_CATEGORY + MULTI-ITEM CART + SCANNABLE QR + THERMAL PRINTER
 (function() {
   let btCharacteristic = null;
   let usbWriter = null;
   let connectedPrinterName = '';
   let capturedCartItems = [];
 
-  // Daka michango yote iliyomo kwenye #cartTableArea kabla finalizeCartReceipt() haijaisafisha
+  // Daka AINA YA MCHANGO (sio chanzo pekee) kutoka kwenye #cartTableArea kabla finalizeCartReceipt() haijaisafisha
   document.addEventListener('click', function(ev) {
     const btn = ev.target && ev.target.closest('button');
     if (!btn) return;
@@ -14,14 +14,24 @@
       const cartArea = document.getElementById('cartTableArea');
       if (cartArea) {
         const items = [];
+        const sourcesSet = new Set(['kutwa', 'hostel', 'kambi ya masomo', 'bweni']);
         cartArea.querySelectorAll('tbody tr, tr').forEach(tr => {
-          const tds = tr.querySelectorAll('td');
-          if (tds.length >= 3) {
-            const catName = (tds[0].innerText || '').trim();
-            const srcName = (tds[1].innerText || '').trim();
-            const amtVal = Number((tds[2].innerText || '').replace(/[^0-9]/g, ''));
-            if (catName && !/^(mchango|aina|jumla|total)/i.test(catName) && amtVal > 0) {
-              items.push({ name: `${catName} (${srcName})`, amount: amtVal });
+          const tds = Array.from(tr.querySelectorAll('td')).map(td => (td.innerText || '').trim());
+          if (tds.length >= 2) {
+            let amtVal = 0;
+            for (let i = tds.length - 1; i >= 0; i--) {
+              const n = Number(tds[i].replace(/[^0-9]/g, ''));
+              if (n >= 100 && n < 50000000 && !/[a-zA-Z]{3,}/.test(tds[i])) {
+                amtVal = n;
+                break;
+              }
+            }
+            const textCols = tds.filter(t => t.length > 1 && isNaN(Number(t.replace(/[,.\s]/g, ''))) && !/^(futa|ondoa|x|delete)$/i.test(t));
+            const catCol = textCols.find(t => !sourcesSet.has(t.toLowerCase())) || textCols[0] || '';
+            const srcCol = textCols.find(t => sourcesSet.has(t.toLowerCase())) || '';
+
+            if (catCol && !/^(mchango|aina|chanzo|jumla|total|na\.)$/i.test(catCol) && amtVal > 0) {
+              items.push({ name: srcCol ? `${catCol} [${srcCol}]` : catCol, amount: amtVal });
             }
           }
         });
@@ -107,13 +117,12 @@
     const method = r.payment_method || 'CRDB Bank';
     const cashier = r.recorded_by || 'Ofisi ya Mhasibu';
 
-    // 1. Tafuta rekodi ZOTE zenye receipt_number sawa (kwa sababu kapu linahifadhi kila mchango na receipt_number moja)
     const batchRows = receipts.filter(x => r.receipt_number && x.receipt_number && String(x.receipt_number) === String(r.receipt_number));
 
     let basketItems = [];
     if (batchRows.length > 1) {
       basketItems = batchRows.map(x => ({
-        name: `${x.payment_category || 'Mchango'}${x.source_fund ? ' (' + x.source_fund + ')' : ''}`,
+        name: `${x.payment_category || 'Mchango'}${x.source_fund ? ' [' + x.source_fund + ']' : ''}`,
         amount: Number(x.amount_paid || 0)
       }));
     } else if (r.payment_category && /[,;\n|+]/.test(r.payment_category)) {
@@ -126,7 +135,7 @@
       basketItems = capturedCartItems;
     } else {
       basketItems = [{
-        name: `${r.payment_category || 'Malipo ya Shule'}${r.source_fund ? ' (' + r.source_fund + ')' : ''}`,
+        name: `${r.payment_category || 'Malipo ya Shule'}${r.source_fund ? ' [' + r.source_fund + ']' : ''}`,
         amount: Number(r.amount_paid || 0)
       }];
     }
@@ -408,7 +417,6 @@
   window.openAllReceiptsQrList = async function() {
     if (typeof SGB !== 'undefined' && SGB.pullFromCloud) await SGB.pullFromCloud('accounting_receipts');
     const list = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('accounting_receipts') : [];
-    // Panga risiti kwa receipt_number moja ili kapu zima lionekane kama risiti moja
     const seen = new Set();
     const uniqueReceipts = [];
     list.forEach(r => {
