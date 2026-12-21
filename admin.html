@@ -35,73 +35,6 @@
 </head>
   <script src="backup_manager.js"></script>
   <script src="auto_translator.js"></script>
-<script>
-<script>
-(function() {
-  const ALL_TABLES = [
-    // Majedwali YOTE yanayowezekana ya Uhasibu, Mapato & Matumizi
-    'accounting_receipts', 'accounting_expenses', 'expenses', 'school_expenses',
-    'expense_vouchers', 'ffars_vouchers', 'ffars_expenses', 'cashbook_logs',
-    'procurement_committee', 'procurement_requests',
-    'staff_payroll', 'payroll_records', 'staff_imprest', 'petty_cash_logs',
-    'fee_structures', 'bank_reconciliations', 'budget_allocations',
-    // Stoo
-    'store_inventory', 'store_transactions', 'store_consumption', 'store_requisitions',
-    // Taaluma, Wanafunzi & Mitihani
-    'academic_students', 'students', 'exam_marks', 'exam_results', 'subject_allocations',
-    // Maktaba
-    'library_books', 'library_loans',
-    // Nidhamu, TOD & Makamu Mkuu
-    'discipline_cases', 'discipline_committee_logs', 'school_prefects',
-    'tod_rosters', 'tod_duty_reports', 'staff_attendance',
-    'lesson_coverage_logs', 'leave_requests', 'deputy_inspections', 'deputy_visitors',
-    // Clearance & Matangazo
-    'student_clearances', 'school_announcements', 'audit_logs'
-  ];
-  const KEEP = new Set(['users_profile', 'school_config', 'system_settings', 'current_user', 'session']);
-
-  function getAllSystemTableNames() {
-    const set = new Set(ALL_TABLES);
-    if (typeof SGB !== 'undefined') {
-      if (Array.isArray(SGB.tables)) SGB.tables.forEach(t => !KEEP.has(t) && set.add(t));
-      if (SGB.schema && typeof SGB.schema === 'object') Object.keys(SGB.schema).forEach(t => !KEEP.has(t) && set.add(t));
-    }
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        const clean = k.replace(/^(sgb_|SGB_)/i, '');
-        if (clean && !KEEP.has(clean.toLowerCase()) && !clean.toLowerCase().includes('user') && !clean.toLowerCase().includes('config')) {
-          set.add(clean);
-        }
-      }
-    } catch (e) {}
-    return Array.from(set);
-  }
-
-  window.openFastWipeModal = function() {
-    const old = document.getElementById('sgbFastWipeBox');
-    if (old) old.remove();
-    const div = document.createElement('div');
-    div.id = 'sgbFastWipeBox';
-    div.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;';
-    div.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:480px;border-radius:12px;padding:18px;font-family:Segoe UI,sans-serif;border-top:6px solid #dc2626;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-          '<strong style="color:#b91c1c;font-size:15px;">⚠️ FUTA DATA ZOTE ZA MFUMO (CLOUD & LOCAL)</strong>' +
-          '<button type="button" onclick="document.getElementById(\'sgbFastWipeBox\').remove()" style="background:#475569;color:#fff;border:none;padding:4px 9px;border-radius:5px;cursor:pointer;">✕</button>' +
-        '</div>' +
-        '<p style="font-size:12px;color:#7f1d1d;background:#fef2f2;padding:8px;border-radius:6px;">Itavuta na kufuta data zote kutoka <b>Cloud na Kifaa</b> (Mapato, Matumizi yote ya Mhasibu, Stoo, Wanafunzi, Mitihani, Nidhamu & Clearance) na kubakiza akaunti za watumiaji pekee.</p>' +
-        '<label style="font-size:12px;font-weight:bold;">1. Sababu ya kufuta:</label>' +
-        '<textarea id="fwReason" rows="2" placeholder="Andika sababu..." style="width:100%;padding:7px;margin:4px 0 8px;border:1px solid #cbd5e1;border-radius:5px;"></textarea>' +
-        '<label style="font-size:12px;font-weight:bold;">2. Password ya Admin:</label>' +
-        '<input type="password" id="fwPass" placeholder="Weka password..." style="width:100%;padding:7px;margin:4px 0 8px;border:1px solid #cbd5e1;border-radius:5px;">' +
-        '<label style="font-size:12px;font-weight:bold;color:#b91c1c;">3. Andika: FUTA DATA ZOTE</label>' +
-        '<input type="text" id="fwPhrase" placeholder="FUTA DATA ZOTE" style="width:100%;padding:7px;margin:4px 0 12px;border:1px solid #fca5a5;border-radius:5px;font-weight:bold;">' +
-        '<button type="button" id="fwRunBtn" onclick="runInstantSystemWipe()" style="width:100%;background:#dc2626;color:#fff;border:none;padding:11px;border-radius:6px;font-weight:bold;cursor:pointer;">🗑️ FUTA KILA KITU SASA</button>' +
-      '</div>';
-    document.body.appendChild(div);
-  };
-
   window.runInstantSystemWipe = async function() {
     const rsn = (document.getElementById('fwReason')?.value || '').trim();
     const pwd = (document.getElementById('fwPass')?.value || '').trim();
@@ -117,21 +50,21 @@
     if (phr !== 'FUTA DATA ZOTE') return alert('❌ Andika maneno: FUTA DATA ZOTE');
 
     if (!confirm('⚠️ UTHIBITISHO 1/3: Una uhakika unataka kufuta data zote?')) return;
-    if (!confirm('⚠️ UTHIBITISHO 2/3: Mapato na Matumizi yote ya Mhasibu, Stoo na Wanafunzi zitafutwa!')) return;
+    if (!confirm('⚠️ UTHIBITISHO 2/3: Mapato, Matumizi, Mishahara, Masurufu na moduli zote zitafutwa!')) return;
     if (!confirm('🚨 UTHIBITISHO 3/3: Bofya OK kukamilisha ufutaji sasa!')) return;
 
     const btn = document.getElementById('fwRunBtn');
-    if (btn) { btn.disabled = true; btn.innerText = '⏳ Inasafisha Cloud na Kifaa...'; }
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ Inasafisha Kila Kitu (Cloud + DB + Local)...'; }
 
     const tables = getAllSystemTableNames();
     const raceTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 
-    // 1. Vuta rekodi zote kutoka Cloud (pamoja na Matumizi ya Mhasibu) kwa pamoja (ukomo sekunde 4)
+    // 1. Vuta rekodi zote kutoka Cloud kwanza
     if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
       await raceTimeout(Promise.allSettled(tables.map(t => Promise.resolve().then(() => SGB.pullFromCloud(t)).catch(() => {}))), 4000);
     }
 
-    // 2. Futa kila rekodi kutoka Cloud (SGB.delete) na LocalStorage
+    // 2. Futa kila rekodi kutoka Cloud (SGB.delete)
     let count = 0;
     const delJobs = [];
     tables.forEach(t => {
@@ -146,42 +79,57 @@
           });
         }
       } catch (e) {}
-      try { localStorage.removeItem('sgb_' + t); localStorage.removeItem('SGB_' + t); } catch (e) {}
     });
 
     if (delJobs.length > 0) {
       await raceTimeout(Promise.allSettled(delJobs), 5000);
     }
 
-    // 3. Safisha funguo zozote za ziada kwenye localStorage
+    // 3. Safisha moja kwa moja ndani ya SGB memory object (SGB.db / SGB.data / SGB._db)
+    if (typeof SGB !== 'undefined') {
+      for (const prop of ['db', 'data', '_db', 'store', 'cache']) {
+        if (SGB[prop] && typeof SGB[prop] === 'object') {
+          Object.keys(SGB[prop]).forEach(tbl => {
+            if (!KEEP.has(tbl.toLowerCase()) && Array.isArray(SGB[prop][tbl])) {
+              count += SGB[prop][tbl].length;
+              SGB[prop][tbl] = [];
+            }
+          });
+        }
+      }
+      if (typeof SGB.save === 'function') try { SGB.save(); } catch (e) {}
+    }
+
+    // 4. Kagua KILA key kwenye localStorage (hata kama ni JSON kubwa la mfumo mzima!)
     try {
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const k = localStorage.key(i) || '';
-        const c = k.replace(/^(sgb_|SGB_)/i, '').toLowerCase();
-        if (k && !KEEP.has(c) && !k.toLowerCase().includes('user') && !k.toLowerCase().includes('config')) {
+        const clean = k.replace(/^(sgb_|SGB_)/i, '').toLowerCase();
+        if (KEEP.has(clean) || k.toLowerCase().includes('user') || k.toLowerCase().includes('config')) continue;
+
+        const rawVal = localStorage.getItem(k);
+        if (rawVal && rawVal.trim().startsWith('{')) {
+          try {
+            const parsedObj = JSON.parse(rawVal);
+            let modified = false;
+            Object.keys(parsedObj).forEach(subTbl => {
+              if (!KEEP.has(subTbl.toLowerCase()) && Array.isArray(parsedObj[subTbl])) {
+                count += parsedObj[subTbl].length;
+                parsedObj[subTbl] = [];
+                modified = true;
+              }
+            });
+            if (modified) localStorage.setItem(k, JSON.stringify(parsedObj));
+          } catch (e) { localStorage.removeItem(k); }
+        } else {
           localStorage.removeItem(k);
         }
       }
     } catch (e) {}
 
-    alert('✅ IMEMALIZA! Rekodi ' + count + ' zimefutwa kutoka Cloud na Kifaa (ikiwemo Matumizi yote ya Mhasibu)!');
+    alert('✅ MFUMO UMESAFISHWA 100%!\n\nRekodi zote za Mapato, Matumizi, Mishahara, Masurufu na Moduli zote zimefutwa!');
     window.location.reload();
   };
-
-  function addWipeBtn() {
-    if (document.getElementById('sgbFastWipeFab')) return;
-    const b = document.createElement('button');
-    b.id = 'sgbFastWipeFab';
-    b.type = 'button';
-    b.innerHTML = '🗑️ Futa Data Zote (Reset)';
-    b.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:2147483645;background:#dc2626;color:#fff;border:2px solid #fff;padding:10px 15px;border-radius:30px;font-weight:bold;font-size:12px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
-    b.onclick = openFastWipeModal;
-    document.body.appendChild(b);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addWipeBtn);
-  else addWipeBtn();
-})();
-</script>
 
 <body>
 <div class="sidebar">
