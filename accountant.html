@@ -1132,38 +1132,48 @@
       <tr style="background:#ecfdf5;"><td colspan="4"><b>MAKADIRIO YA BAJETI</b></td><td colspan="2"><b>TZS ${grandTotal.toLocaleString()}</b></td></tr></table>`;
   };
 
-  window.submitProcurement = async function() {
-    addProcItemDraft(true);
-    const title = (document.getElementById('prTitle')?.value || '').trim() || 'Kikao cha Kamati ya Manunuzi';
-    const dt = document.getElementById('prDate')?.value || new Date().toISOString().slice(0, 10);
-    const src = document.getElementById('prSource')?.value || 'Kutwa';
-    const members = (document.getElementById('prMembers')?.value || '').trim() || 'Kamati ya Manunuzi ya Shule';
+  window.submitProcurement = function() {
+    const title = (document.getElementById('prTitle')?.value || '').trim();
+    const date = document.getElementById('prDate')?.value || new Date().toISOString().slice(0, 10);
+    const source = document.getElementById('prSource')?.value || 'Kutwa';
+    const members = (document.getElementById('prMembers')?.value || '').trim();
 
-    if (checkLockedDate(dt)) { alert('🔒 Hesabu za tarehe hiyo zimefungwa!'); return; }
-    if (!procItemsDraft.length) {
-      alert('⚠️ Weka angalau hitaji moja (Jina la Hitaji, Idadi, na Bei ya Kimoja) kabla ya kutuma.');
-      return;
-    }
+    // Kusanya vitu vyote kutoka procDraft (au jedwali la #procDraftTable)
+    const draftList = (typeof procDraft !== 'undefined' && Array.isArray(procDraft)) ? procDraft : [];
+    if (!title) return alert('⚠️ Tafadhali andika Kichwa cha Kikao!');
+    if (!draftList.length) return alert('⚠️ Ongeza angalau hitaji moja kwenye orodha kwanza!');
 
-    const totalBudget = procItemsDraft.reduce((s, x) => s + x.total, 0);
-    const summaryText = procItemsDraft.map(x => `${x.name} (${x.qty} ${x.unit})`).join(', ');
+    const cleanItems = draftList.map(it => {
+      const q = Number(it.qty || it.quantity || 1);
+      const p = Number(it.price || it.unit_price || 0);
+      return {
+        name: String(it.name || it.item || '').trim(),
+        unit: String(it.unit || 'Pcs').trim(),
+        qty: q,
+        price: p,
+        total: q * p,
+        status: 'PENDING'
+      };
+    });
+
+    const totalBudget = cleanItems.reduce((s, x) => s + x.total, 0);
+    const formattedLines = cleanItems.map(x => `${x.name} | ${x.qty} ${x.unit} | ${x.price} | ${x.total}`).join('\n');
 
     SGB.insert('procurement_committee', {
-      meeting_title: title, meeting_date: dt, source_fund: src, members,
-      items: procItemsDraft, estimated_budget: totalBudget, minutes_summary: summaryText,
-      status: 'Pending (Inasubiri Mkuu wa Shule)'
+      meeting_title: title,
+      meeting_date: date,
+      source_fund: source,
+      attendees: members,
+      items_json: JSON.stringify(cleanItems),
+      minutes_summary: formattedLines,
+      estimated_budget: totalBudget,
+      status: 'Pending Headmaster Approval',
+      created_at: date
     });
 
-    SGB.insert('direct_messages', {
-      sender: 'Mhasibu / Kamati ya Manunuzi', recipient: 'Mkuu wa Shule',
-      subject: `MANUNUZI MAPYA: ${title} (TZS ${totalBudget.toLocaleString()})`,
-      body: `Mahitaji: ${summaryText}. Chanzo: ${src}. Tafadhali fungua kichupo cha Kamati ya Manunuzi kuidhinisha.`
-    });
-
-    await SGB.pushToCloud('procurement_committee');
-    procItemsDraft = [];
-    alert('✅ Muhtasari wa Kikao cha Kamati ya Manunuzi umetumwa kikamilifu kwa Mkuu wa Shule!');
-    openTab('procurement');
+    if (typeof procDraft !== 'undefined') procDraft.length = 0;
+    alert('✅ Kikao na mchanganuo sahihi wa manunuzi (TZS ' + totalBudget.toLocaleString() + ') vimetumwa kwa Mkuu wa Shule!');
+    if (typeof renderAccTab === 'function') renderAccTab('procurement');
   };
 
   window.payApprovedProc = function(id) {
