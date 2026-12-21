@@ -1,8 +1,34 @@
-// SANGABUYE SIS - MULTI-ITEM CART RECEIPT COLLECTOR + OFFLINE SCANNABLE QR + THERMAL PRINTER
+// SANGABUYE SIS - REAL CART ITEMS + OFFLINE SCANNABLE QR + THERMAL PRINTER (PC & APK)
 (function() {
   let btCharacteristic = null;
   let usbWriter = null;
   let connectedPrinterName = '';
+  let capturedScreenCart = [];
+
+  // Daka michango yote iliyomo kwenye kapu la skrini kabla Mhasibu hajahifadhi
+  document.addEventListener('click', function(ev) {
+    const btn = ev.target && ev.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.innerText || '').toLowerCase();
+    if (txt.includes('hifadhi') || txt.includes('lipa') || txt.includes('save') || txt.includes('risiti') || txt.includes('kamilisha')) {
+      const rows = document.querySelectorAll('#cartBody tr, #basketBody tr, .cart-item-row, table tbody tr');
+      const found = [];
+      rows.forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (tds.length >= 2) {
+          const col0 = (tds[0].innerText || '').trim();
+          const col1 = (tds[1].innerText || '').trim();
+          const num1 = Number(col1.replace(/[^0-9]/g, ''));
+          const col2 = tds[2] ? Number((tds[2].innerText || '').replace(/[^0-9]/g, '')) : 0;
+          if (col0 && col0.length > 2 && !/^(tarehe|na\.|jumla|total|mwanafunzi)/i.test(col0)) {
+            if (num1 >= 500 && num1 < 50000000) found.push({ name: col0, amount: num1 });
+            else if (col2 >= 500 && col2 < 50000000 && col1.length > 2) found.push({ name: col1, amount: col2 });
+          }
+        }
+      });
+      if (found.length > 0) capturedScreenCart = found;
+    }
+  }, true);
 
   window.connectBluetoothThermal = async function() {
     if (!navigator.bluetooth) {
@@ -69,7 +95,19 @@
     }
   }
 
-  // KUKUSANYA MICHANGO YOTE YA KAPU MOJA (HATA KAMA ILIHIFADHIWA KAMA REKODI NYINGI TOFAUTI)
+  function extractItemLabel(rec) {
+    const ignoreKeys = new Set(['id', 'student_name', 'class_name', 'prem_no', 'receipt_no', 'tx_date', 'created_at', 'updated_at', 'recorded_by', 'payment_method', 'channel', 'amount_paid', 'total_amount', 'balance', 'status']);
+    for (const key of ['particulars', 'item_name', 'fee_name', 'fee_type', 'payment_for', 'vote_head', 'category', 'notes', 'remarks', 'description', 'details']) {
+      if (rec[key] && String(rec[key]).trim().length > 1) return String(rec[key]).trim();
+    }
+    for (const [k, v] of Object.entries(rec)) {
+      if (!ignoreKeys.has(k) && typeof v === 'string' && v.trim().length > 2 && isNaN(Number(v))) {
+        return v.trim();
+      }
+    }
+    return '';
+  }
+
   function getReceiptDataPack(receiptId) {
     const receipts = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select('accounting_receipts') : [];
     const r = receiptId ? receipts.find(x => String(x.id) === String(receiptId)) : receipts[0];
@@ -83,38 +121,48 @@
     const cashier = r.recorded_by || 'Ofisi ya Mhasibu';
 
     let basketItems = [];
-
-    // 1. Angalia kama imehifadhiwa kama array ndani ya rekodi
-    if (Array.isArray(r.items) && r.items.length > 0) {
-      basketItems = r.items.map(it => ({ name: it.name || it.fee_type || it.title || 'Mchango', amount: Number(it.amount || it.amount_paid || 0) }));
-    } else if (Array.isArray(r.cart_items) && r.cart_items.length > 0) {
-      basketItems = r.cart_items.map(it => ({ name: it.name || it.fee_type || 'Mchango', amount: Number(it.amount || it.amount_paid || 0) }));
+    const arrField = r.items || r.cart_items || r.cart || r.fees || r.payments;
+    if (Array.isArray(arrField) && arrField.length > 0) {
+      basketItems = arrField.map(it => ({
+        name: it.name || it.item_name || it.fee_type || it.particulars || it.title || extractItemLabel(it) || 'Mchango',
+        amount: Number(it.amount || it.amount_paid || it.paid || 0)
+      }));
     } else {
-      // 2. Kusanya rekodi ZOTE za mwanafunzi huyo zenye receipt_no sawa AU zilizolipwa tarehe/wakati mmoja
       const rTime = r.created_at ? new Date(r.created_at).getTime() : 0;
       const groupRows = receipts.filter(x => {
         if ((x.student_name || '').toLowerCase() !== stName.toLowerCase()) return false;
         if (r.receipt_no && x.receipt_no && String(x.receipt_no) === String(r.receipt_no)) return true;
-        if (x.tx_date === dt) {
-          if (rTime && x.created_at) {
-            return Math.abs(new Date(x.created_at).getTime() - rTime) <= 15000; // ndani ya sekunde 15
-          }
-          return true;
+        if (x.tx_date === dt && rTime && x.created_at) {
+          return Math.abs(new Date(x.created_at).getTime() - rTime) <= 15000;
         }
         return String(x.id) === String(r.id);
       });
 
-      if (groupRows.length > 0) {
-        basketItems = groupRows.map(x => ({
-          name: x.fee_type || x.vote_head || x.description || 'Mchango wa Shule',
-          amount: Number(x.amount_paid || 0)
-        }));
+      const parsedGroup = groupRows.map(x => {
+        const lbl = extractItemLabel(x);
+        return lbl ? { name: lbl, amount: Number(x.amount_paid || 0) } : null;
+      }).filter(Boolean);
+
+      if (parsedGroup.length === 1 && /[,;\n|]/.test(parsedGroup[0].name)) {
+        const parts = parsedGroup[0].name.split(/[,;\n|]+/).map(p => p.trim()).filter(Boolean);
+        if (parts.length > 1) {
+          basketItems = parts.map(p => {
+            const m = p.match(/^(.+?)[:\-–=]\s*(?:TZS|TSH)?\s*([0-9,]+)/i);
+            return m ? { name: m[1].trim(), amount: Number(m[2].replace(/,/g, '')) } : { name: p, amount: 0 };
+          });
+        } else {
+          basketItems = parsedGroup;
+        }
+      } else if (parsedGroup.length > 0) {
+        basketItems = parsedGroup;
+      } else if (capturedScreenCart.length > 0) {
+        basketItems = capturedScreenCart;
       } else {
-        basketItems = [{ name: r.fee_type || r.description || 'Ada na Michango ya Shule', amount: Number(r.amount_paid || 0) }];
+        basketItems = [{ name: 'Malipo ya Shule (' + rcNo + ')', amount: Number(r.amount_paid || 0) }];
       }
     }
 
-    const batchTotal = basketItems.reduce((s, it) => s + Number(it.amount || 0), 0) || Number(r.amount_paid || 0);
+    const batchTotal = Number(r.amount_paid || 0) || basketItems.reduce((s, it) => s + Number(it.amount || 0), 0);
     const allStPaid = receipts.filter(x => (x.student_name || '').toLowerCase() === stName.toLowerCase()).reduce((s, x) => s + Number(x.amount_paid || 0), 0);
     const stObj = ((typeof SGB !== 'undefined' && SGB.select) ? SGB.select('academic_students') : []).find(s => (s.full_name || '').toLowerCase() === stName.toLowerCase()) || {};
     const cat = stObj.student_category || 'Kutwa';
@@ -123,7 +171,6 @@
 
     return { r, stName, clsName, basketItems, batchTotal, rcNo, dt, method, cashier, allStPaid, cat, balance };
   }
-  // Pakia maktaba halisi ya QR Code (QRCodeJS)
   (function loadQrLib() {
     if (window.QRCode) return;
     const s = document.createElement('script');
@@ -357,7 +404,6 @@
     document.body.appendChild(overlay);
     updatePrinterStatusBadge();
 
-    // Chora QR Code halisi ndani ya Canvas/Img kwa kutumia QRCodeJS
     const qrHolder = document.getElementById('sgbOfflineCanvasQr');
     if (qrHolder) {
       if (window.QRCode) {
@@ -435,7 +481,6 @@
     });
   };
 
-  // Batch Collector: Subiri 500ms ili michango YOTE ya kapu iingie kwanza ndipo ifungue risiti!
   let batchTimer = null;
   let lastInsertedReceiptId = null;
 
