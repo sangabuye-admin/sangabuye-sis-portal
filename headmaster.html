@@ -192,19 +192,38 @@
             ${pendProcs.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPendingProcurements()">✅✅ Idhinisha Manunuzi Yote Yanaosubiri (${pendProcs.length})</button>` : ''}
           </div>
           <table>
-            <tr><th>Kikao / Ombi</th><th>Tarehe</th><th>Chanzo</th><th>Mahitaji & Kiasi Chake (TZS)</th><th>Jumla Bajeti (TZS)</th><th>Hali</th><th>Idhini ya Mkuu</th></tr>
+            <tr>
+              <th>Kikao / Ombi</th>
+              <th>Tarehe</th>
+              <th>Chanzo</th>
+              <th>Mnyambuliko wa Kila Hitaji & Kiasi Chake (TZS)</th>
+              <th>Jumla Bajeti (TZS)</th>
+              <th>Hali</th>
+              <th>Idhini ya Mkuu</th>
+            </tr>
             ${procs.map(p => {
               const rawSummary = String(p.minutes_summary || '');
-              const parts = rawSummary.split(/\s*[|;\n]\s*/).filter(Boolean);
-              const itemsListHtml = parts.length > 1
-                ? `<ul style="margin:0;padding-left:16px;font-size:12px;">${parts.map((pt, idx) => `
-                    <li style="margin-bottom:4px;">
-                      <span>${pt}</span>
-                      ${(p.status || '').includes('Pending') && !pt.includes('[✅') && !pt.includes('[❌') ? `
-                        <button type="button" style="background:#059669;color:#fff;border:none;padding:2px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;margin-left:4px;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'ACCEPTED')">✅ Accept</button>
-                        <button type="button" style="background:#dc2626;color:#fff;border:none;padding:2px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'REJECTED')">✕ Kataa</button>
-                      ` : ''}
-                    </li>`).join('')}</ul>`
+              // Gawanya mahitaji kwa |, ;, mstari mpya, AU koma inayofuatiwa na herufi (ili isikate koma za namba kama 15,000)
+              const parts = rawSummary.split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
+              const itemsListHtml = parts.length > 0
+                ? `<table style="width:100%;border-collapse:collapse;font-size:12px;background:#f8fafc;">
+                    <tr style="background:#e2e8f0;color:#0f294a;">
+                      <th style="padding:4px;border:1px solid #cbd5e1;width:32px;">Na.</th>
+                      <th style="padding:4px;border:1px solid #cbd5e1;">Hitaji & Kiasi Chake</th>
+                      ${(p.status || '').includes('Pending') ? '<th style="padding:4px;border:1px solid #cbd5e1;width:120px;">Uamuzi</th>' : ''}
+                    </tr>
+                    ${parts.map((pt, idx) => `
+                    <tr>
+                      <td style="padding:4px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
+                      <td style="padding:4px;border:1px solid #cbd5e1;"><b>${pt}</b></td>
+                      ${(p.status || '').includes('Pending') ? `<td style="padding:4px;border:1px solid #cbd5e1;white-space:nowrap;text-align:center;">
+                        ${!pt.includes('[✅') && !pt.includes('[❌') ? `
+                          <button type="button" style="background:#059669;color:#fff;border:none;padding:3px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:3px;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'ACCEPTED')">✅ Accept</button>
+                          <button type="button" style="background:#dc2626;color:#fff;border:none;padding:3px 7px;border-radius:4px;font-size:11px;cursor:pointer;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'REJECTED')">✕ Kataa</button>
+                        ` : '✓'}
+                      </td>` : ''}
+                    </tr>`).join('')}
+                  </table>`
                 : rawSummary;
 
               return `<tr>
