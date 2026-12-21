@@ -276,7 +276,7 @@
         esc + "\x61\x01" +
         "SCAN QR KUHALALISHA RISITI\n" +
         "Mpokeaji: " + pack.cashier + "\n" +
-        "Asante kwa kulipa ada kwa wakati!\n\n\n" +
+        "Asante kwa kulipa  kwa wakati!\n\n\n" +
         gs + "\x56\x41\x03";
 
       window.AppInventor.setWebViewString("PRINT_TEXT:" + cleanSlip);
