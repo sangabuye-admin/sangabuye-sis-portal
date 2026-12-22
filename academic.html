@@ -1271,5 +1271,128 @@
 </script>
   <script src="academic_stamp_pro.js"></script>
 <script src="auto_translator.js"></script>
+  <script>
+// ONGEZA KATEGORI YA MWANAFUNZI (KUTWA / DAY, HOSTEL, KAMBI YA MASOMO) KWENYE USAJILI, JEDWALI & EDIT
+(function() {
+  const CAT_OPTIONS_HTML =
+    '<option value="Kutwa">Kutwa / Day</option>' +
+    '<option value="Hostel">Hostel</option>' +
+    '<option value="Kambi ya Masomo">Kambi ya Masomo</option>';
+
+  function enhanceStudentCategoryUI() {
+    // 1. Ongeza kisanduku cha Kategori kwenye fomu ya usajili (kabla ya kitufe cha "+ Sajili")
+    const regForm = document.querySelector('form[onsubmit*="addAcadStudent"]');
+    if (regForm && !document.getElementById('stCategory')) {
+      const sel = document.createElement('select');
+      sel.id = 'stCategory';
+      sel.title = 'Kategori ya Mwanafunzi';
+      sel.innerHTML = CAT_OPTIONS_HTML;
+      const submitBtn = regForm.querySelector('button[type="submit"]');
+      if (submitBtn) regForm.insertBefore(sel, submitBtn);
+      else regForm.appendChild(sel);
+    }
+
+    // 2. Ongeza safu ya "Kategori" kwenye jedwali la wanafunzi (students_prem)
+    const tbl = document.querySelector('#viewArea table');
+    const stFullInput = document.getElementById('stFull');
+    if (stFullInput && tbl && !tbl.dataset.catColAdded) {
+      tbl.dataset.catColAdded = '1';
+      const headRow = tbl.querySelector('thead tr');
+      if (headRow) {
+        const th = document.createElement('th');
+        th.innerText = 'Kategori';
+        const lastTh = headRow.lastElementChild;
+        if (lastTh) headRow.insertBefore(th, lastTh);
+        else headRow.appendChild(th);
+      }
+
+      const allSts = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('academic_students') || []) : [];
+      tbl.querySelectorAll('tbody tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (tds.length < 6) {
+          if (tds.length === 1 && tds[0].colSpan) tds[0].colSpan = Number(tds[0].colSpan) + 1;
+          return;
+        }
+        const stName = (tds[0].innerText || '').trim().toLowerCase();
+        const found = allSts.find(x => (x.full_name || '').trim().toLowerCase() === stName);
+        const catVal = (found && found.student_category) ? found.student_category : 'Kutwa';
+        const badgeColor = catVal === 'Hostel' ? '#1d4ed8' : (catVal === 'Kambi ya Masomo' ? '#7c3aed' : '#059669');
+
+        const td = document.createElement('td');
+        td.innerHTML = '<span style="background:' + badgeColor + ';color:#fff;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:bold;">' + catVal + '</span>';
+        const lastTd = tr.lastElementChild;
+        if (lastTd) tr.insertBefore(td, lastTd);
+        else tr.appendChild(td);
+      });
+    }
+
+    // 3. Ongeza kisanduku cha Kategori kwenye dirisha la Edit (openEditStudentModal)
+    const editForm = document.querySelector('#editStudentModalBox form');
+    if (editForm && !document.getElementById('edStCategory')) {
+      const edName = (document.getElementById('edStFull')?.value || '').trim().toLowerCase();
+      const allSts = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('academic_students') || []) : [];
+      const found = allSts.find(x => (x.full_name || '').trim().toLowerCase() === edName);
+      const currCat = (found && found.student_category) ? found.student_category : 'Kutwa';
+
+      const sel = document.createElement('select');
+      sel.id = 'edStCategory';
+      sel.innerHTML =
+        '<option value="Kutwa"' + (currCat === 'Kutwa' ? ' selected' : '') + '>Kutwa / Day</option>' +
+        '<option value="Hostel"' + (currCat === 'Hostel' ? ' selected' : '') + '>Hostel</option>' +
+        '<option value="Kambi ya Masomo"' + (currCat === 'Kambi ya Masomo' ? ' selected' : '') + '>Kambi ya Masomo</option>';
+      const saveBtn = editForm.querySelector('button[type="submit"]');
+      if (saveBtn) editForm.insertBefore(sel, saveBtn);
+      else editForm.appendChild(sel);
+    }
+  }
+
+  // Hifadhi student_category wakati wa kusajili mwanafunzi mpya
+  const origAdd = window.addAcadStudent;
+  window.addAcadStudent = function(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const cat = document.getElementById('stCategory')?.value || 'Kutwa';
+    if (typeof SGB !== 'undefined' && SGB.insert) {
+      SGB.insert('academic_students', {
+        full_name: document.getElementById('stFull').value.trim(),
+        gender: document.getElementById('stGender').value,
+        class_name: document.getElementById('stClass').value,
+        combination: document.getElementById('stComb').value,
+        prem_no: document.getElementById('stPrem').value.trim() || '-',
+        parent_phone: document.getElementById('stParentPhone').value.trim() || '',
+        student_category: cat
+      });
+      if (typeof openTab === 'function') openTab('students_prem');
+    } else if (typeof origAdd === 'function') {
+      origAdd(e);
+    }
+  };
+
+  // Hifadhi student_category wakati wa kuhariri (Edit)
+  const origSaveEdit = window.saveEditedStudent;
+  window.saveEditedStudent = function(e, id, oldName) {
+    const newCat = document.getElementById('edStCategory')?.value || 'Kutwa';
+    if (typeof origSaveEdit === 'function') {
+      origSaveEdit(e, id, oldName);
+    }
+    if (typeof SGB !== 'undefined' && SGB.update && id) {
+      setTimeout(function() {
+        SGB.update('academic_students', id, { student_category: newCat });
+        if (typeof openTab === 'function') openTab('students_prem');
+      }, 150);
+    }
+  };
+
+  const obs = new MutationObserver(enhanceStudentCategoryUI);
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+    enhanceStudentCategoryUI();
+  } else {
+    document.addEventListener('DOMContentLoaded', function() {
+      obs.observe(document.body, { childList: true, subtree: true });
+      enhanceStudentCategoryUI();
+    });
+  }
+})();
+</script>
 </body>
 </html>
