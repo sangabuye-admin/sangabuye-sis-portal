@@ -1393,6 +1393,70 @@
     });
   }
 })();
+        // 4. WEKA SAFU YA "Kategori" KWENYE EXCEL / CSV TEMPLATE INAYOPAKULIWA NA KUPAKIWA
+  window.downloadStTemplate = function() {
+    const csvRows = [
+      'Jina Kamili,Jinsia,Kidato,Tahasusi,PREM,Simu ya Mzazi,Kategori',
+      'Juma Omary Hassan,M,Form 1A,O-Level,202600101,0754123456,Kutwa',
+      'Neema Joseph Mwita,F,Form 1A,O-Level,202600102,0765987654,Hostel',
+      'Baraka Daudi Mussa,M,Form 4A,O-Level,202600103,0712345678,Kambi ya Masomo'
+    ];
+    const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Sangabuye_Students_Template_Na_Kategori.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  window.uploadStCsv = function() {
+    const fileInput = document.getElementById('stCsvFile');
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) return alert('⚠️ Tafadhali chagua faili la CSV / Excel kwanza!');
+
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return alert('⚠️ Faili halina data za wanafunzi!');
+
+      let imported = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        const fullName = cols[0] || '';
+        if (!fullName) continue;
+
+        const gender = (cols[1] || 'M').toUpperCase().startsWith('F') ? 'F' : 'M';
+        const className = cols[2] || 'Form 1A';
+        const comb = cols[3] || 'O-Level';
+        const prem = cols[4] || '-';
+        const phone = cols[5] || '';
+        const rawCat = (cols[6] || 'Kutwa').toLowerCase();
+        const cat = rawCat.includes('hostel') || rawCat.includes('bweni')
+          ? 'Hostel'
+          : (rawCat.includes('kambi') || rawCat.includes('camp') ? 'Kambi ya Masomo' : 'Kutwa');
+
+        if (typeof SGB !== 'undefined' && SGB.insert) {
+          SGB.insert('academic_students', {
+            full_name: fullName,
+            gender: gender,
+            class_name: className,
+            combination: comb,
+            prem_no: prem,
+            parent_phone: phone,
+            student_category: cat
+          });
+          imported++;
+        }
+      }
+      alert('✅ Wanafunzi ' + imported + ' wamepakiwa kikamilifu pamoja na Kategori zao!');
+      if (typeof openTab === 'function') openTab('students_prem');
+    };
+    reader.readAsText(file);
+  };
+
 </script>
+
 </body>
 </html>
