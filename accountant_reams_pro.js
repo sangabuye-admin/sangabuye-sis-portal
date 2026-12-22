@@ -1,4 +1,4 @@
-// SANGABUYE SIS - DEDICATED REAMS MANAGEMENT MODULE FOR ACCOUNTANT (STUDENTS, TEACHERS, RECEIVE, ISSUE & 10 A4 PDF REPORTS)
+// SANGABUYE SIS - COMPLETE REAMS MANAGEMENT PRO (SEARCH EVERYWHERE, ALL CLASSES, LISTS & A4 PDF PRINT)
 (function() {
   const REAM_REPORTS_10 = [
     { id: 1, title: '1. Taarifa Kuu ya Mapokezi, Matumizi na Salio la Rimu (Stock Summary)' },
@@ -11,6 +11,14 @@
     { id: 8, title: '8. Taarifa ya Thamani ya Rimu Kwa Bei ya Sokoni (Market Valuation)' },
     { id: 9, title: '9. Taarifa ya Salio la Rimu Kwa Kila Aina (Balance by Ream Brand)' },
     { id: 10, title: '10. Taarifa ya Ukaguzi wa Rimu Kwa Mkuu wa Shule (Audit A4 Report)' }
+  ];
+
+  const STANDARD_CLASSES = [
+    'Form 1A', 'Form 1B', 'Form 1C', 'Form 1D', 'Form 1E', 'Form 1F',
+    'Form 2A', 'Form 2B', 'Form 2C', 'Form 2D', 'Form 2E', 'Form 2F',
+    'Form 3A', 'Form 3B', 'Form 3C', 'Form 3D', 'Form 3E', 'Form 3F',
+    'Form 4A', 'Form 4B', 'Form 4C', 'Form 4D', 'Form 4E', 'Form 4F',
+    'Form 5A', 'Form 5B', 'Form 5C', 'Form 6A', 'Form 6B', 'Form 6C'
   ];
 
   function getAcadStudentsForReams() {
@@ -34,7 +42,40 @@
     return Array.from(map.values()).sort((x, y) => x.full_name.localeCompare(y.full_name));
   }
 
-  // Vuta orodha ya Walimu na Watumishi wote waliosajiliwa (Taaluma / Users / Payroll)
+  function getAllSchoolClassesList(students) {
+    const set = new Set(STANDARD_CLASSES);
+    (students || []).forEach(s => { if (s.class_name && s.class_name !== '-') set.add(s.class_name.trim()); });
+    return Array.from(set).sort();
+  }
+
+  function matchesReamClassFilter(studentClass, filterVal) {
+    if (!filterVal || filterVal === 'ALL') return true;
+    const sc = String(studentClass || '').toUpperCase();
+    if (filterVal.startsWith('FORM_')) {
+      const num = filterVal.split('_')[1];
+      return sc.includes('FORM ' + num) || sc.includes('KIDATO CHA ' + num);
+    }
+    return String(studentClass || '').trim() === filterVal;
+  }
+
+  function buildClassFilterOptionsHtml(students, allLabel) {
+    const allCls = getAllSchoolClassesList(students);
+    return (
+      '<option value="ALL">' + (allLabel || 'Madarasa Yote (' + students.length + ')') + '</option>' +
+      '<optgroup label="Ngazi ya Kidato (Forms 1 - 6)">' +
+        '<option value="FORM_1">Kidato cha 1 (Form 1 Yote)</option>' +
+        '<option value="FORM_2">Kidato cha 2 (Form 2 Yote)</option>' +
+        '<option value="FORM_3">Kidato cha 3 (Form 3 Yote)</option>' +
+        '<option value="FORM_4">Kidato cha 4 (Form 4 Yote)</option>' +
+        '<option value="FORM_5">Kidato cha 5 (Form 5 Yote)</option>' +
+        '<option value="FORM_6">Kidato cha 6 (Form 6 Yote)</option>' +
+      '</optgroup>' +
+      '<optgroup label="Mikondo Yote (A - F)">' +
+        allCls.map(c => '<option value="' + c + '">' + c + '</option>').join('') +
+      '</optgroup>'
+    );
+  }
+
   function getRegisteredTeachersForReams() {
     if (typeof SGB === 'undefined' || !SGB.select) return [];
     const users = (SGB.select('users_profile') || []).filter(u => (u.role || '').toLowerCase() !== 'student');
@@ -44,21 +85,15 @@
 
     users.forEach(u => {
       const nm = (u.full_name || u.name || u.username || '').trim();
-      if (nm && !map.has(nm.toLowerCase())) {
-        map.set(nm.toLowerCase(), { name: nm, role: u.job_title || u.role || 'Mwalimu' });
-      }
+      if (nm && !map.has(nm.toLowerCase())) map.set(nm.toLowerCase(), { name: nm, role: u.job_title || u.role || 'Mwalimu' });
     });
     payroll.forEach(p => {
       const nm = (p.name || p.staff_name || '').trim();
-      if (nm && !map.has(nm.toLowerCase())) {
-        map.set(nm.toLowerCase(), { name: nm, role: p.job_title || 'Mtumishi' });
-      }
+      if (nm && !map.has(nm.toLowerCase())) map.set(nm.toLowerCase(), { name: nm, role: p.job_title || 'Mtumishi' });
     });
     allocs.forEach(al => {
       const nm = (al.teacher_name || '').trim();
-      if (nm && !map.has(nm.toLowerCase())) {
-        map.set(nm.toLowerCase(), { name: nm, role: 'Mwalimu (' + (al.subject || 'Taaluma') + ')' });
-      }
+      if (nm && !map.has(nm.toLowerCase())) map.set(nm.toLowerCase(), { name: nm, role: 'Mwalimu (' + (al.subject || 'Taaluma') + ')' });
     });
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -87,12 +122,12 @@
 
     const modal = document.createElement('div');
     modal.id = 'sgbReamsHubModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.84);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:10px;overflow-y:auto;';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:10px;overflow-y:auto;';
 
     modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:1040px;max-height:95vh;overflow-y:auto;border-radius:12px;padding:16px;font-family:\'Segoe UI\',sans-serif;box-shadow:0 20px 50px rgba(0,0,0,0.45);">' +
+      '<div style="background:#fff;width:100%;max-width:1060px;max-height:95vh;overflow-y:auto;border-radius:12px;padding:16px;font-family:\'Segoe UI\',sans-serif;box-shadow:0 20px 50px rgba(0,0,0,0.45);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:12px;flex-wrap:wrap;gap:8px;">' +
-          '<strong style="color:#0f294a;font-size:15.5px;">📦 KITOVU MAALUM CHA USIMAMIZI WA RIMU (REAMS MANAGEMENT)</strong>' +
+          '<strong style="color:#0f294a;font-size:15.5px;">📦 KITOVU MAALUM CHA USIMAMIZI WA RIMU (REAMS MANAGEMENT PRO)</strong>' +
           '<button type="button" onclick="document.getElementById(\'sgbReamsHubModal\').remove()" style="background:#dc2626;color:#fff;border:none;padding:5px 11px;border-radius:6px;font-weight:bold;cursor:pointer;">✕ Funga</button>' +
         '</div>' +
 
@@ -119,7 +154,6 @@
 
     const students = getAcadStudentsForReams();
     const teachers = getRegisteredTeachersForReams();
-    const classes = [...new Set(students.map(s => s.class_name).filter(c => c && c !== '-'))].sort();
     const reamTypes = getRegisteredReamTypes();
     const receivedList = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_received') || []) : [];
     const issuedList = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_issued') || []) : [];
@@ -137,20 +171,22 @@
           '<div style="background:#ecfdf5;border-left:4px solid #059669;padding:10px;border-radius:8px;"><small style="font-weight:bold;color:#065f46;">SALIO LILILOPO STOO</small><h3 style="margin:3px 0 0;color:#065f46;">' + stockBal + ' Rimu</h3></div>' +
         '</div>' +
 
+        '<!-- SAJILI AINA MPYA YA RIMU -->' +
         '<div style="background:#f8fafc;border:1px solid #cbd5e1;padding:10px;border-radius:8px;margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
           '<strong style="font-size:12px;color:#0f294a;">🏷️ Sajili Aina Mpya ya Rimu:</strong>' +
           '<input type="text" id="newReamTypeName" placeholder="Andika jina la rimu (mf. Conqueror A4, Mondo 80gsm)..." style="flex:1;min-width:220px;padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
           '<button type="button" onclick="registerNewReamType()" style="background:#0f294a;color:#fff;border:none;padding:7px 12px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:12px;">➕ Hifadhi Aina ya Rimu</button>' +
         '</div>' +
 
+        '<!-- 1A. POKEA RIMU KUTOKA KWA MWANAFUNZI (NA SEARCH BUTTON) -->' +
         '<div style="border:1.5px solid #93c5fd;background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:14px;">' +
-          '<h4 style="margin:0 0 8px;color:#1e3a8a;">📥 1A. Pokea Rimu Kutoka Kwa Mwanafunzi (Tafuta Jina au Chagua Darasa)</h4>' +
-          '<div style="display:grid;grid-template-columns:180px 1fr;gap:8px;margin-bottom:8px;">' +
+          '<h4 style="margin:0 0 8px;color:#1e3a8a;">📥 1A. Pokea Rimu Kutoka Kwa Mwanafunzi (Chagua Darasa & Tafuta Jina)</h4>' +
+          '<div style="display:grid;grid-template-columns:210px 1fr auto;gap:8px;margin-bottom:8px;">' +
             '<select id="rmClassFilter" onchange="filterReamStudentsList()" style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
-              '<option value="ALL">Madarasa Yote (' + students.length + ')</option>' +
-              classes.map(c => '<option value="' + c + '">' + c + '</option>').join('') +
+              buildClassFilterOptionsHtml(students, 'Madarasa Yote (' + students.length + ')') +
             '</select>' +
-            '<input type="text" id="rmStudentSearchInput" list="rmStudentsDatalist" oninput="onReamStudentTyped()" placeholder="Anza kuandika herufi chache za jina la mwanafunzi (mfumo utatafuta madarasa yote)..." style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12.5px;">' +
+            '<input type="text" id="rmStudentSearchInput" list="rmStudentsDatalist" oninput="onReamStudentTyped()" placeholder="Anza kuandika jina la mwanafunzi hapa (mfumo unatafuta madarasa yote)..." style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12.5px;">' +
+            '<button type="button" onclick="onReamStudentTyped(true)" style="background:#1d4ed8;color:#fff;border:none;padding:7px 14px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:12px;">🔍 Tafuta</button>' +
             '<datalist id="rmStudentsDatalist">' + students.map(s => '<option value="' + s.full_name + '">' + s.class_name + ' | ' + s.student_category + ' | PREM: ' + s.prem_no + '</option>').join('') + '</datalist>' +
           '</div>' +
           '<div id="rmStudentPreviewBanner" style="margin-bottom:8px;"></div>' +
@@ -164,38 +200,40 @@
           '</form>' +
         '</div>' +
 
+        '<!-- 1B. ORODHA YA KUPITIA NA KUWEKA TIKI HARAKA (NA SEARCH + PRINT) -->' +
         '<div style="border:1px solid #cbd5e1;padding:12px;border-radius:8px;margin-bottom:14px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
             '<strong style="color:#0f294a;font-size:13px;">☑️ 1B. Pitia Orodha ya Wanafunzi & Weka Tiki (Quick Check-off)</strong>' +
-            '<select id="rmTickClassSel" onchange="renderReamsQuickTickTable()" style="padding:6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
-              '<option value="ALL">Chagua Darasa Kupitia (Yote)</option>' +
-              classes.map(c => '<option value="' + c + '">' + c + '</option>').join('') +
-            '</select>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<select id="rmTickClassSel" onchange="renderReamsQuickTickTable()" style="padding:6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
+                buildClassFilterOptionsHtml(students, 'Madarasa Yote (' + students.length + ')') +
+              '</select>' +
+              '<input type="text" id="rmTickSearchInput" oninput="renderReamsQuickTickTable()" placeholder="Tafuta jina..." style="padding:6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;width:170px;">' +
+              '<button type="button" onclick="renderReamsQuickTickTable()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🔍 Tafuta</button>' +
+              '<button type="button" onclick="printSimpleReamTableA4(\'rmQuickTickTableBox\', \'ORODHA YA UKAGUZI WA RIMU ZA WANAFUNZI\')" style="background:#059669;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖨️ Print Orodha (A4)</button>' +
+            '</div>' +
           '</div>' +
-          '<div id="rmQuickTickTableBox" style="max-height:230px;overflow-y:auto;"></div>' +
+          '<div id="rmQuickTickTableBox" style="max-height:240px;overflow-y:auto;"></div>' +
         '</div>' +
 
+        '<!-- 1C. KUMBUKUMBU ZA RIMU ZILIZOPOKELEWA (NA SEARCH + PRINT) -->' +
         '<div style="border:1px solid #cbd5e1;padding:12px;border-radius:8px;">' +
-          '<strong style="color:#0f294a;font-size:13px;">📋 1C. Kumbukumbu za Rimu Zilizopokelewa (' + receivedList.length + ')</strong>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:11.8px;margin-top:8px;">' +
-            '<thead><tr style="background:#eff6ff;"><th style="border:1px solid #cbd5e1;padding:5px;">Na.</th><th style="border:1px solid #cbd5e1;padding:5px;">Tarehe</th><th style="border:1px solid #cbd5e1;padding:5px;">Mwanafunzi</th><th style="border:1px solid #cbd5e1;padding:5px;">Kidato</th><th style="border:1px solid #cbd5e1;padding:5px;">Kategori</th><th style="border:1px solid #cbd5e1;padding:5px;">Aina ya Rimu</th><th style="border:1px solid #cbd5e1;padding:5px;">Idadi</th><th style="border:1px solid #cbd5e1;padding:5px;">Bei Sokoni</th><th style="border:1px solid #cbd5e1;padding:5px;">Futa</th></tr></thead>' +
-            '<tbody>' +
-              (receivedList.map((r, i) => '<tr>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (i + 1) + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.tx_date || '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + r.student_name + '</b></td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.class_name || '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.student_category || 'Kutwa') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.ream_type || '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><b>' + r.qty + '</b></td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">' + (r.market_price ? Number(r.market_price).toLocaleString() : '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><button type="button" onclick="deleteReamReceipt(\'' + r.id + '\')" style="background:#dc2626;color:#fff;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">✕</button></td>' +
-              '</tr>').join('') || '<tr><td colspan="9" style="border:1px solid #cbd5e1;padding:8px;text-align:center;">Hakuna rimu zilizopokelewa bado.</td></tr>') +
-            '</tbody>' +
-          '</table>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+            '<strong style="color:#0f294a;font-size:13px;">📋 1C. Kumbukumbu za Rimu Zilizopokelewa (' + receivedList.length + ')</strong>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<select id="rmRecTblClassSel" onchange="renderReceivedReamsTable()" style="padding:6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
+                buildClassFilterOptionsHtml(students, 'Madarasa Yote') +
+              '</select>' +
+              '<input type="text" id="rmRecTblSearchInput" oninput="renderReceivedReamsTable()" placeholder="Tafuta jina / rimu..." style="padding:6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;width:180px;">' +
+              '<button type="button" onclick="renderReceivedReamsTable()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🔍 Tafuta</button>' +
+              '<button type="button" onclick="printSimpleReamTableA4(\'rmReceivedTableBox\', \'DAFTARI LA RIMU ZILIZOPOKELEWA KUTOKA KWA WANAFUNZI\')" style="background:#059669;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖨️ Print Daftari (A4)</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="rmReceivedTableBox"></div>' +
         '</div>';
 
       renderReamsQuickTickTable();
+      renderReceivedReamsTable();
       return;
     }
     if (tab === 'issue') {
@@ -206,13 +244,16 @@
 
       area.innerHTML =
         '<div style="border:1.5px solid #fca5a5;background:#fef2f2;padding:12px;border-radius:8px;margin-bottom:14px;">' +
-          '<h4 style="margin:0 0 8px;color:#7f1d1d;">📤 2. Rekodi Matumizi ya Rimu (Salio Lililopo: ' + stockBal + ' Rimu)</h4>' +
+          '<h4 style="margin:0 0 8px;color:#7f1d1d;">📤 2A. Rekodi Matumizi ya Rimu (Salio Lililopo Stoo: ' + stockBal + ' Rimu)</h4>' +
           '<form onsubmit="saveReamUsageIssue(event)" style="display:flex;flex-direction:column;gap:8px;font-size:12px;">' +
-            '<div style="display:grid;grid-template-columns:70px 145px 1.4fr 1.2fr 90px;gap:8px;">' +
-              '<div><label style="font-weight:bold;">Na. (Auto):</label><input type="text" value="' + nextNo + '" readonly style="background:#e2e8f0;font-weight:bold;text-align:center;padding:7px;border:1px solid #cbd5e1;border-radius:5px;"></div>' +
-              '<div><label style="font-weight:bold;">Tarehe:</label><input type="date" id="issDate" value="' + todayIso + '" required style="padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;"></div>' +
-              '<div><label style="font-weight:bold;">Jina la Mtumiaji (Chagua Mwalimu au Andika):</label>' +
-                '<input type="text" id="issRecipient" list="issTeachersDatalist" required placeholder="Chagua mwalimu wa taaluma au andika jina..." style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:5px;">' +
+            '<div style="display:grid;grid-template-columns:70px 145px 1.6fr 1.2fr 85px;gap:8px;align-items:end;">' +
+              '<div><label style="font-weight:bold;">Na. (Auto):</label><input type="text" value="' + nextNo + '" readonly style="background:#e2e8f0;font-weight:bold;text-align:center;padding:7px;border:1px solid #cbd5e1;border-radius:5px;width:100%;"></div>' +
+              '<div><label style="font-weight:bold;">Tarehe:</label><input type="date" id="issDate" value="' + todayIso + '" required style="padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;width:100%;"></div>' +
+              '<div><label style="font-weight:bold;">Jina la Mtumiaji (Chagua Orodha / Tafuta / Andika):</label>' +
+                '<div style="display:flex;gap:4px;">' +
+                  '<input type="text" id="issRecipient" list="issTeachersDatalist" required placeholder="Chagua mwalimu wa taaluma au andika jina..." style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:5px;">' +
+                  '<button type="button" onclick="verifyReamRecipientBtn()" style="background:#1d4ed8;color:#fff;border:none;padding:0 10px;border-radius:5px;font-weight:bold;cursor:pointer;" title="Tafuta Mwalimu">🔍 Tafuta</button>' +
+                '</div>' +
                 '<datalist id="issTeachersDatalist">' + teachers.map(t => '<option value="' + t.name + '">' + t.role + '</option>').join('') + '</datalist>' +
               '</div>' +
               '<div><label style="font-weight:bold;">Aina ya Rimu Aliyotumia:</label><select id="issReamType" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:5px;">' +
@@ -230,7 +271,7 @@
                 '<button type="button" onclick="document.execCommand(\'insertOrderedList\',false,null)" style="padding:2px 7px;">1. Orodha</button>' +
                 '<button type="button" onclick="document.execCommand(\'insertUnorderedList\',false,null)" style="padding:2px 7px;">• Vitone</button>' +
               '</div>' +
-              '<div id="issPurposeEditor" contenteditable="true" style="min-height:64px;background:#fff;border:1px solid #cbd5e1;padding:8px;border-radius:0 0 5px 5px;outline:none;">Kwa ajili ya uchapishaji wa mitihani na nyaraka za shule.</div>' +
+              '<div id="issPurposeEditor" contenteditable="true" style="min-height:60px;background:#fff;border:1px solid #cbd5e1;padding:8px;border-radius:0 0 5px 5px;outline:none;">Kwa ajili ya uchapishaji wa mitihani na nyaraka za shule.</div>' +
             '</div>' +
 
             '<div style="display:grid;grid-template-columns:1fr 1.2fr 1.2fr 1fr;gap:8px;align-items:end;">' +
@@ -245,30 +286,28 @@
         '</div>' +
 
         '<div style="border:1px solid #cbd5e1;padding:12px;border-radius:8px;">' +
-          '<strong style="color:#0f294a;font-size:13px;">📋 Daftari la Matumizi ya Rimu (' + issuedList.length + ')</strong>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;">' +
-            '<thead><tr style="background:#fef2f2;"><th style="border:1px solid #cbd5e1;padding:5px;">Na.</th><th style="border:1px solid #cbd5e1;padding:5px;">Tarehe</th><th style="border:1px solid #cbd5e1;padding:5px;">Mtumiaji</th><th style="border:1px solid #cbd5e1;padding:5px;">Aina ya Rimu</th><th style="border:1px solid #cbd5e1;padding:5px;">Idadi</th><th style="border:1px solid #cbd5e1;padding:5px;">Lengo la Matumizi</th><th style="border:1px solid #cbd5e1;padding:5px;">Sahihi Mpokeaji</th><th style="border:1px solid #cbd5e1;padding:5px;">Mtoaji & Wadhifa</th><th style="border:1px solid #cbd5e1;padding:5px;">Sahihi Mtoaji</th></tr></thead>' +
-            '<tbody>' +
-              (issuedList.map((u, i) => '<tr>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (u.tx_date || '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (u.recipient_name || '-') + '</b></td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (u.ream_type || '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><b>' + u.qty + '</b></td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;">' + (u.purpose_html || '-') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (u.recipient_sig === 'SYSTEM' ? '<i>[Signed: ' + u.recipient_name + ']</i>' : '________') + '</td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (u.issuer_name || '-') + '</b><br><small>' + (u.issuer_title || '') + '</small></td>' +
-                '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (u.issuer_sig === 'SYSTEM' ? '<i>[Signed: ' + u.issuer_name + ']</i>' : '________') + '</td>' +
-              '</tr>').join('') || '<tr><td colspan="9" style="border:1px solid #cbd5e1;padding:8px;text-align:center;">Hakuna matumizi ya rimu yaliyorekodiwa bado.</td></tr>') +
-            '</tbody>' +
-          '</table>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+            '<strong style="color:#0f294a;font-size:13px;">📋 2B. Daftari la Matumizi ya Rimu (' + issuedList.length + ')</strong>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<input type="text" id="issTableSearchInp" list="issTeachersDatalist" placeholder="Andika jina la mwalimu / lengo..." style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;width:210px;">' +
+              '<button type="button" onclick="filterIssuedReamsTable()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 11px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:12px;">🔍 Tafuta</button>' +
+              '<button type="button" onclick="printReamSectionA4(\'issPrintableTblBox\', \'DAFTARI LA MATUMIZI YA RIMU OFISINI & MITIHANI\')" style="background:#059669;color:#fff;border:none;padding:6px 11px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:12px;">🖨️ Print Daftari (A4)</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="issPrintableTblBox">' +
+            '<table style="width:100%;border-collapse:collapse;font-size:11.5px;">' +
+              '<thead><tr style="background:#fef2f2;"><th style="border:1px solid #cbd5e1;padding:5px;">Na.</th><th style="border:1px solid #cbd5e1;padding:5px;">Tarehe</th><th style="border:1px solid #cbd5e1;padding:5px;">Mtumiaji</th><th style="border:1px solid #cbd5e1;padding:5px;">Aina ya Rimu</th><th style="border:1px solid #cbd5e1;padding:5px;">Idadi</th><th style="border:1px solid #cbd5e1;padding:5px;">Lengo la Matumizi</th><th style="border:1px solid #cbd5e1;padding:5px;">Sahihi Mpokeaji</th><th style="border:1px solid #cbd5e1;padding:5px;">Mtoaji & Wadhifa</th><th style="border:1px solid #cbd5e1;padding:5px;">Sahihi Mtoaji</th></tr></thead>' +
+              '<tbody id="issLogTbody">' + renderIssuedReamsRowsHtml(issuedList) + '</tbody>' +
+            '</table>' +
+          '</div>' +
         '</div>';
       return;
     }
 
-    // TAB 3: RIPOTI 10 ZA RIMU (A4 PDF + MUHURI WA MKUU WA SHULE)
+    // TAB 3: RIPOTI 10 ZA RIMU (A4 PDF + MUHURI WA MKUU WA SHULE + VICHUJIO VYOTE)
+    const allClassOptions = buildAllClassesOptionsHtml(classes);
     area.innerHTML =
-      '<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;background:#eff6ff;padding:10px;border:1px solid #93c5fd;border-radius:8px;margin-bottom:8px;">' +
+      '<div style="display:grid;grid-template-columns:2fr 1.1fr 1fr 1fr;gap:8px;background:#eff6ff;padding:10px;border:1px solid #93c5fd;border-radius:8px;margin-bottom:8px;">' +
         '<div><label style="font-size:11px;font-weight:bold;">Chagua Ripoti ya Rimu (1 - 10):</label><select id="rmRptCatalog" onchange="renderSelectedReamReportA4()" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
           REAM_REPORTS_10.map(r => '<option value="' + r.id + '">' + r.title + '</option>').join('') +
         '</select></div>' +
@@ -288,16 +327,145 @@
         '<div><label style="font-size:11px;font-weight:bold;">Hadi Tarehe:</label><input type="date" id="rmRptEnd" onchange="renderSelectedReamReportA4()" style="width:100%;padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;"></div>' +
       '</div>' +
 
-      '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;background:#f8fafc;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;align-items:end;">' +
-        '<div><label style="font-size:11px;font-weight:bold;">Chuja Kwa Darasa:</label><select id="rmRptClassFilter" onchange="renderSelectedReamReportA4()" style="width:100%;padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;"><option value="ALL">Madarasa Yote</option>' + classes.map(c => '<option value="' + c + '">' + c + '</option>').join('') + '</select></div>' +
+      '<div style="display:grid;grid-template-columns:1.1fr 1.1fr 1.5fr auto;gap:8px;background:#f8fafc;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;align-items:end;">' +
+        '<div><label style="font-size:11px;font-weight:bold;">Chuja Kwa Darasa (F1–6 & A–F):</label><select id="rmRptClassFilter" onchange="renderSelectedReamReportA4()" style="width:100%;padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' + allClassOptions + '</select></div>' +
         '<div><label style="font-size:11px;font-weight:bold;">Chuja Kwa Kategori:</label><select id="rmRptCatFilter" onchange="renderSelectedReamReportA4()" style="width:100%;padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;"><option value="ALL">Kategori Zote (Kutwa, Hostel & Kambi)</option><option value="Kutwa">Kutwa / Day</option><option value="Hostel">Hostel</option><option value="Kambi ya Masomo">Kambi ya Masomo</option></select></div>' +
-        '<button type="button" onclick="renderSelectedReamReportA4()" style="background:#059669;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:12px;">🔄 Zalisha Ripoti</button>' +
+        '<div><label style="font-size:11px;font-weight:bold;">Tafuta Jina (Mwanafunzi / Mwalimu):</label><input type="text" id="rmRptPersonSearch" list="rmCombinedPeopleList" placeholder="Chagua orodha au andika jina..." style="width:100%;padding:6.5px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;"><datalist id="rmCombinedPeopleList">' +
+          students.map(s => '<option value="' + s.full_name + '">Mwanafunzi (' + s.class_name + ')</option>').join('') +
+          teachers.map(t => '<option value="' + t.name + '">Mwalimu / Mtumishi</option>').join('') +
+        '</datalist></div>' +
+        '<button type="button" onclick="renderSelectedReamReportA4()" style="background:#1d4ed8;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:12px;">🔍 Tafuta & Zalisha</button>' +
       '</div>' +
 
       '<div id="rmReportA4Preview"></div>';
 
     renderSelectedReamReportA4();
   };
+  function buildAllClassesOptionsHtml(dynamicClasses) {
+    const standard = [];
+    for (let f = 1; f <= 6; f++) {
+      ['A', 'B', 'C', 'D', 'E', 'F'].forEach(sec => standard.push('Form ' + f + sec));
+    }
+    const merged = Array.from(new Set([...(dynamicClasses || []), ...standard]));
+    return (
+      '<option value="ALL">Madarasa Yote (Form 1 - Form 6)</option>' +
+      '<optgroup label="Ngazi ya Kidato (Forms)">' +
+        '<option value="FORM_1">Kidato cha 1 (Form 1 Yote)</option>' +
+        '<option value="FORM_2">Kidato cha 2 (Form 2 Yote)</option>' +
+        '<option value="FORM_3">Kidato cha 3 (Form 3 Yote)</option>' +
+        '<option value="FORM_4">Kidato cha 4 (Form 4 Yote)</option>' +
+        '<option value="FORM_5">Kidato cha 5 (Form 5 Yote)</option>' +
+        '<option value="FORM_6">Kidato cha 6 (Form 6 Yote)</option>' +
+      '</optgroup>' +
+      '<optgroup label="Mikondo Maalum (Streams A–F)">' +
+        merged.map(c => '<option value="' + c + '">' + c + '</option>').join('') +
+      '</optgroup>'
+    );
+  }
+
+  function matchesReamClassFilter(rowClass, filterVal) {
+    if (!filterVal || filterVal === 'ALL') return true;
+    const rc = String(rowClass || '').toUpperCase();
+    if (filterVal.startsWith('FORM_')) {
+      const n = filterVal.split('_')[1];
+      return rc.includes('FORM ' + n) || rc.includes('KIDATO CHA ' + n);
+    }
+    return rc === filterVal.toUpperCase();
+  }
+
+  function renderReceivedReamsRowsHtml(list) {
+    return list.map((r, i) => '<tr>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (i + 1) + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.tx_date || '-') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + r.student_name + '</b></td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.class_name || '-') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.student_category || 'Kutwa') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (r.ream_type || '-') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><b>' + r.qty + '</b></td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">' + (r.market_price ? Number(r.market_price).toLocaleString() : '-') + '</td>' +
+      '<td class="no-print-cell" style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><button type="button" onclick="deleteReamReceipt(\'' + r.id + '\')" style="background:#dc2626;color:#fff;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">✕</button></td>' +
+    '</tr>').join('') || '<tr><td colspan="9" style="border:1px solid #cbd5e1;padding:8px;text-align:center;">Hakuna rekodi za rimu zilizopatikana.</td></tr>';
+  }
+
+  function renderIssuedReamsRowsHtml(list) {
+    return list.map((u, i) => '<tr>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (u.tx_date || '-') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (u.recipient_name || '-') + '</b></td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (u.ream_type || '-') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><b>' + u.qty + '</b></td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;">' + (u.purpose_html || '-') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (u.recipient_sig === 'SYSTEM' ? '<i>[Signed: ' + u.recipient_name + ']</i>' : '________') + '</td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (u.issuer_name || '-') + '</b><br><small>' + (u.issuer_title || '') + '</small></td>' +
+      '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (u.issuer_sig === 'SYSTEM' ? '<i>[Signed: ' + u.issuer_name + ']</i>' : '________') + '</td>' +
+    '</tr>').join('') || '<tr><td colspan="9" style="border:1px solid #cbd5e1;padding:8px;text-align:center;">Hakuna rekodi za matumizi ya rimu zilizopatikana.</td></tr>';
+  }
+
+  window.filterReceivedReamsTable = function() {
+    const cls = document.getElementById('recTblClassFilter')?.value || 'ALL';
+    const q = (document.getElementById('recTblSearchInp')?.value || '').trim().toLowerCase();
+    const list = ((typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_received') || []) : [])
+      .filter(r => matchesReamClassFilter(r.class_name, cls) && (!q || (r.student_name || '').toLowerCase().includes(q) || (r.ream_type || '').toLowerCase().includes(q)));
+    const tb = document.getElementById('recLogTbody');
+    if (tb) tb.innerHTML = renderReceivedReamsRowsHtml(list);
+  };
+
+  window.filterIssuedReamsTable = function() {
+    const q = (document.getElementById('issTableSearchInp')?.value || '').trim().toLowerCase();
+    const list = ((typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_issued') || []) : [])
+      .filter(u => !q || (u.recipient_name || '').toLowerCase().includes(q) || (u.purpose_html || '').toLowerCase().includes(q) || (u.ream_type || '').toLowerCase().includes(q));
+    const tb = document.getElementById('issLogTbody');
+    if (tb) tb.innerHTML = renderIssuedReamsRowsHtml(list);
+  };
+
+  window.verifyReamRecipientBtn = function() {
+    const q = (document.getElementById('issRecipient')?.value || '').trim().toLowerCase();
+    if (!q) return alert('💡 Chagua jina la mwalimu kutoka kwenye orodha au andika herufi chache kisha bofya Tafuta.');
+    const found = getRegisteredTeachersForReams().find(t => t.name.toLowerCase().includes(q));
+    if (found) {
+      document.getElementById('issRecipient').value = found.name;
+      alert('✅ Mwalimu / Mtumishi Amepatikana:\nJina: ' + found.name + '\nNafasi: ' + found.role);
+    } else {
+      alert('ℹ️ Jina "' + document.getElementById('issRecipient').value + '" halimo kwenye orodha ya Taaluma, lakini unaweza kuendelea nalo kama mpokeaji wa nje.');
+    }
+  };
+
+  window.printReamSectionA4 = function(boxId, docTitle) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const clone = box.cloneNode(true);
+    clone.querySelectorAll('.no-print-cell').forEach(el => el.remove());
+
+    const currUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || {}) : {};
+    const repName = (currUser.full_name || currUser.name || 'MHASIBU WA SHULE').toUpperCase();
+    const todayStr = new Date().toLocaleDateString('sw-TZ', { day: '2-digit', month: 'long', year: 'numeric' });
+
+    const pWin = window.open('', '_blank', 'width=940,height=1100');
+    if (!pWin) { window.print(); return; }
+    pWin.document.open();
+    pWin.document.write(
+      '<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"><title>' + docTitle + '</title>' +
+      '<style>body{margin:0;padding:10mm;background:#fff;font-family:"Times New Roman",Georgia,serif;color:#000;}table{width:100%;border-collapse:collapse;font-size:11.5px;}th,td{border:1px solid #000;padding:5px;}@page{size:A4 portrait;margin:10mm;}</style></head><body>' +
+      '<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px;">' +
+        '<div style="font-weight:bold;font-size:13px;">JAMHURI YA MUUNGANO WA TANZANIA — OFISI YA RAIS (TAMISEMI)</div>' +
+        '<div style="font-weight:bold;font-size:17px;color:#064e3b;">SHULE YA SEKONDARI SANGABUYE</div>' +
+        '<div style="font-size:11.5px;">S.L.P 11898, ILEMELA – MWANZA | SIMU: 0784 755 173</div>' +
+        '<div style="font-weight:bold;font-size:14px;margin-top:6px;text-decoration:underline;">' + docTitle + '</div>' +
+        '<div style="font-size:11px;">Tarehe ya Kuchapishwa: <b>' + todayStr + '</b></div>' +
+      '</div>' +
+      clone.innerHTML +
+      '<div style="display:flex;justify-content:flex-end;margin-top:24px;">' +
+        '<div style="text-align:center;min-width:260px;">' +
+          '<img src="hm_stamp.png" style="max-height:74px;display:block;margin:0 auto 6px;" onerror="this.style.display=\'none\'">' +
+          'Sahihi: _________________________<br><b>' + repName + '</b><br><i>Mhasibu wa Shule</i><br><b>K.n.y. MKUU WA SHULE</b>' +
+        '</div>' +
+      '</div></body></html>'
+    );
+    pWin.document.close();
+    pWin.focus();
+    setTimeout(function() { pWin.print(); }, 400);
+  };
+
   window.registerNewReamType = function() {
     const inp = document.getElementById('newReamTypeName');
     const val = (inp?.value || '').trim();
@@ -309,17 +477,21 @@
 
   window.filterReamStudentsList = function() {
     const cls = document.getElementById('rmClassFilter')?.value || 'ALL';
-    const sts = getAcadStudentsForReams().filter(s => cls === 'ALL' || s.class_name === cls);
+    const sts = getAcadStudentsForReams().filter(s => matchesReamClassFilter(s.class_name, cls));
     const dl = document.getElementById('rmStudentsDatalist');
     if (dl) dl.innerHTML = sts.map(s => '<option value="' + s.full_name + '">' + s.class_name + ' | ' + s.student_category + ' | PREM: ' + s.prem_no + '</option>').join('');
     onReamStudentTyped();
   };
 
-  window.onReamStudentTyped = function() {
+  window.onReamStudentTyped = function(showPopup = false) {
     const val = (document.getElementById('rmStudentSearchInput')?.value || '').trim();
     const box = document.getElementById('rmStudentPreviewBanner');
     if (!box) return null;
-    if (!val) { box.innerHTML = ''; return null; }
+    if (!val) {
+      box.innerHTML = '';
+      if (showPopup) alert('⚠️ Andika jina au chagua mwanafunzi kwenye orodha kwanza!');
+      return null;
+    }
 
     const allSts = getAcadStudentsForReams();
     const exact = allSts.find(s => s.full_name.toLowerCase() === val.toLowerCase());
@@ -330,16 +502,17 @@
     const matches = allSts.filter(s => s.full_name.toLowerCase().includes(val.toLowerCase()));
     if (!matches.length) {
       box.innerHTML = '<div style="background:#fef2f2;border:1px solid #fecaca;padding:6px 10px;border-radius:6px;font-size:11.5px;color:#b91c1c;">⚠️ Jina "' + val + '" halijapatikana kwenye orodha ya Taaluma.</div>';
+      if (showPopup) alert('⚠️ Jina "' + val + '" halijapatikana kwenye orodha ya Taaluma!');
     } else {
-      box.innerHTML = '<div style="font-size:11.5px;color:#1e3a8a;">💡 Mapendekezo (' + matches.length + '): ' + matches.slice(0, 6).map(m => '<b style="cursor:pointer;text-decoration:underline;" onclick="document.getElementById(\'rmStudentSearchInput\').value=\'' + m.full_name.replace(/'/g, '') + '\';onReamStudentTyped()">' + m.full_name + ' (' + m.class_name + ' - ' + m.student_category + ')</b>').join(', ') + '</div>';
+      box.innerHTML = '<div style="font-size:11.5px;color:#1e3a8a;">💡 Mapendekezo (' + matches.length + '): ' + matches.slice(0, 8).map(m => '<b style="cursor:pointer;text-decoration:underline;" onclick="document.getElementById(\'rmStudentSearchInput\').value=\'' + m.full_name.replace(/'/g, '') + '\';onReamStudentTyped()">' + m.full_name + ' (' + m.class_name + ' - ' + m.student_category + ')</b>').join(', ') + '</div>';
     }
     return null;
   };
 
   window.saveStudentReamReceipt = function(e) {
     e.preventDefault();
-    const st = onReamStudentTyped();
-    if (!st) return alert('⚠️ Tafadhali chagua mwanafunzi halali kutoka orodha ya Taaluma kwanza!');
+    const st = onReamStudentTyped(true);
+    if (!st) return;
     const rType = document.getElementById('rmTypeInput').value.trim();
     const qty = Number(document.getElementById('rmQtyInput').value || 1);
     const mPrice = Number(document.getElementById('rmMarketPrice').value || 0);
@@ -363,25 +536,28 @@
 
   window.renderReamsQuickTickTable = function() {
     const cls = document.getElementById('rmTickClassSel')?.value || 'ALL';
+    const q = (document.getElementById('rmTickSearchInp')?.value || '').trim().toLowerCase();
     const box = document.getElementById('rmQuickTickTableBox');
     if (!box) return;
-    const sts = getAcadStudentsForReams().filter(s => cls === 'ALL' || s.class_name === cls);
+    const sts = getAcadStudentsForReams().filter(s =>
+      matchesReamClassFilter(s.class_name, cls) && (!q || s.full_name.toLowerCase().includes(q) || s.prem_no.toLowerCase().includes(q))
+    );
     const recs = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_received') || []) : [];
 
     box.innerHTML =
       '<table style="width:100%;border-collapse:collapse;font-size:11.8px;">' +
-        '<thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:5px;width:45px;">Tiki</th><th style="border:1px solid #cbd5e1;padding:5px;">Jina la Mwanafunzi</th><th style="border:1px solid #cbd5e1;padding:5px;">Kidato</th><th style="border:1px solid #cbd5e1;padding:5px;">Kategori</th><th style="border:1px solid #cbd5e1;padding:5px;">Hali</th></tr></thead>' +
+        '<thead><tr style="background:#f1f5f9;"><th class="no-print-cell" style="border:1px solid #cbd5e1;padding:5px;width:45px;">Tiki</th><th style="border:1px solid #cbd5e1;padding:5px;">Jina la Mwanafunzi</th><th style="border:1px solid #cbd5e1;padding:5px;">Kidato</th><th style="border:1px solid #cbd5e1;padding:5px;">Kategori</th><th style="border:1px solid #cbd5e1;padding:5px;">Hali ya Rimu</th></tr></thead>' +
         '<tbody>' +
           (sts.map(s => {
             const done = recs.find(r => (r.student_name || '').toLowerCase() === s.full_name.toLowerCase());
             return '<tr style="' + (done ? 'background:#ecfdf5;' : '') + '">' +
-              '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><input type="checkbox" ' + (done ? 'checked disabled' : 'onchange="quickTickStudentReam(\'' + s.full_name.replace(/'/g, '') + '\', this)"') + ' style="width:16px;height:16px;cursor:pointer;"></td>' +
+              '<td class="no-print-cell" style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><input type="checkbox" ' + (done ? 'checked disabled' : 'onchange="quickTickStudentReam(\'' + s.full_name.replace(/'/g, '') + '\', this)"') + ' style="width:16px;height:16px;cursor:pointer;"></td>' +
               '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + s.full_name + '</b></td>' +
               '<td style="border:1px solid #cbd5e1;padding:5px;">' + s.class_name + '</td>' +
               '<td style="border:1px solid #cbd5e1;padding:5px;">' + s.student_category + '</td>' +
               '<td style="border:1px solid #cbd5e1;padding:5px;">' + (done ? '<b style="color:#059669;">✅ Amekabidhi (' + done.qty + ' Rimu)</b>' : '<span style="color:#d97706;">⏳ Bado</span>') + '</td>' +
             '</tr>';
-          }).join('') || '<tr><td colspan="5" style="padding:8px;text-align:center;">Hakuna wanafunzi kwenye darasa hili.</td></tr>') +
+          }).join('') || '<tr><td colspan="5" style="padding:8px;text-align:center;">Hakuna wanafunzi waliopatikana kwenye kichujio hiki.</td></tr>') +
         '</tbody>' +
       '</table>';
   };
@@ -481,16 +657,18 @@
     const eDate = document.getElementById('rmRptEnd')?.value || '';
     const clsFilter = document.getElementById('rmRptClassFilter')?.value || 'ALL';
     const catFilter = document.getElementById('rmRptCatFilter')?.value || 'ALL';
+    const personQ = (document.getElementById('rmRptPersonSearch')?.value || '').trim().toLowerCase();
     const meta = REAM_REPORTS_10.find(x => x.id === repId) || REAM_REPORTS_10[0];
 
     const allStudents = getAcadStudentsForReams().filter(s =>
-      (clsFilter === 'ALL' || s.class_name === clsFilter) &&
-      (catFilter === 'ALL' || (s.student_category || 'Kutwa') === catFilter)
+      matchesReamClassFilter(s.class_name, clsFilter) &&
+      (catFilter === 'ALL' || (s.student_category || 'Kutwa') === catFilter) &&
+      (!personQ || s.full_name.toLowerCase().includes(personQ))
     );
     const allRec = ((typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_received') || []) : [])
-      .filter(r => inRmDateRange(r.tx_date, sDate, eDate) && (clsFilter === 'ALL' || r.class_name === clsFilter) && (catFilter === 'ALL' || (r.student_category || 'Kutwa') === catFilter));
+      .filter(r => inRmDateRange(r.tx_date, sDate, eDate) && matchesReamClassFilter(r.class_name, clsFilter) && (catFilter === 'ALL' || (r.student_category || 'Kutwa') === catFilter) && (!personQ || (r.student_name || '').toLowerCase().includes(personQ)));
     const allIss = ((typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('reams_issued') || []) : [])
-      .filter(u => inRmDateRange(u.tx_date, sDate, eDate));
+      .filter(u => inRmDateRange(u.tx_date, sDate, eDate) && (!personQ || (u.recipient_name || '').toLowerCase().includes(personQ)));
 
     const totRec = allRec.reduce((s, x) => s + Number(x.qty || 0), 0);
     const totIss = allIss.reduce((s, x) => s + Number(x.qty || 0), 0);
