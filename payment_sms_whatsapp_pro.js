@@ -1,4 +1,4 @@
-// SANGABUYE SIS - INSTANT PARENT SMS (SIM CARD) & WHATSAPP DISPATCHER FOR PC & MOBILE APK
+// SANGABUYE SIS - REAL WHATSAPP, ANDROID SIM SMS & PC-TO-SIM GATEWAY DISPATCHER
 (function() {
   function formatTzPhone(raw) {
     let p = String(raw || '').replace(/[^\d+]/g, '');
@@ -47,33 +47,55 @@
     );
   }
 
-  // Fungua App ya SMS ya Simu (Laini ya Simu) kwa Android / iOS / WebView
-  window.triggerNativeSimSms = function(rawPhone, msgText) {
+  // 1. Tuma SMS kupitia Laini ya Simu (Android/iOS/APK WebView) AU kupitia Simu Iliyounganishwa na PC (Gateway)
+  window.triggerNativeSimSms = async function(rawPhone, msgText) {
     const localNum = formatLocalSmsPhone(rawPhone);
+    const intlNum = '+' + formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
+
+    // Kama Mtumiaji ameunganisha Simu yake na PC kupitia SMS Gateway (mf. Traccar SMS Gateway kwenye Android)
+    const gwUrl = (localStorage.getItem('sgb_sim_gateway_url') || '').trim();
+    const gwToken = (localStorage.getItem('sgb_sim_gateway_token') || '').trim();
+    if (gwUrl) {
+      try {
+        const res = await fetch(gwUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(gwToken ? { 'Authorization': gwToken } : {})
+          },
+          body: JSON.stringify({ to: intlNum, phone: localNum, message: msgText, text: msgText })
+        });
+        if (res.ok) {
+          alert('✅ SMS imetumwa moja kwa moja kupitia LAINI YA SIMU YAKO kwenda ' + localNum + '!');
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // Kwenye Simu / APK: Fungua moja kwa moja App ya SMS ya Laini ya Simu
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     const sep = isIOS ? '&' : '?';
     const smsUri = 'sms:' + localNum + sep + 'body=' + encoded;
 
-    const a = document.createElement('a');
-    a.href = smsUri;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => a.remove(), 300);
+    try {
+      window.open(smsUri, '_system');
+    } catch (e) {}
+    window.location.href = smsUri;
   };
 
-  // Fungua WhatsApp ya Mtumiaji (Mobile App au WhatsApp Web kwenye PC)
+  // 2. Fungua WhatsApp Halisi (Simu, APK & PC WhatsApp Web/Desktop)
   window.triggerDirectWhatsApp = function(rawPhone, msgText) {
     const waNum = formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const url = waNum
-      ? (isMobile ? 'https://whatsapp.com' + waNum + '&text=' + encoded : 'https://whatsapp.com' + waNum + '&text=' + encoded)
-      : 'https://whatsapp.com' + encoded;
+    const waUrl = waNum
+      ? ('https://whatsapp.com' + waNum + '&text=' + encoded)
+      : ('https://whatsapp.com' + encoded);
 
-    const win = window.open(url, '_blank');
-    if (!win) window.location.href = url;
+    const win = window.open(waUrl, '_blank', 'noopener');
+    if (!win) {
+      window.location.href = waUrl;
+    }
   };
   window.showInstantParentReceiptDispatchModal = function(paymentObj) {
     const old = document.getElementById('sgbParentSmsDispatchModal');
@@ -82,15 +104,17 @@
     const rawPhone = paymentObj.parent_phone || findParentPhoneForStudent(paymentObj.student_name);
     const msgText = buildPaymentSmsMessage(paymentObj);
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const savedGwUrl = localStorage.getItem('sgb_sim_gateway_url') || '';
+    const savedGwTok = localStorage.getItem('sgb_sim_gateway_token') || '';
 
     const modal = document.createElement('div');
     modal.id = 'sgbParentSmsDispatchModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.84);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.86);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
 
     modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:490px;border-radius:12px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.45);font-family:\'Segoe UI\',sans-serif;border-top:6px solid #059669;">' +
+      '<div style="background:#fff;width:100%;max-width:510px;border-radius:12px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.45);font-family:\'Segoe UI\',sans-serif;border-top:6px solid #059669;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:8px;margin-bottom:10px;">' +
-          '<strong style="color:#065f46;font-size:15px;">📲 TUMA TAARIFA YA MALIPO KWA MZAZI PAPO HAPO</strong>' +
+          '<strong style="color:#065f46;font-size:15px;">📲 TUMA SMS & WHATSAPP KWA MZAZI PAPO HAPO</strong>' +
           '<button type="button" onclick="document.getElementById(\'sgbParentSmsDispatchModal\').remove()" style="background:#dc2626;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>' +
         '</div>' +
 
@@ -109,15 +133,15 @@
         '</div>' +
 
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
-          '<button type="button" onclick="sendDispatchSimSms()" style="background:#1d4ed8;color:#fff;border:none;padding:10px;border-radius:7px;font-weight:bold;font-size:12.5px;cursor:pointer;">' +
+          '<button type="button" onclick="sendDispatchSimSms()" style="background:#1d4ed8;color:#fff;border:none;padding:11px;border-radius:7px;font-weight:bold;font-size:12.5px;cursor:pointer;">' +
             '📱 Tuma SMS (Laini ya Simu)' +
           '</button>' +
-          '<button type="button" onclick="sendDispatchWhatsApp()" style="background:#059669;color:#fff;border:none;padding:10px;border-radius:7px;font-weight:bold;font-size:12.5px;cursor:pointer;">' +
+          '<button type="button" onclick="sendDispatchWhatsApp()" style="background:#059669;color:#fff;border:none;padding:11px;border-radius:7px;font-weight:bold;font-size:12.5px;cursor:pointer;">' +
             '💬 Tuma Kwa WhatsApp' +
           '</button>' +
         '</div>' +
 
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
           '<button type="button" onclick="openGoogleMessagesWebForPc()" style="background:#0f294a;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:bold;font-size:11.5px;cursor:pointer;">' +
             '💻 SMS Kwenye PC (Messages Web)' +
           '</button>' +
@@ -125,16 +149,32 @@
             '📋 Nakili Ujumbe (Copy SMS)' +
           '</button>' +
         '</div>' +
+
+        '<details style="background:#f8fafc;border:1px solid #cbd5e1;padding:8px;border-radius:6px;font-size:11.5px;">' +
+          '<summary style="cursor:pointer;font-weight:bold;color:#1e3a8a;">⚙️ Unganisha Laini ya Simu Yako na PC (Android SMS Gateway - Hiari)</summary>' +
+          '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">' +
+            '<span>Weka App ya <b>Traccar SMS Gateway</b> kwenye simu yako ya Android kisha bandika URL & Token hapa ili PC itume SMS moja kwa moja kupitia laini ya simu yako:</span>' +
+            '<input type="text" id="gwUrlInp" value="' + savedGwUrl + '" placeholder="Mfano: http://192.168.1.105:8082" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<input type="text" id="gwTokInp" value="' + savedGwTok + '" placeholder="Authorization Token kutoka kwenye App ya Simu" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<button type="button" onclick="saveSimGatewayConfig()" style="background:#059669;color:#fff;border:none;padding:6px;border-radius:4px;font-weight:bold;cursor:pointer;">💾 Hifadhi Muunganiko wa Laini</button>' +
+          '</div>' +
+        '</details>' +
       '</div>';
 
     document.body.appendChild(modal);
 
-    // Kama ni Simu / APK, fungua moja kwa moja App ya SMS ya Laini ya Simu papo hapo!
+    // Kama ni Simu / APK na namba ipo, fungua moja kwa moja App ya SMS ya Laini ya Simu papo hapo!
     if (isMobile && rawPhone) {
       setTimeout(function() {
         triggerNativeSimSms(rawPhone, msgText);
-      }, 350);
+      }, 400);
     }
+  };
+
+  window.saveSimGatewayConfig = function() {
+    localStorage.setItem('sgb_sim_gateway_url', (document.getElementById('gwUrlInp')?.value || '').trim());
+    localStorage.setItem('sgb_sim_gateway_token', (document.getElementById('gwTokInp')?.value || '').trim());
+    alert('✅ Muunganiko wa Laini ya Simu umehifadhiwa!');
   };
 
   window.sendDispatchSimSms = function() {
@@ -154,7 +194,7 @@
     const txt = (document.getElementById('dispParentMsgText')?.value || '').trim();
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
     alert('📋 Ujumbe umenakiliwa! Sasa inafungua Google Messages for Web (google.com) ambapo unaweza kutuma SMS kutumia laini ya simu yako moja kwa moja kwenye PC.');
-    window.open('https://google.com', '_blank');
+    window.open('https://google.com', '_blank', 'noopener');
   };
 
   window.copyDispatchSmsText = function() {
@@ -164,7 +204,7 @@
     }
   };
 
-  // Nasa kila malipo mapya yanayohifadhiwa kwenye SGB.insert (accounting_receipts / fee_payments)
+  // Nasa KILA malipo mapya yanayohifadhiwa kwenye jedwali lolote la malipo/risiti
   let hookInstalled = false;
   const hookTimer = setInterval(function() {
     if (hookInstalled || typeof SGB === 'undefined' || typeof SGB.insert !== 'function') return;
@@ -175,7 +215,7 @@
     SGB.insert = function(table, record) {
       const res = origInsert(table, record);
       const tLow = String(table || '').toLowerCase();
-      if ((tLow === 'accounting_receipts' || tLow === 'fee_payments') && record && record.student_name) {
+      if ((tLow.includes('receipt') || tLow.includes('payment') || tLow.includes('fee')) && record && (record.student_name || record.amount_paid || record.amount)) {
         setTimeout(function() {
           showInstantParentReceiptDispatchModal(record);
         }, 250);
@@ -183,9 +223,8 @@
       return res;
     };
 
-    // Pia rekebisha SGB.sendWhatsApp ya zamani ili ifanye kazi vizuri kwenye PC na Mobile APK
     SGB.sendWhatsApp = function(phone, text) {
       triggerDirectWhatsApp(phone, text);
     };
-  }, 250);
+  }, 200);
 })();
