@@ -1,4 +1,4 @@
-// SANGABUYE SIS - TEACHER PORTAL CLOUD STUDENT SYNC & "FOMU YA" / "FORM" CLASS MATCHING FIX
+// SANGABUYE SIS - TEACHER PORTAL CLOUD SYNC (pullFromCloud(true)) & "FOMU YA" CLASS MATCHER
 (function() {
   function smartNormClass(str) {
     return String(str || '').toLowerCase()
@@ -14,19 +14,27 @@
       .replace(/[^a-z0-9]/g, '');
   }
 
-  // Badilisha normClass ya ukurasa wa Mwalimu itambue "Fomu ya 3A" == "Form 3A"
   window.normClass = smartNormClass;
 
-  async function syncStudentsAndAllocationsFromCloud() {
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      await Promise.allSettled([
-        SGB.pullFromCloud('academic_students'),
-        SGB.pullFromCloud('students'),
-        SGB.pullFromCloud('subject_allocations'),
-        SGB.pullFromCloud('exam_results'),
-        SGB.pullFromCloud('users_profile')
-      ]);
+  async function pullAllCloudTablesForTeacher() {
+    if (typeof SGB !== 'undefined' && typeof SGB.pullFromCloud === 'function') {
+      try {
+        await SGB.pullFromCloud(true);
+      } catch (e) {}
     }
+  }
+
+  function safeReadTable(tbl) {
+    let arr = [];
+    if (typeof SGB !== 'undefined' && typeof SGB.select === 'function') {
+      const res = SGB.select(tbl);
+      if (Array.isArray(res)) arr = arr.concat(res);
+    }
+    try {
+      const raw = JSON.parse(localStorage.getItem('sgb_' + tbl) || '[]');
+      if (Array.isArray(raw)) arr = arr.concat(raw);
+    } catch (e) {}
+    return arr;
   }
 
   function matchTeacherClass(studentClass, allocClass) {
@@ -42,6 +50,7 @@
   window.getAllUnifiedStudents = function() {
     const map = {};
     const addSt = (s) => {
+      if (!s) return;
       const fullName = (s.full_name || s.name || '').trim();
       const k = fullName.toLowerCase();
       if (!k) return;
@@ -56,13 +65,12 @@
       }
     };
 
-    if (typeof SGB !== 'undefined' && SGB.select) {
-      (SGB.select('academic_students') || []).forEach(addSt);
-      (SGB.select('students') || []).forEach(addSt);
-      (SGB.select('users_profile') || [])
-        .filter(u => String(u.role || '').toLowerCase() === 'student')
-        .forEach(addSt);
-    }
+    safeReadTable('academic_students').forEach(addSt);
+    safeReadTable('students').forEach(addSt);
+    safeReadTable('users_profile')
+      .filter(u => String(u.role || '').toLowerCase() === 'student')
+      .forEach(addSt);
+
     return Object.values(map).sort((a, b) => a.full_name.localeCompare(b.full_name));
   };
 
@@ -77,16 +85,17 @@
 
   const origLoadGrid = window.loadTeacherScoreGrid;
   window.loadTeacherScoreGrid = async function() {
-    await syncStudentsAndAllocationsFromCloud();
+    await pullAllCloudTablesForTeacher();
     if (typeof origLoadGrid === 'function') {
       origLoadGrid();
     }
   };
 
-  window.addEventListener('DOMContentLoaded', async function() {
-    await syncStudentsAndAllocationsFromCloud();
+  // Vuta data zote kutoka Firebase Cloud mara tu ukurasa unapofunguka
+  setTimeout(async function() {
+    await pullAllCloudTablesForTeacher();
     if (typeof openTab === 'function' && typeof currentTcTab !== 'undefined') {
       openTab(currentTcTab);
     }
-  });
+  }, 500);
 })();
