@@ -1754,6 +1754,117 @@
 </script>
 <script src="accountant_reams_pro.js?v=4"></script>
 <script src="payment_sms_whatsapp_pro.js?v=9"></script>
+  // 5. WEKA SEARCH BAR & VICHUJIO (JINA, DARASA, JINSIA, KATEGORI) JUU YA JEDWALI LA WANAFUNZI
+  function buildAcadSearchClassesHtml() {
+    let opts = '<option value="ALL">Madarasa Yote (F1–6)</option>' +
+      '<optgroup label="Ngazi ya Kidato (Forms)">' +
+        '<option value="FORM_1">Kidato cha 1 (Form 1 Yote)</option>' +
+        '<option value="FORM_2">Kidato cha 2 (Form 2 Yote)</option>' +
+        '<option value="FORM_3">Kidato cha 3 (Form 3 Yote)</option>' +
+        '<option value="FORM_4">Kidato cha 4 (Form 4 Yote)</option>' +
+        '<option value="FORM_5">Kidato cha 5 (Form 5 Yote)</option>' +
+        '<option value="FORM_6">Kidato cha 6 (Form 6 Yote)</option>' +
+      '</optgroup><optgroup label="Mikondo Maalum (A–F)">';
+    for (let f = 1; f <= 6; f++) {
+      ['A', 'B', 'C', 'D', 'E', 'F'].forEach(sec => {
+        opts += '<option value="Form ' + f + sec + '">Form ' + f + sec + '</option>';
+      });
+    }
+    return opts + '</optgroup>';
+  }
+
+  window.filterAcademicRegisteredStudents = function() {
+    const q = (document.getElementById('acadStSearchInp')?.value || '').trim().toLowerCase();
+    const cls = document.getElementById('acadStClassFilter')?.value || 'ALL';
+    const gen = document.getElementById('acadStGenderFilter')?.value || 'ALL';
+    const cat = document.getElementById('acadStCatFilter')?.value || 'ALL';
+
+    const tbl = document.querySelector('#viewArea table');
+    if (!tbl) return;
+
+    let shownCount = 0;
+    const rows = Array.from(tbl.querySelectorAll('tbody tr'));
+    rows.forEach(tr => {
+      const tds = tr.querySelectorAll('td');
+      if (tds.length < 6) return;
+
+      const nameTxt = (tds[0]?.innerText || '').trim().toLowerCase();
+      const genderTxt = (tds[1]?.innerText || '').trim().toUpperCase();
+      const classTxt = (tds[2]?.innerText || '').trim().toUpperCase();
+      const premTxt = (tds[4]?.innerText || '').trim().toLowerCase();
+      const catTxt = (tds[6]?.innerText || 'Kutwa').trim().toLowerCase();
+
+      const matchName = !q || nameTxt.includes(q) || premTxt.includes(q);
+      let matchClass = true;
+      if (cls !== 'ALL') {
+        if (cls.startsWith('FORM_')) {
+          const n = cls.split('_')[1];
+          matchClass = classTxt.includes('FORM ' + n) || classTxt.includes('KIDATO CHA ' + n);
+        } else {
+          matchClass = classTxt === cls.toUpperCase();
+        }
+      }
+      const matchGen = gen === 'ALL' || genderTxt === gen;
+      const matchCat = cat === 'ALL' || catTxt.includes(cat.toLowerCase());
+
+      const show = matchName && matchClass && matchGen && matchCat;
+      tr.style.display = show ? '' : 'none';
+      if (show) shownCount++;
+    });
+
+    const cntEl = document.getElementById('acadStMatchCount');
+    if (cntEl) cntEl.innerText = 'Wanafunzi Wanaoonekana: ' + shownCount;
+  };
+
+  window.resetAcademicStudentSearch = function() {
+    if (document.getElementById('acadStSearchInp')) document.getElementById('acadStSearchInp').value = '';
+    if (document.getElementById('acadStClassFilter')) document.getElementById('acadStClassFilter').value = 'ALL';
+    if (document.getElementById('acadStGenderFilter')) document.getElementById('acadStGenderFilter').value = 'ALL';
+    if (document.getElementById('acadStCatFilter')) document.getElementById('acadStCatFilter').value = 'ALL';
+    filterAcademicRegisteredStudents();
+  };
+
+  function injectAcademicStudentSearchBar() {
+    const stFullInput = document.getElementById('stFull');
+    const tbl = document.querySelector('#viewArea table');
+    if (!stFullInput || !tbl || document.getElementById('acadStudentSearchBarBox')) return;
+
+    const allSts = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('academic_students') || []) : [];
+    const bar = document.createElement('div');
+    bar.id = 'acadStudentSearchBarBox';
+    bar.style.cssText = 'background:#eff6ff;border:1.5px solid #93c5fd;padding:10px;border-radius:8px;margin-bottom:10px;';
+    bar.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
+        '<strong style="font-size:12px;color:#1e3a8a;">🔍 Tafuta Mwanafunzi Aliyesajiliwa (Kwa Jina, Darasa, Jinsia au Kategori):</strong>' +
+        '<span id="acadStMatchCount" style="font-size:11.5px;font-weight:bold;color:#059669;">Wanafunzi Wote: ' + allSts.length + '</span>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:2fr 1.1fr 0.8fr 1fr auto auto;gap:6px;align-items:center;">' +
+        '<input type="text" id="acadStSearchInp" list="acadStNamesList" oninput="filterAcademicRegisteredStudents()" placeholder="Andika jina la mwanafunzi au PREM No..." style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12.5px;">' +
+        '<datalist id="acadStNamesList">' + allSts.map(s => '<option value="' + (s.full_name || '') + '">' + (s.class_name || '') + '</option>').join('') + '</datalist>' +
+        '<select id="acadStClassFilter" onchange="filterAcademicRegisteredStudents()" style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' + buildAcadSearchClassesHtml() + '</select>' +
+        '<select id="acadStGenderFilter" onchange="filterAcademicRegisteredStudents()" style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
+          '<option value="ALL">Jinsia Zote</option>' +
+          '<option value="M">M (Wavulana)</option>' +
+          '<option value="F">F (Wasichana)</option>' +
+        '</select>' +
+        '<select id="acadStCatFilter" onchange="filterAcademicRegisteredStudents()" style="padding:7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">' +
+          '<option value="ALL">Kategori Zote</option>' +
+          '<option value="Kutwa">Kutwa</option>' +
+          '<option value="Hostel">Hostel</option>' +
+          '<option value="Kambi ya Masomo">Kambi ya Masomo</option>' +
+        '</select>' +
+        '<button type="button" class="btn btn-blue" onclick="filterAcademicRegisteredStudents()">🔍 Tafuta</button>' +
+        '<button type="button" class="btn btn-amber" onclick="resetAcademicStudentSearch()">🔄 Onyesha Wote</button>' +
+      '</div>';
+
+    tbl.parentNode.insertBefore(bar, tbl);
+  }
+
+  const searchObs = new MutationObserver(injectAcademicStudentSearchBar);
+  if (document.body) {
+    searchObs.observe(document.body, { childList: true, subtree: true });
+    injectAcademicStudentSearchBar();
+  }
 
 
 </body>
