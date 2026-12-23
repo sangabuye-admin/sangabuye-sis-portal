@@ -1,4 +1,4 @@
-// SANGABUYE SIS - REAL WHATSAPP, ANDROID SIM SMS & PC-TO-SIM GATEWAY DISPATCHER
+// SANGABUYE SIS - ANDROID APK INTENT SMS (NO ERR_UNKNOWN_URL_SCHEME) & DIRECT WA.ME DISPATCHER
 (function() {
   function formatTzPhone(raw) {
     let p = String(raw || '').replace(/[^\d+]/g, '');
@@ -47,13 +47,15 @@
     );
   }
 
-  // 1. Tuma SMS kupitia Laini ya Simu (Android/iOS/APK WebView) AU kupitia Simu Iliyounganishwa na PC (Gateway)
+  // 1. Tuma SMS kupitia Laini ya Simu (Inatumia Android Intent ili APK WebView isipate ERR_UNKNOWN_URL_SCHEME!)
   window.triggerNativeSimSms = async function(rawPhone, msgText) {
     const localNum = formatLocalSmsPhone(rawPhone);
     const intlNum = '+' + formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    // Kama Mtumiaji ameunganisha Simu yake na PC kupitia SMS Gateway (mf. Traccar SMS Gateway kwenye Android)
+    // A. Kama kuna SMS Gateway (Simu imeunganishwa na PC), tuma moja kwa moja kupitia laini ya simu
     const gwUrl = (localStorage.getItem('sgb_sim_gateway_url') || '').trim();
     const gwToken = (localStorage.getItem('sgb_sim_gateway_token') || '').trim();
     if (gwUrl) {
@@ -73,24 +75,33 @@
       } catch (e) {}
     }
 
-    // Kwenye Simu / APK: Fungua moja kwa moja App ya SMS ya Laini ya Simu
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    const sep = isIOS ? '&' : '?';
-    const smsUri = 'sms:' + localNum + sep + 'body=' + encoded;
+    // B. Kwenye PC (Kompyuta): Fungua Google Messages for Web (laini ya simu yako) + nakili ujumbe
+    if (!isMobile) {
+      if (navigator.clipboard) navigator.clipboard.writeText(msgText).catch(() => {});
+      alert('📋 Ujumbe wa SMS umenakiliwa! Sasa inafungua Google Messages for Web (google.com) kutuma kwa laini ya simu yako kwenda ' + localNum + '.');
+      window.open('https://google.com', '_blank', 'noopener');
+      return;
+    }
 
-    try {
-      window.open(smsUri, '_system');
-    } catch (e) {}
-    window.location.href = smsUri;
+    // C. Kwenye Android / APK: Tumia intent:// scheme (haileti net::ERR_UNKNOWN_URL_SCHEME kwenye WebView!)
+    if (navigator.clipboard) navigator.clipboard.writeText(msgText).catch(() => {});
+    if (isAndroid) {
+      const intentUri = 'intent://' + localNum + '?body=' + encoded + '#Intent;scheme=smsto;action=android.intent.action.SENDTO;end';
+      window.location.href = intentUri;
+      return;
+    }
+
+    // D. Kwenye iPhone / iOS
+    window.location.href = 'sms:' + localNum + '&body=' + encoded;
   };
 
-  // 2. Fungua WhatsApp Halisi (Simu, APK & PC WhatsApp Web/Desktop)
+  // 2. Fungua WhatsApp Halisi kupitia https://wa.me (Salama 100% kwenye APK WebView, Simu & PC!)
   window.triggerDirectWhatsApp = function(rawPhone, msgText) {
     const waNum = formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
     const waUrl = waNum
-      ? ('https://whatsapp.com' + waNum + '&text=' + encoded)
-      : ('https://whatsapp.com' + encoded);
+      ? ('https://wa.me' + waNum + '?text=' + encoded)
+      : ('https://wa.me' + encoded);
 
     const win = window.open(waUrl, '_blank', 'noopener');
     if (!win) {
@@ -103,7 +114,6 @@
 
     const rawPhone = paymentObj.parent_phone || findParentPhoneForStudent(paymentObj.student_name);
     const msgText = buildPaymentSmsMessage(paymentObj);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const savedGwUrl = localStorage.getItem('sgb_sim_gateway_url') || '';
     const savedGwTok = localStorage.getItem('sgb_sim_gateway_token') || '';
 
@@ -162,13 +172,6 @@
       '</div>';
 
     document.body.appendChild(modal);
-
-    // Kama ni Simu / APK na namba ipo, fungua moja kwa moja App ya SMS ya Laini ya Simu papo hapo!
-    if (isMobile && rawPhone) {
-      setTimeout(function() {
-        triggerNativeSimSms(rawPhone, msgText);
-      }, 400);
-    }
   };
 
   window.saveSimGatewayConfig = function() {
