@@ -1,4 +1,4 @@
-// SANGABUYE SIS - COMPLETE PARENT SMS (MIT APP INVENTOR SIM / PC GATEWAY) & WHATSAPP DISPATCHER
+// SANGABUYE SIS - FIXED DIRECT WHATSAPP & MIT APP INVENTOR SIM SMS DISPATCHER
 (function() {
   function formatTzPhone(raw) {
     let p = String(raw || '').replace(/[^\d+]/g, '');
@@ -47,17 +47,16 @@
     );
   }
 
-  // 1. Tuma SMS kupitia MIT App Inventor (Laini ya Simu) AU kivinjari/PC
+  // 1. TUMA SMS KUPITIA MIT APP INVENTOR (BILA ALERT INAYOZIMA CLOCK) AU PC/SIMU
   window.triggerNativeSimSms = async function(rawPhone, msgText) {
     const localNum = formatLocalSmsPhone(rawPhone);
     const intlNum = '+' + formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    // A. MIT APP INVENTOR (.APK): Tuma amri kwenye Blocks za MIT App Inventor
+    // A. MIT APP INVENTOR (.APK): Tuma amri moja kwa moja bila alert() ili Clock1.Timer iisome mara moja!
     if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
       window.AppInventor.setWebViewString('SEND_SMS|' + localNum + '|' + msgText);
-      alert('📱 Amri ya SMS imetumwa kwenye Laini ya Simu yako kwenda ' + localNum + '!');
       return;
     }
 
@@ -72,25 +71,24 @@
           body: JSON.stringify({ to: intlNum, phone: localNum, message: msgText, text: msgText })
         });
         if (res.ok) {
-          alert('✅ SMS imetumwa moja kwa moja kupitia LAINI YA SIMU YAKO kwenda ' + localNum + '!');
+          alert('✅ SMS imetumwa kupitia LAINI YA SIMU YAKO kwenda ' + localNum + '!');
           return;
         }
       } catch (e) {}
     }
 
-    // C. Kwenye PC (Kompyuta): Google Messages for Web
+    // C. Kwenye PC: Nakili ujumbe na fungua Google Messages for Web
     if (!isMobile) {
       if (navigator.clipboard) navigator.clipboard.writeText(msgText).catch(() => {});
-      alert('📋 Ujumbe umenakiliwa! Inafungua Google Messages for Web (google.com) kutuma kwa laini ya simu yako.');
       window.open('https://google.com', '_blank', 'noopener');
       return;
     }
 
-    // D. Kwenye kivinjari cha simu (Chrome/Safari)
+    // D. Kivinjari cha simu
     window.location.href = 'sms:' + localNum + '?body=' + encoded;
   };
 
-  // 2. Fungua WhatsApp kupitia MIT App Inventor (.APK) AU kivinjari/PC
+  // 2. FUNGUA WHATSAPP HALISI (whatsapp.com) KWENYE APK, SIMU & PC
   window.triggerDirectWhatsApp = function(rawPhone, msgText) {
     const waNum = formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
@@ -98,15 +96,17 @@
       ? ('https://whatsapp.com' + waNum + '&text=' + encoded)
       : ('https://whatsapp.com' + encoded);
 
-    // MIT APP INVENTOR (.APK): Tuma link ya WhatsApp kwenye ActivityStarter
+    // A. MIT APP INVENTOR (.APK): Tuma link kamili kwenye ActivityStarter1
     if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
       window.AppInventor.setWebViewString('OPEN_WA|' + waUrl);
       return;
     }
 
+    // B. PC & Simu ya kawaida
     const win = window.open(waUrl, '_blank', 'noopener');
     if (!win) window.location.href = waUrl;
   };
+
   window.showInstantParentReceiptDispatchModal = function(paymentObj) {
     const old = document.getElementById('sgbParentSmsDispatchModal');
     if (old) old.remove();
@@ -162,9 +162,8 @@
         '<details style="background:#f8fafc;border:1px solid #cbd5e1;padding:8px;border-radius:6px;font-size:11.5px;">' +
           '<summary style="cursor:pointer;font-weight:bold;color:#1e3a8a;">⚙️ Unganisha Laini ya Simu Yako na PC (Android SMS Gateway - Hiari)</summary>' +
           '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">' +
-            '<span>Weka App ya <b>Traccar SMS Gateway</b> kwenye simu yako ya Android kisha bandika URL & Token hapa ili PC itume SMS moja kwa moja kupitia laini ya simu yako:</span>' +
             '<input type="text" id="gwUrlInp" value="' + savedGwUrl + '" placeholder="Mfano: http://192.168.1.105:8082" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
-            '<input type="text" id="gwTokInp" value="' + savedGwTok + '" placeholder="Authorization Token kutoka kwenye App ya Simu" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<input type="text" id="gwTokInp" value="' + savedGwTok + '" placeholder="Authorization Token" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
             '<button type="button" onclick="saveSimGatewayConfig()" style="background:#059669;color:#fff;border:none;padding:6px;border-radius:4px;font-weight:bold;cursor:pointer;">💾 Hifadhi Muunganiko wa Laini</button>' +
           '</div>' +
         '</details>' +
@@ -195,7 +194,6 @@
   window.openGoogleMessagesWebForPc = function() {
     const txt = (document.getElementById('dispParentMsgText')?.value || '').trim();
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-    alert('📋 Ujumbe umenakiliwa! Sasa inafungua Google Messages for Web (google.com) ambapo unaweza kutuma SMS kutumia laini ya simu yako moja kwa moja kwenye PC.');
     window.open('https://google.com', '_blank', 'noopener');
   };
 
@@ -206,7 +204,6 @@
     }
   };
 
-  // Nasa KILA malipo mapya yanayohifadhiwa kwenye jedwali lolote la malipo/risiti
   let hookInstalled = false;
   const hookTimer = setInterval(function() {
     if (hookInstalled || typeof SGB === 'undefined' || typeof SGB.insert !== 'function') return;
