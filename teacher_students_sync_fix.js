@@ -1,5 +1,22 @@
-// SANGABUYE SIS - TEACHER PORTAL CLOUD STUDENT SYNC & CLASS MATCHING FIX
+// SANGABUYE SIS - TEACHER PORTAL CLOUD STUDENT SYNC & "FOMU YA" / "FORM" CLASS MATCHING FIX
 (function() {
+  function smartNormClass(str) {
+    return String(str || '').toLowerCase()
+      .replace(/kidato cha kwanza|fomu ya kwanza|kwanza/g, '1')
+      .replace(/kidato cha pili|fomu ya pili|pili/g, '2')
+      .replace(/kidato cha tatu|fomu ya tatu|tatu/g, '3')
+      .replace(/kidato cha nne|fomu ya nne|nne/g, '4')
+      .replace(/kidato cha tano|fomu ya tano|tano/g, '5')
+      .replace(/kidato cha sita|fomu ya sita|sita/g, '6')
+      .replace(/fomu|form|kidato|stream|mkondo|ya|cha/g, '')
+      .replace(/\bvi\b/g, '6').replace(/\bv\b/g, '5').replace(/\biv\b/g, '4')
+      .replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\bi\b/g, '1')
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  // Badilisha normClass ya ukurasa wa Mwalimu itambue "Fomu ya 3A" == "Form 3A"
+  window.normClass = smartNormClass;
+
   async function syncStudentsAndAllocationsFromCloud() {
     if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
       await Promise.allSettled([
@@ -13,20 +30,15 @@
   }
 
   function matchTeacherClass(studentClass, allocClass) {
-    if (typeof normClass !== 'function') {
-      return String(studentClass || '').trim().toLowerCase() === String(allocClass || '').trim().toLowerCase();
-    }
-    const sc = normClass(studentClass);
-    const ac = normClass(allocClass);
+    const sc = smartNormClass(studentClass);
+    const ac = smartNormClass(allocClass);
     if (!sc || !ac) return false;
     if (sc === ac) return true;
-    // Kama Mtaaluma alimpangia mwalimu "Form 1" (bila mkondo A-F), mpe wanafunzi wote wa Form 1 (1A..1F)
     if (/^[1-6]$/.test(ac) && sc.startsWith(ac)) return true;
     if (/^[1-6]$/.test(sc) && ac.startsWith(sc)) return true;
     return false;
   }
 
-  // Boresha getAllUnifiedStudents ivute pia kutoka jedwali la "students" kama lipo
   window.getAllUnifiedStudents = function() {
     const map = {};
     const addSt = (s) => {
@@ -63,61 +75,14 @@
     );
   };
 
-  // Boresha loadTeacherScoreGrid ili ivute wanafunzi wa Cloud na kulinganisha madarasa kwa usahihi
   const origLoadGrid = window.loadTeacherScoreGrid;
   window.loadTeacherScoreGrid = async function() {
     await syncStudentsAndAllocationsFromCloud();
     if (typeof origLoadGrid === 'function') {
       origLoadGrid();
     }
-
-    // Kama grid bado ilisema "Hakuna wanafunzi" kwa sababu ya tofauti ya mkondo (mf. Form 1 vs Form 1A), ijaze sasa!
-    const val = document.getElementById('tcAllocPick')?.value;
-    const exam = document.getElementById('tcExamType')?.value;
-    const gridArea = document.getElementById('tcGridArea');
-    if (!val || !gridArea) return;
-
-    const [cls, subj] = val.split('|');
-    const matchedList = getAllUnifiedStudents().filter(s => matchTeacherClass(s.class_name, cls));
-    if (matchedList.length > 0 && gridArea.innerText.includes('Hakuna wanafunzi waliosajiliwa')) {
-      const openForMe = (typeof isWindowOpenForMe === 'function') ? isWindowOpenForMe() : true;
-      const existingRows = (SGB.select('exam_results') || []).filter(r =>
-        matchTeacherClass(r.class_name, cls) &&
-        String(r.subject || '').toLowerCase() === subj.toLowerCase() &&
-        String(r.exam_type || '').toLowerCase() === String(exam || '').toLowerCase()
-      );
-      const isApprovedLocked = existingRows.some(r => r.verified_status === 'Approved');
-      const isReadOnly = !openForMe || isApprovedLocked;
-
-      const tbody = gridArea.querySelector('tbody');
-      if (tbody) {
-        tbody.innerHTML = matchedList.map(s => {
-          const rec = existingRows.find(r => String(r.student_name || '').toLowerCase() === s.full_name.toLowerCase());
-          const valScore = rec ? rec.score : '';
-          const noteBadge = rec
-            ? (rec.edited_by_academic ? '<span style="color:#1d4ed8; font-weight:bold;">✏️ Imehaririwa na Mtaaluma</span>' : (rec.verified_status === 'Approved' ? '✅ Imethibitishwa' : (rec.verified_status === 'Returned' ? '↩️ Imerudishwa' : '⏳ Inasubiri')))
-            : '-';
-          return '<tr>' +
-            '<td><b>' + s.full_name + '</b></td><td>' + s.gender + '</td><td>' + s.class_name + '</td><td>' + s.prem_no + '</td>' +
-            '<td>' + (isReadOnly ? '<b>' + (valScore !== '' ? valScore + '%' : '-') + '</b>' : '<input type="number" class="tc-sc-inp" data-name="' + s.full_name + '" value="' + valScore + '" min="0" max="100" placeholder="Alama">') + '</td>' +
-            '<td>' + noteBadge + '</td>' +
-          '</tr>';
-        }).join('');
-
-        const form = gridArea.querySelector('form');
-        if (form && !isReadOnly && !form.querySelector('button[type="submit"]')) {
-          const btn = document.createElement('button');
-          btn.type = 'submit';
-          btn.className = 'btn btn-green';
-          btn.style.marginTop = '10px';
-          btn.innerHTML = '📤 Wasilisha Score Sheet (' + cls + ' — ' + subj + ' — ' + exam + ') Kwa Mtaaluma';
-          form.appendChild(btn);
-        }
-      }
-    }
   };
 
-  // Vuta data za wanafunzi kutoka Cloud mara tu ukurasa wa Mwalimu unapofunguka
   window.addEventListener('DOMContentLoaded', async function() {
     await syncStudentsAndAllocationsFromCloud();
     if (typeof openTab === 'function' && typeof currentTcTab !== 'undefined') {
