@@ -1,4 +1,4 @@
-// SANGABUYE SIS - OFFICIAL OFFICE SIM (+255615000305) SMS DISPATCHER (MIT APP INVENTOR & PC-TO-SIM)
+// SANGABUYE SIS - SHARED WI-FI GATEWAY & CLOUD-TO-OFFICE-SIM (+255615000305) SMS SYSTEM
 (function() {
   const OFFICIAL_OFFICE_SIM = '+255615000305';
 
@@ -20,6 +20,22 @@
     ];
     const found = sources.find(s => String(s.full_name || s.name || '').trim().toLowerCase() === q);
     return found ? (found.parent_phone || found.phone_number || found.phone || '') : '';
+  }
+
+  function getSharedWifiGatewayConfig() {
+    let url = (localStorage.getItem('sgb_office_sim_gw_url') || '').trim();
+    let tok = (localStorage.getItem('sgb_office_sim_gw_tok') || '').trim();
+    if (!url && typeof SGB !== 'undefined' && SGB.select) {
+      const cfgs = SGB.select('office_sms_config') || [];
+      if (cfgs.length > 0) {
+        const last = cfgs[cfgs.length - 1];
+        url = (last.gw_url || '').trim();
+        tok = (last.gw_tok || '').trim();
+        if (url) localStorage.setItem('sgb_office_sim_gw_url', url);
+        if (tok) localStorage.setItem('sgb_office_sim_gw_tok', tok);
+      }
+    }
+    return { url, tok };
   }
 
   function buildPaymentSmsMessage(data) {
@@ -48,43 +64,57 @@
       return;
     }
 
-    // 1. KAMA NI NDANI YA MIT APP INVENTOR (.APK): Tuma kupitia laini ya ofisi (+255615000305)
+    // 1. KAMA NI NDANI YA APP YA SIMU (MIT APP INVENTOR .APK): Tuma moja kwa moja kupitia +255615000305
     if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
       window.AppInventor.setWebViewString('SEND_SMS|' + localNum + '|' + msgText);
       if (stEl) stEl.innerHTML = '✅ SMS imetumwa kutoka laini ya ofisi (<b>' + OFFICIAL_OFFICE_SIM + '</b>) kwenda <b>' + localNum + '</b>!';
       return;
     }
 
-    // 2. KAMA NI KWENYE PC: Tuma kupitia Gateway ya Simu ya Ofisi (+255615000305) iliyounganishwa na PC
-    const gwUrl = (localStorage.getItem('sgb_office_sim_gw_url') || '').trim();
-    const gwTok = (localStorage.getItem('sgb_office_sim_gw_tok') || '').trim();
-    if (gwUrl) {
+    // 2. KAMA NI KWENYE PC (Wi-Fi Moja na Simu ya Ofisi): Tuma kupitia IP ya Wi-Fi iliyohifadhiwa
+    const cfg = getSharedWifiGatewayConfig();
+    if (cfg.url) {
       try {
-        if (stEl) stEl.innerHTML = '⏳ Inatuma SMS kupitia laini ya ofisi (' + OFFICIAL_OFFICE_SIM + ')...';
-        const res = await fetch(gwUrl, {
+        if (stEl) stEl.innerHTML = '⏳ Inatuma SMS kupitia Wi-Fi kwenda laini ya ofisi (' + OFFICIAL_OFFICE_SIM + ')...';
+        const res = await fetch(cfg.url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(gwTok ? { 'Authorization': gwTok } : {})
+            ...(cfg.tok ? { 'Authorization': cfg.tok } : {})
           },
           body: JSON.stringify({ to: localNum, from: OFFICIAL_OFFICE_SIM, message: msgText, text: msgText })
         });
         if (res.ok) {
-          if (stEl) stEl.innerHTML = '✅ SMS imetumwa moja kwa moja kutoka laini ya ofisi (<b>' + OFFICIAL_OFFICE_SIM + '</b>) kwenda <b>' + localNum + '</b>!';
+          if (stEl) stEl.innerHTML = '✅ SMS imetumwa moja kwa moja kupitia Wi-Fi na laini ya ofisi (<b>' + OFFICIAL_OFFICE_SIM + '</b>) kwenda <b>' + localNum + '</b>!';
           return;
         }
       } catch (e) {}
     }
 
-    if (stEl) {
-      stEl.innerHTML = '⚠️ Ili PC itume moja kwa moja kupitia <b>' + OFFICIAL_OFFICE_SIM + '</b>, unganisha Gateway ya simu ya ofisi hapa chini (au fungua App ya Simu .APK).';
+    // 3. MBADALA WA CLOUD (Firebase Outbox): Tuma kwenye foleni ya Cloud ili Simu ya Ofisi (.APK) itume papo hapo!
+    if (typeof SGB !== 'undefined' && SGB.insert) {
+      SGB.insert('sms_outbox', {
+        to_phone: localNum,
+        from_sim: OFFICIAL_OFFICE_SIM,
+        message: msgText,
+        status: 'PENDING',
+        tx_date: new Date().toISOString()
+      });
+      if (stEl) {
+        stEl.innerHTML = '📡 Ombi la SMS limetumwa kwenye Cloud! Simu ya ofisi (<b>' + OFFICIAL_OFFICE_SIM + '</b>) yenye App ya Sangabuye italituma kwenda <b>' + localNum + '</b> mara moja.';
+      }
     }
   };
 
   window.saveOfficeSimGateway = function() {
-    localStorage.setItem('sgb_office_sim_gw_url', (document.getElementById('offGwUrlInp')?.value || '').trim());
-    localStorage.setItem('sgb_office_sim_gw_tok', (document.getElementById('offGwTokInp')?.value || '').trim());
-    alert('✅ Muunganiko wa laini ya ofisi (' + OFFICIAL_OFFICE_SIM + ') umehifadhiwa!');
+    const url = (document.getElementById('offGwUrlInp')?.value || '').trim();
+    const tok = (document.getElementById('offGwTokInp')?.value || '').trim();
+    localStorage.setItem('sgb_office_sim_gw_url', url);
+    localStorage.setItem('sgb_office_sim_gw_tok', tok);
+    if (typeof SGB !== 'undefined' && SGB.insert) {
+      SGB.insert('office_sms_config', { gw_url: url, gw_tok: tok, updated_at: new Date().toISOString() });
+    }
+    alert('✅ Anwani ya Wi-Fi ya laini ya ofisi (' + OFFICIAL_OFFICE_SIM + ') imehifadhiwa kwenye mfumo na Cloud!');
   };
 
   window.showPureSmsParentModal = function(paymentObj) {
@@ -93,8 +123,7 @@
 
     const rawPhone = formatLocalSmsPhone(paymentObj.parent_phone || findParentPhoneForStudent(paymentObj.student_name));
     const msgText = buildPaymentSmsMessage(paymentObj);
-    const savedUrl = localStorage.getItem('sgb_office_sim_gw_url') || '';
-    const savedTok = localStorage.getItem('sgb_office_sim_gw_tok') || '';
+    const cfg = getSharedWifiGatewayConfig();
 
     const modal = document.createElement('div');
     modal.id = 'sgbPureSmsModal';
@@ -128,19 +157,18 @@
         '</button>' +
 
         '<details style="background:#f8fafc;border:1px solid #cbd5e1;padding:8px;border-radius:6px;font-size:11.5px;">' +
-          '<summary style="cursor:pointer;font-weight:bold;color:#1e3a8a;">⚙️ Unganisha Simu ya Ofisi (' + OFFICIAL_OFFICE_SIM + ') na PC (SMS Gateway)</summary>' +
+          '<summary style="cursor:pointer;font-weight:bold;color:#1e3a8a;">📶 Mipangilio ya Wi-Fi Moja (Hifadhi Mara Moja Tu Kwenye Cloud)</summary>' +
           '<div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">' +
-            '<span>Weka App ya <b>Traccar SMS Gateway</b> kwenye simu yenye laini ya <b>' + OFFICIAL_OFFICE_SIM + '</b>, kisha weka IP/URL & Token hapa ili PC itume SMS moja kwa moja:</span>' +
-            '<input type="text" id="offGwUrlInp" value="' + savedUrl + '" placeholder="Mfano: http://192.168.1.105:8082" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
-            '<input type="text" id="offGwTokInp" value="' + savedTok + '" placeholder="Authorization Token" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
-            '<button type="button" onclick="saveOfficeSimGateway()" style="background:#059669;color:#fff;border:none;padding:6px;border-radius:4px;font-weight:bold;cursor:pointer;">💾 Hifadhi Muunganiko</button>' +
+            '<span>Weka IP ya Wi-Fi (kutoka App ya <b>Traccar SMS Gateway</b> kwenye simu ya <b>' + OFFICIAL_OFFICE_SIM + '</b>) & Token ili PC zote kwenye Wi-Fi zitume moja kwa moja:</span>' +
+            '<input type="text" id="offGwUrlInp" value="' + cfg.url + '" placeholder="Mfano: http://192.168.43.1:8082" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<input type="text" id="offGwTokInp" value="' + cfg.tok + '" placeholder="Authorization Token" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<button type="button" onclick="saveOfficeSimGateway()" style="background:#059669;color:#fff;border:none;padding:6px;border-radius:4px;font-weight:bold;cursor:pointer;">💾 Hifadhi Kwenye Mfumo & Cloud</button>' +
           '</div>' +
         '</details>' +
       '</div>';
 
     document.body.appendChild(modal);
 
-    // Kama ni ndani ya App ya Simu (.APK) na namba ya mzazi ipo, tuma moja kwa moja kupitia +255615000305!
     if (rawPhone && window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
       setTimeout(function() {
         sendPureSmsFromOfficeSim(rawPhone, msgText);
@@ -148,11 +176,27 @@
     }
   };
 
+  // KAMA HII NI SIMU YA OFISI (.APK): Sikiliza foleni ya Cloud (sms_outbox) na utume SMS zinazotumwa kutoka PC!
+  setInterval(async function() {
+    if (!window.AppInventor || typeof window.AppInventor.setWebViewString !== 'function') return;
+    if (typeof SGB === 'undefined' || !SGB.pullFromCloud || !SGB.select) return;
+    try {
+      await SGB.pullFromCloud('sms_outbox');
+      const pending = (SGB.select('sms_outbox') || []).find(x => x.status === 'PENDING' && x.to_phone && x.message);
+      if (pending) {
+        SGB.update('sms_outbox', pending.id, { status: 'SENT', sent_at: new Date().toISOString() });
+        window.AppInventor.setWebViewString('SEND_SMS|' + pending.to_phone + '|' + pending.message);
+      }
+    } catch (e) {}
+  }, 4000);
+
   let hookInstalled = false;
   const hookTimer = setInterval(function() {
     if (hookInstalled || typeof SGB === 'undefined' || typeof SGB.insert !== 'function') return;
     hookInstalled = true;
     clearInterval(hookTimer);
+
+    if (SGB.pullFromCloud) SGB.pullFromCloud('office_sms_config').catch(() => {});
 
     const origInsert = SGB.insert.bind(SGB);
     SGB.insert = function(table, record) {
