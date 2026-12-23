@@ -1,13 +1,6 @@
-// SANGABUYE SIS - FIXED DIRECT WHATSAPP & MIT APP INVENTOR SIM SMS DISPATCHER
+// SANGABUYE SIS - OFFICIAL OFFICE SIM (+255615000305) SMS DISPATCHER (MIT APP INVENTOR & PC-TO-SIM)
 (function() {
-  function formatTzPhone(raw) {
-    let p = String(raw || '').replace(/[^\d+]/g, '');
-    if (!p) return '';
-    if (p.startsWith('+')) p = p.slice(1);
-    if (p.startsWith('0') && p.length >= 10) p = '255' + p.slice(1);
-    if (!p.startsWith('255') && p.length === 9) p = '255' + p;
-    return p;
-  }
+  const OFFICIAL_OFFICE_SIM = '+255615000305';
 
   function formatLocalSmsPhone(raw) {
     let p = String(raw || '').replace(/[^\d+]/g, '');
@@ -41,166 +34,117 @@
       : '';
 
     return (
-      'SHULE YA SEKONDARI SANGABUYE: Mzazi/Mlezi wa ' + stName + ' (' + cls + '), ' +
+      'SHULE YA SEKONDARI SANGABUYE (' + OFFICIAL_OFFICE_SIM + '): Mzazi/Mlezi wa ' + stName + ' (' + cls + '), ' +
       'tumepokea malipo ya TZS ' + amt + '/= kwa ajili ya ' + item + '. ' +
       'Risiti Na: ' + rcpt + ' | Tarehe: ' + dt + balTxt + '. Asante!'
     );
   }
 
-  // 1. TUMA SMS KUPITIA MIT APP INVENTOR (BILA ALERT INAYOZIMA CLOCK) AU PC/SIMU
-  window.triggerNativeSimSms = async function(rawPhone, msgText) {
+  window.sendPureSmsFromOfficeSim = async function(rawPhone, msgText) {
     const localNum = formatLocalSmsPhone(rawPhone);
-    const intlNum = '+' + formatTzPhone(rawPhone);
-    const encoded = encodeURIComponent(msgText);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-    // A. MIT APP INVENTOR (.APK): Tuma amri moja kwa moja bila alert() ili Clock1.Timer iisome mara moja!
-    if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-      window.AppInventor.setWebViewString('SEND_SMS|' + localNum + '|' + msgText);
+    const stEl = document.getElementById('pureSmsStatusTxt');
+    if (!localNum) {
+      alert('⚠️ Tafadhali weka namba ya simu ya mzazi kwanza!');
       return;
     }
 
-    // B. Kama kuna SMS Gateway (Simu imeunganishwa na PC)
-    const gwUrl = (localStorage.getItem('sgb_sim_gateway_url') || '').trim();
-    const gwToken = (localStorage.getItem('sgb_sim_gateway_token') || '').trim();
+    // 1. KAMA NI NDANI YA MIT APP INVENTOR (.APK): Tuma kupitia laini ya ofisi (+255615000305)
+    if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+      window.AppInventor.setWebViewString('SEND_SMS|' + localNum + '|' + msgText);
+      if (stEl) stEl.innerHTML = '✅ SMS imetumwa kutoka laini ya ofisi (<b>' + OFFICIAL_OFFICE_SIM + '</b>) kwenda <b>' + localNum + '</b>!';
+      return;
+    }
+
+    // 2. KAMA NI KWENYE PC: Tuma kupitia Gateway ya Simu ya Ofisi (+255615000305) iliyounganishwa na PC
+    const gwUrl = (localStorage.getItem('sgb_office_sim_gw_url') || '').trim();
+    const gwTok = (localStorage.getItem('sgb_office_sim_gw_tok') || '').trim();
     if (gwUrl) {
       try {
+        if (stEl) stEl.innerHTML = '⏳ Inatuma SMS kupitia laini ya ofisi (' + OFFICIAL_OFFICE_SIM + ')...';
         const res = await fetch(gwUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(gwToken ? { 'Authorization': gwToken } : {}) },
-          body: JSON.stringify({ to: intlNum, phone: localNum, message: msgText, text: msgText })
+          headers: {
+            'Content-Type': 'application/json',
+            ...(gwTok ? { 'Authorization': gwTok } : {})
+          },
+          body: JSON.stringify({ to: localNum, from: OFFICIAL_OFFICE_SIM, message: msgText, text: msgText })
         });
         if (res.ok) {
-          alert('✅ SMS imetumwa kupitia LAINI YA SIMU YAKO kwenda ' + localNum + '!');
+          if (stEl) stEl.innerHTML = '✅ SMS imetumwa moja kwa moja kutoka laini ya ofisi (<b>' + OFFICIAL_OFFICE_SIM + '</b>) kwenda <b>' + localNum + '</b>!';
           return;
         }
       } catch (e) {}
     }
 
-    // C. Kwenye PC: Nakili ujumbe na fungua Google Messages for Web
-    if (!isMobile) {
-      if (navigator.clipboard) navigator.clipboard.writeText(msgText).catch(() => {});
-      window.open('https://google.com', '_blank', 'noopener');
-      return;
+    if (stEl) {
+      stEl.innerHTML = '⚠️ Ili PC itume moja kwa moja kupitia <b>' + OFFICIAL_OFFICE_SIM + '</b>, unganisha Gateway ya simu ya ofisi hapa chini (au fungua App ya Simu .APK).';
     }
-
-    // D. Kivinjari cha simu
-    window.location.href = 'sms:' + localNum + '?body=' + encoded;
   };
 
-  // 2. FUNGUA WHATSAPP HALISI (whatsapp.com) KWENYE APK, SIMU & PC
-  window.triggerDirectWhatsApp = function(rawPhone, msgText) {
-    const waNum = formatTzPhone(rawPhone);
-    const encoded = encodeURIComponent(msgText);
-    const waUrl = waNum
-      ? ('https://whatsapp.com' + waNum + '&text=' + encoded)
-      : ('https://whatsapp.com' + encoded);
-
-    // A. MIT APP INVENTOR (.APK): Tuma link kamili kwenye ActivityStarter1
-    if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-      window.AppInventor.setWebViewString('OPEN_WA|' + waUrl);
-      return;
-    }
-
-    // B. PC & Simu ya kawaida
-    const win = window.open(waUrl, '_blank', 'noopener');
-    if (!win) window.location.href = waUrl;
+  window.saveOfficeSimGateway = function() {
+    localStorage.setItem('sgb_office_sim_gw_url', (document.getElementById('offGwUrlInp')?.value || '').trim());
+    localStorage.setItem('sgb_office_sim_gw_tok', (document.getElementById('offGwTokInp')?.value || '').trim());
+    alert('✅ Muunganiko wa laini ya ofisi (' + OFFICIAL_OFFICE_SIM + ') umehifadhiwa!');
   };
 
-  window.showInstantParentReceiptDispatchModal = function(paymentObj) {
-    const old = document.getElementById('sgbParentSmsDispatchModal');
+  window.showPureSmsParentModal = function(paymentObj) {
+    const old = document.getElementById('sgbPureSmsModal');
     if (old) old.remove();
 
-    const rawPhone = paymentObj.parent_phone || findParentPhoneForStudent(paymentObj.student_name);
+    const rawPhone = formatLocalSmsPhone(paymentObj.parent_phone || findParentPhoneForStudent(paymentObj.student_name));
     const msgText = buildPaymentSmsMessage(paymentObj);
-    const savedGwUrl = localStorage.getItem('sgb_sim_gateway_url') || '';
-    const savedGwTok = localStorage.getItem('sgb_sim_gateway_token') || '';
+    const savedUrl = localStorage.getItem('sgb_office_sim_gw_url') || '';
+    const savedTok = localStorage.getItem('sgb_office_sim_gw_tok') || '';
 
     const modal = document.createElement('div');
-    modal.id = 'sgbParentSmsDispatchModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.86);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
+    modal.id = 'sgbPureSmsModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;';
 
     modal.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:510px;border-radius:12px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.45);font-family:\'Segoe UI\',sans-serif;border-top:6px solid #059669;">' +
+      '<div style="background:#fff;width:100%;max-width:470px;border-radius:12px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.45);font-family:\'Segoe UI\',sans-serif;border-top:6px solid #1d4ed8;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:8px;margin-bottom:10px;">' +
-          '<strong style="color:#065f46;font-size:15px;">📲 TUMA SMS & WHATSAPP KWA MZAZI PAPO HAPO</strong>' +
-          '<button type="button" onclick="document.getElementById(\'sgbParentSmsDispatchModal\').remove()" style="background:#dc2626;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>' +
+          '<strong style="color:#0f294a;font-size:14.5px;">📱 TUMA SMS KUTOKA LAINI YA OFISI (' + OFFICIAL_OFFICE_SIM + ')</strong>' +
+          '<button type="button" onclick="document.getElementById(\'sgbPureSmsModal\').remove()" style="background:#dc2626;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>' +
         '</div>' +
 
-        '<div style="background:#ecfdf5;border:1px solid #6ee7b7;padding:8px 10px;border-radius:7px;font-size:12px;color:#065f46;margin-bottom:10px;">' +
+        '<div style="background:#eff6ff;border:1px solid #93c5fd;padding:8px 10px;border-radius:7px;font-size:12px;color:#1e3a8a;margin-bottom:10px;">' +
           '✅ Malipo ya <b>' + String(paymentObj.student_name || '').toUpperCase() + '</b> (<b>TZS ' + Number(paymentObj.amount_paid || paymentObj.amount || 0).toLocaleString() + '/=</b>) yamehifadhiwa!' +
         '</div>' +
 
         '<div style="margin-bottom:8px;">' +
-          '<label style="font-size:11.5px;font-weight:bold;color:#0f294a;display:block;margin-bottom:3px;">📞 Namba ya Simu ya Mzazi (Kutoka Taaluma — Unaweza Kuhariri):</label>' +
-          '<input type="tel" id="dispParentPhoneInp" value="' + rawPhone + '" placeholder="Andika namba ya mzazi (mf. 0754XXXXXX)..." style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;font-weight:bold;">' +
+          '<label style="font-size:11.5px;font-weight:bold;color:#0f294a;display:block;margin-bottom:3px;">📞 Namba ya Mzazi (Mpokeaji):</label>' +
+          '<input type="tel" id="pureSmsPhoneInp" value="' + rawPhone + '" placeholder="Andika namba ya mzazi (mf. 0754XXXXXX)..." style="width:100%;padding:9px;border:1.5px solid #93c5fd;border-radius:6px;font-size:14px;font-weight:bold;">' +
         '</div>' +
 
-        '<div style="margin-bottom:12px;">' +
-          '<label style="font-size:11.5px;font-weight:bold;color:#0f294a;display:block;margin-bottom:3px;">✉️ Ujumbe wa Risiti Utakaotumwa Kwa Mzazi:</label>' +
-          '<textarea id="dispParentMsgText" rows="4" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;line-height:1.45;">' + msgText + '</textarea>' +
+        '<div style="margin-bottom:10px;">' +
+          '<label style="font-size:11.5px;font-weight:bold;color:#0f294a;display:block;margin-bottom:3px;">✉️ Ujumbe wa SMS (Kutoka ' + OFFICIAL_OFFICE_SIM + '):</label>' +
+          '<textarea id="pureSmsBodyInp" rows="4" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;line-height:1.45;">' + msgText + '</textarea>' +
         '</div>' +
 
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
-          '<button type="button" onclick="sendDispatchSimSms()" style="background:#1d4ed8;color:#fff;border:none;padding:11px;border-radius:7px;font-weight:bold;font-size:12.5px;cursor:pointer;">' +
-            '📱 Tuma SMS (Laini ya Simu)' +
-          '</button>' +
-          '<button type="button" onclick="sendDispatchWhatsApp()" style="background:#059669;color:#fff;border:none;padding:11px;border-radius:7px;font-weight:bold;font-size:12.5px;cursor:pointer;">' +
-            '💬 Tuma Kwa WhatsApp' +
-          '</button>' +
-        '</div>' +
+        '<div id="pureSmsStatusTxt" style="font-size:12px;color:#059669;margin-bottom:8px;text-align:center;"></div>' +
 
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
-          '<button type="button" onclick="openGoogleMessagesWebForPc()" style="background:#0f294a;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:bold;font-size:11.5px;cursor:pointer;">' +
-            '💻 SMS Kwenye PC (Messages Web)' +
-          '</button>' +
-          '<button type="button" onclick="copyDispatchSmsText()" style="background:#475569;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:bold;font-size:11.5px;cursor:pointer;">' +
-            '📋 Nakili Ujumbe (Copy SMS)' +
-          '</button>' +
-        '</div>' +
+        '<button type="button" onclick="sendPureSmsFromOfficeSim(document.getElementById(\'pureSmsPhoneInp\').value, document.getElementById(\'pureSmsBodyInp\').value)" style="width:100%;background:#1d4ed8;color:#fff;border:none;padding:12px;border-radius:7px;font-weight:bold;font-size:13.5px;cursor:pointer;margin-bottom:8px;">' +
+          '📱 Tuma SMS Sasa (' + OFFICIAL_OFFICE_SIM + ')' +
+        '</button>' +
 
         '<details style="background:#f8fafc;border:1px solid #cbd5e1;padding:8px;border-radius:6px;font-size:11.5px;">' +
-          '<summary style="cursor:pointer;font-weight:bold;color:#1e3a8a;">⚙️ Unganisha Laini ya Simu Yako na PC (Android SMS Gateway - Hiari)</summary>' +
-          '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">' +
-            '<input type="text" id="gwUrlInp" value="' + savedGwUrl + '" placeholder="Mfano: http://192.168.1.105:8082" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
-            '<input type="text" id="gwTokInp" value="' + savedGwTok + '" placeholder="Authorization Token" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
-            '<button type="button" onclick="saveSimGatewayConfig()" style="background:#059669;color:#fff;border:none;padding:6px;border-radius:4px;font-weight:bold;cursor:pointer;">💾 Hifadhi Muunganiko wa Laini</button>' +
+          '<summary style="cursor:pointer;font-weight:bold;color:#1e3a8a;">⚙️ Unganisha Simu ya Ofisi (' + OFFICIAL_OFFICE_SIM + ') na PC (SMS Gateway)</summary>' +
+          '<div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">' +
+            '<span>Weka App ya <b>Traccar SMS Gateway</b> kwenye simu yenye laini ya <b>' + OFFICIAL_OFFICE_SIM + '</b>, kisha weka IP/URL & Token hapa ili PC itume SMS moja kwa moja:</span>' +
+            '<input type="text" id="offGwUrlInp" value="' + savedUrl + '" placeholder="Mfano: http://192.168.1.105:8082" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<input type="text" id="offGwTokInp" value="' + savedTok + '" placeholder="Authorization Token" style="padding:6px;border:1px solid #cbd5e1;border-radius:4px;">' +
+            '<button type="button" onclick="saveOfficeSimGateway()" style="background:#059669;color:#fff;border:none;padding:6px;border-radius:4px;font-weight:bold;cursor:pointer;">💾 Hifadhi Muunganiko</button>' +
           '</div>' +
         '</details>' +
       '</div>';
 
     document.body.appendChild(modal);
-  };
 
-  window.saveSimGatewayConfig = function() {
-    localStorage.setItem('sgb_sim_gateway_url', (document.getElementById('gwUrlInp')?.value || '').trim());
-    localStorage.setItem('sgb_sim_gateway_token', (document.getElementById('gwTokInp')?.value || '').trim());
-    alert('✅ Muunganiko wa Laini ya Simu umehifadhiwa!');
-  };
-
-  window.sendDispatchSimSms = function() {
-    const ph = (document.getElementById('dispParentPhoneInp')?.value || '').trim();
-    const txt = (document.getElementById('dispParentMsgText')?.value || '').trim();
-    if (!ph) return alert('⚠️ Tafadhali weka namba ya simu ya mzazi kwanza!');
-    triggerNativeSimSms(ph, txt);
-  };
-
-  window.sendDispatchWhatsApp = function() {
-    const ph = (document.getElementById('dispParentPhoneInp')?.value || '').trim();
-    const txt = (document.getElementById('dispParentMsgText')?.value || '').trim();
-    triggerDirectWhatsApp(ph, txt);
-  };
-
-  window.openGoogleMessagesWebForPc = function() {
-    const txt = (document.getElementById('dispParentMsgText')?.value || '').trim();
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-    window.open('https://google.com', '_blank', 'noopener');
-  };
-
-  window.copyDispatchSmsText = function() {
-    const txt = (document.getElementById('dispParentMsgText')?.value || '').trim();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(txt).then(() => alert('✅ Ujumbe wa SMS umenakiliwa!')).catch(() => {});
+    // Kama ni ndani ya App ya Simu (.APK) na namba ya mzazi ipo, tuma moja kwa moja kupitia +255615000305!
+    if (rawPhone && window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+      setTimeout(function() {
+        sendPureSmsFromOfficeSim(rawPhone, msgText);
+      }, 300);
     }
   };
 
@@ -216,14 +160,10 @@
       const tLow = String(table || '').toLowerCase();
       if ((tLow.includes('receipt') || tLow.includes('payment') || tLow.includes('fee')) && record && (record.student_name || record.amount_paid || record.amount)) {
         setTimeout(function() {
-          showInstantParentReceiptDispatchModal(record);
+          showPureSmsParentModal(record);
         }, 250);
       }
       return res;
-    };
-
-    SGB.sendWhatsApp = function(phone, text) {
-      triggerDirectWhatsApp(phone, text);
     };
   }, 200);
 })();
