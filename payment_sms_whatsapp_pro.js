@@ -1,4 +1,4 @@
-// SANGABUYE SIS - ANDROID APK INTENT SMS (NO ERR_UNKNOWN_URL_SCHEME) & DIRECT WA.ME DISPATCHER
+// SANGABUYE SIS - COMPLETE PARENT SMS (MIT APP INVENTOR SIM / PC GATEWAY) & WHATSAPP DISPATCHER
 (function() {
   function formatTzPhone(raw) {
     let p = String(raw || '').replace(/[^\d+]/g, '');
@@ -47,25 +47,28 @@
     );
   }
 
-  // 1. Tuma SMS kupitia Laini ya Simu (Inatumia Android Intent ili APK WebView isipate ERR_UNKNOWN_URL_SCHEME!)
+  // 1. Tuma SMS kupitia MIT App Inventor (Laini ya Simu) AU kivinjari/PC
   window.triggerNativeSimSms = async function(rawPhone, msgText) {
     const localNum = formatLocalSmsPhone(rawPhone);
     const intlNum = '+' + formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
-    const isAndroid = /Android/i.test(navigator.userAgent);
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    // A. Kama kuna SMS Gateway (Simu imeunganishwa na PC), tuma moja kwa moja kupitia laini ya simu
+    // A. MIT APP INVENTOR (.APK): Tuma amri kwenye Blocks za MIT App Inventor
+    if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+      window.AppInventor.setWebViewString('SEND_SMS|' + localNum + '|' + msgText);
+      alert('📱 Amri ya SMS imetumwa kwenye Laini ya Simu yako kwenda ' + localNum + '!');
+      return;
+    }
+
+    // B. Kama kuna SMS Gateway (Simu imeunganishwa na PC)
     const gwUrl = (localStorage.getItem('sgb_sim_gateway_url') || '').trim();
     const gwToken = (localStorage.getItem('sgb_sim_gateway_token') || '').trim();
     if (gwUrl) {
       try {
         const res = await fetch(gwUrl, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(gwToken ? { 'Authorization': gwToken } : {})
-          },
+          headers: { 'Content-Type': 'application/json', ...(gwToken ? { 'Authorization': gwToken } : {}) },
           body: JSON.stringify({ to: intlNum, phone: localNum, message: msgText, text: msgText })
         });
         if (res.ok) {
@@ -75,38 +78,34 @@
       } catch (e) {}
     }
 
-    // B. Kwenye PC (Kompyuta): Fungua Google Messages for Web (laini ya simu yako) + nakili ujumbe
+    // C. Kwenye PC (Kompyuta): Google Messages for Web
     if (!isMobile) {
       if (navigator.clipboard) navigator.clipboard.writeText(msgText).catch(() => {});
-      alert('📋 Ujumbe wa SMS umenakiliwa! Sasa inafungua Google Messages for Web (google.com) kutuma kwa laini ya simu yako kwenda ' + localNum + '.');
+      alert('📋 Ujumbe umenakiliwa! Inafungua Google Messages for Web (google.com) kutuma kwa laini ya simu yako.');
       window.open('https://google.com', '_blank', 'noopener');
       return;
     }
 
-    // C. Kwenye Android / APK: Tumia intent:// scheme (haileti net::ERR_UNKNOWN_URL_SCHEME kwenye WebView!)
-    if (navigator.clipboard) navigator.clipboard.writeText(msgText).catch(() => {});
-    if (isAndroid) {
-      const intentUri = 'intent://' + localNum + '?body=' + encoded + '#Intent;scheme=smsto;action=android.intent.action.SENDTO;end';
-      window.location.href = intentUri;
-      return;
-    }
-
-    // D. Kwenye iPhone / iOS
-    window.location.href = 'sms:' + localNum + '&body=' + encoded;
+    // D. Kwenye kivinjari cha simu (Chrome/Safari)
+    window.location.href = 'sms:' + localNum + '?body=' + encoded;
   };
 
-  // 2. Fungua WhatsApp Halisi kupitia https://wa.me (Salama 100% kwenye APK WebView, Simu & PC!)
+  // 2. Fungua WhatsApp kupitia MIT App Inventor (.APK) AU kivinjari/PC
   window.triggerDirectWhatsApp = function(rawPhone, msgText) {
     const waNum = formatTzPhone(rawPhone);
     const encoded = encodeURIComponent(msgText);
     const waUrl = waNum
-      ? ('https://wa.me' + waNum + '?text=' + encoded)
-      : ('https://wa.me' + encoded);
+      ? ('https://whatsapp.com' + waNum + '&text=' + encoded)
+      : ('https://whatsapp.com' + encoded);
+
+    // MIT APP INVENTOR (.APK): Tuma link ya WhatsApp kwenye ActivityStarter
+    if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+      window.AppInventor.setWebViewString('OPEN_WA|' + waUrl);
+      return;
+    }
 
     const win = window.open(waUrl, '_blank', 'noopener');
-    if (!win) {
-      window.location.href = waUrl;
-    }
+    if (!win) window.location.href = waUrl;
   };
   window.showInstantParentReceiptDispatchModal = function(paymentObj) {
     const old = document.getElementById('sgbParentSmsDispatchModal');
