@@ -30,88 +30,49 @@
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg-main); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; line-height: 1.5; transition: 0.25s; }
-
     .topbar { background: linear-gradient(90deg, #0b1f3a, #1e40af); color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.22); position: sticky; top: 0; z-index: 1000; flex-wrap: wrap; }
     .burger-btn { background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.4); color: #fff; font-size: 20px; padding: 4px 11px; border-radius: 7px; cursor: pointer; line-height: 1.1; font-weight: bold; }
-    .burger-btn:hover { background: rgba(255,255,255,0.3); }
-
     .layout-shell { display: flex; flex: 1; min-height: calc(100vh - 52px); position: relative; }
     .sidebar { width: 265px; background: linear-gradient(180deg, #0a1d37 0%, #102a4e 60%, #081529 100%); color: #f8fafc; display: flex; flex-direction: column; flex-shrink: 0; border-right: 1px solid #1e293b; transition: width 0.25s ease, transform 0.25s ease; }
     .sidebar.collapsed { width: 0; overflow: hidden; border: none; }
-
     .sb-profile { padding: 16px 12px; text-align: center; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
     .sb-profile img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 3px solid #60a5fa; background: #fff; margin-bottom: 6px; }
     .sb-name { font-weight: 700; font-size: 13px; color: #fff; }
     .sb-role { font-size: 11px; color: #93c5fd; margin-top: 2px; }
-
     .sb-menu { padding: 8px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
     .tab-btn { width: 100%; text-align: left; padding: 8.5px 11px; border: none; background: transparent; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; color: #e2e8f0; display: flex; align-items: center; gap: 8px; transition: 0.18s; }
     .tab-btn:hover { background: rgba(255,255,255,0.12); transform: translateX(3px); }
     .tab-btn.active { background: linear-gradient(90deg, #1d4ed8, #0284c7); color: #fff; box-shadow: 0 3px 10px rgba(29,78,216,0.4); }
-
     .main-content { flex: 1; padding: 16px; overflow-x: hidden; width: 100%; }
     .wrap { max-width: 1160px; margin: 0 auto; }
     .card { background: var(--bg-card); border: 1px solid var(--border-soft); padding: 16px; border-radius: 13px; box-shadow: 0 3px 12px rgba(15,41,74,0.06); margin-bottom: 14px; overflow-x: auto; }
     .card h3 { margin: 0 0 10px; color: var(--navy); font-size: 15px; }
     body.dark-eye .card h3 { color: #93c5fd; }
-
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .kpi { background: var(--bg-card); border: 1px solid var(--border-soft); padding: 13px; border-radius: 12px; border-left: 5px solid var(--blue); box-shadow: 0 2px 8px rgba(15,41,74,0.05); }
     .kpi small { color: var(--text-muted); font-weight: 700; font-size: 10.5px; text-transform: uppercase; }
     .kpi h3 { margin: 4px 0 0; font-size: 21px; color: var(--text-main); }
-
     .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 14px; }
     .grid-form-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; }
-
     input, select, textarea { width: 100%; padding: 8px 10px; border: 1.5px solid var(--border-soft); border-radius: 8px; font-size: 12.5px; background: var(--bg-soft); color: var(--text-main); }
     input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; background: var(--bg-card); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
-
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; min-width: 520px; }
     th, td { border: 1px solid var(--border-soft); padding: 7px 9px; text-align: left; }
     th { background: #0f294a; color: #fff; font-weight: 600; }
     tbody tr:nth-child(even) { background: var(--bg-soft); }
-
     .btn { padding: 7.5px 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 11.8px; cursor: pointer; color: #fff; transition: 0.15s; }
     .btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
     .b-blue { background: #1d4ed8; } .b-green { background: #059669; } .b-amber { background: #d97706; } .b-red { background: #dc2626; } .b-purple { background: #7c3aed; }
-
-    .word-toolbar { display: flex; gap: 4px; flex-wrap: wrap; background: var(--bg-soft); border: 1.5px solid var(--border-soft); border-bottom: none; padding: 6px; border-radius: 8px 8px 0 0; }
-    .word-toolbar button { background: var(--bg-card); border: 1px solid var(--border-soft); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 11.5px; color: var(--text-main); font-weight: 700; }
-    .word-editor { min-height: 125px; border: 1.5px solid var(--border-soft); padding: 11px; border-radius: 0 0 8px 8px; background: var(--bg-card); color: var(--text-main); font-size: 13px; line-height: 1.6; outline: none; }
-
-    /* MUUNDO RASMI WA BARUA & RIPOTI YA SERIKALI (A4 BILA NEMBO + ANUANI CHINI + MUHURI MMOJA WA MAKAMU MKUU) */
+    .word-toolbar { display: flex; gap: 4px; flex-wrap: wrap; background: var(--bg-soft); border: 1.5px solid var(--border-soft); border-bottom: none; padding: 6px; border-radius: 8px 8px 0 0; align-items: center; }
+    .word-toolbar button { background: var(--bg-card); border: 1px solid var(--border-soft); padding: 4px 7px; border-radius: 5px; cursor: pointer; font-size: 11.5px; color: var(--text-main); font-weight: 700; }
+    .word-toolbar select { width: auto; padding: 3px 6px; font-size: 11px; border-radius: 5px; }
+    .word-editor { min-height: 115px; border: 1.5px solid var(--border-soft); padding: 11px; border-radius: 0 0 8px 8px; background: var(--bg-card); color: var(--text-main); font-size: 13px; line-height: 1.6; outline: none; }
     .a4-doc, .a4-doc * { font-family: 'Times New Roman', Georgia, serif !important; color: #000 !important; }
-    .a4-doc {
-      background: #ffffff !important;
-      border: 1px solid #94a3b8;
-      padding: 15mm 18mm;
-      max-width: 210mm;
-      min-height: 278mm;
-      margin: 12px auto;
-      line-height: 1.55;
-      font-size: 12.5pt;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.12);
-    }
+    .a4-doc { background: #ffffff !important; border: 1px solid #94a3b8; padding: 15mm 18mm; max-width: 210mm; min-height: 278mm; margin: 12px auto; line-height: 1.55; font-size: 12.5pt; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
     .a4-doc table { min-width: 100%; }
     .a4-doc table th { background: #f1f5f9 !important; color: #000 !important; border: 1px solid #000 !important; }
     .a4-doc table td { border: 1px solid #000 !important; background: #fff !important; }
-    .dep-stamp-box {
-      display: inline-block;
-      border: 2.2px solid #1e3a8a;
-      color: #1e3a8a !important;
-      font-family: 'Courier New', monospace !important;
-      font-weight: bold;
-      font-size: 10.5pt;
-      line-height: 1.25;
-      padding: 5px 14px;
-      margin: 6px auto;
-      text-align: center;
-      transform: rotate(-1.5deg);
-    }
-
+    .dep-stamp-box { display: inline-block; border: 2.2px solid #1e3a8a; color: #1e3a8a !important; font-family: 'Courier New', monospace !important; font-weight: bold; font-size: 10.5pt; line-height: 1.25; padding: 5px 14px; margin: 6px auto; text-align: center; transform: rotate(-1.5deg); }
     @media (max-width: 768px) {
       .sidebar { position: fixed; top: 52px; bottom: 0; left: 0; z-index: 999; width: 255px; box-shadow: 6px 0 24px rgba(0,0,0,0.35); }
       .sidebar.collapsed { transform: translateX(-100%); width: 255px; }
@@ -157,8 +118,8 @@
         <button type="button" class="tab-btn" onclick="openDepTab('staff_att', this)">👩‍🏫 5. Mahudhurio ya Watumishi</button>
         <button type="button" class="tab-btn" onclick="openDepTab('lessons', this)">🕒 6. Ufuatiliaji wa Vipindi</button>
         <button type="button" class="tab-btn" onclick="openDepTab('leaves', this)">🏖️ 7. Maombi ya Ruhusa Fupi</button>
-        <button type="button" class="tab-btn" onclick="openDepTab('memos', this)">✉️ 8. Barua za Watumishi (A4)</button>
-        <button type="button" class="tab-btn" onclick="openDepTab('assembly', this)">📢 9. Matangazo ya Paredi</button>
+        <button type="button" class="tab-btn" onclick="openDepTab('memos', this)">✉️ 8. Barua za Watumishi & Wanafunzi</button>
+        <button type="button" class="tab-btn" onclick="openDepTab('assembly', this)">📢 9. Matangazo & Maagizo ya Paredi</button>
         <button type="button" class="tab-btn" onclick="openDepTab('infra', this)">🏫 10. Ukaguzi wa Usafi & Mabweni</button>
         <button type="button" class="tab-btn" onclick="openDepTab('visitors', this)">🤝 11. Daftari la Wageni & Wazazi</button>
         <button type="button" class="tab-btn" onclick="openDepTab('reports15', this)">📑 12. Ripoti 15 za Makamu Mkuu (PDF)</button>
@@ -199,7 +160,6 @@
       title: saved?.title || 'Makamu Mkuu wa Shule (Deputy Headmaster)',
       phone: saved?.phone || baseUser.phone_number || '+255 784 755 173',
       email: saved?.email || 'gervasmgumba@gmail.com',
-      bio: saved?.bio || 'Msimamizi mkuu wa utendaji wa kila siku, nidhamu, ratiba za zamu, vipindi, na ukaguzi wa shule.',
       photo: saved?.photo || 'shule2.jpg'
     };
   }
@@ -262,35 +222,51 @@
       if (name && !map.has(name.toLowerCase())) {
         map.set(name.toLowerCase(), {
           full_name: name, class_name: s.class_name || s.form || '-',
-          prem_no: s.prem_no || s.reg_or_staff_no || '-', gender: s.gender || '-',
-          student_category: s.student_category || 'Kutwa', parent_phone: s.parent_phone || s.phone_number || ''
+          prem_no: s.prem_no || s.reg_or_staff_no || '-', parent_phone: s.parent_phone || s.phone_number || ''
         });
       }
     });
     return Array.from(map.values()).sort((x, y) => x.full_name.localeCompare(y.full_name));
   }
 
-  function renderWordBox(editorId, defaultHtml) {
+  function renderWordBox(editorId, defaultHtml, minH = 115) {
     return `
       <div>
         <div class="word-toolbar no-print">
+          <button type="button" onclick="depWordCmd('${editorId}','undo')" title="Undo">↩️</button>
+          <button type="button" onclick="depWordCmd('${editorId}','redo')" title="Redo">↪️</button>
+          <select onchange="depWordVal('${editorId}','fontName',this.value)"><option value="Times New Roman">Times New Roman</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Calibri">Calibri</option></select>
+          <select onchange="depWordVal('${editorId}','fontSize',this.value)"><option value="3">12pt</option><option value="2">10pt</option><option value="4">14pt</option><option value="5">18pt</option><option value="6">24pt</option></select>
           <button type="button" onclick="depWordCmd('${editorId}','bold')"><b>B</b></button>
           <button type="button" onclick="depWordCmd('${editorId}','italic')"><i>I</i></button>
           <button type="button" onclick="depWordCmd('${editorId}','underline')"><u>U</u></button>
+          <button type="button" onclick="depWordCmd('${editorId}','strikeThrough')"><s>S</s></button>
+          <button type="button" onclick="depWordCmd('${editorId}','subscript')">X₂</button>
+          <button type="button" onclick="depWordCmd('${editorId}','superscript')">X²</button>
           <button type="button" onclick="depWordCmd('${editorId}','insertOrderedList')">1. Orodha</button>
           <button type="button" onclick="depWordCmd('${editorId}','insertUnorderedList')">• Vitone</button>
+          <button type="button" onclick="depWordCmd('${editorId}','indent')">➡️</button>
+          <button type="button" onclick="depWordCmd('${editorId}','outdent')">⬅️</button>
           <button type="button" onclick="depWordCmd('${editorId}','justifyLeft')">⬅ Left</button>
           <button type="button" onclick="depWordCmd('${editorId}','justifyCenter')">↔ Center</button>
+          <button type="button" onclick="depWordCmd('${editorId}','justifyRight')">➡ Right</button>
           <button type="button" onclick="depWordCmd('${editorId}','justifyFull')">☰ Justify</button>
+          <input type="color" onchange="depWordVal('${editorId}','foreColor',this.value)" value="#000000" style="width:26px;height:24px;padding:1px;">
+          <input type="color" onchange="depWordVal('${editorId}','hiliteColor',this.value)" value="#ffff00" style="width:26px;height:24px;padding:1px;">
+          <button type="button" onclick="depInsertWordTable('${editorId}')">⊞ Jedwali</button>
           <button type="button" onclick="depWordCmd('${editorId}','removeFormat')">🧹 Safisha</button>
         </div>
-        <div id="${editorId}" class="word-editor" contenteditable="true">${defaultHtml}</div>
+        <div id="${editorId}" class="word-editor" style="min-height:${minH}px;" contenteditable="true">${defaultHtml}</div>
       </div>`;
   }
 
   window.depWordCmd = function(id, cmd) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, null); } };
+  window.depWordVal = function(id, cmd, val) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, val); } };
+  window.depInsertWordTable = function(id) {
+    const el = document.getElementById(id); if (!el) return; el.focus();
+    document.execCommand('insertHTML', false, '<table style="width:100%;border-collapse:collapse;margin:8px 0;"><tr><th style="border:1px solid #000;padding:5px;">Kipengele</th><th style="border:1px solid #000;padding:5px;">Maelezo</th></tr><tr><td style="border:1px solid #000;padding:5px;">1.</td><td style="border:1px solid #000;padding:5px;">...</td></tr></table>');
+  };
 
-  // KICHWA CHA SERIKALI BILA NEMBO ZOZOTE (CLEAN TEXT LETTERHEAD)
   function govHeaderDep(refNo, dt) {
     const d = dt ? new Date(dt) : new Date();
     const months = ['Januari', 'Februari', 'Machi', 'Aprili', 'Mei', 'Juni', 'Julai', 'Agosti', 'Septemba', 'Oktoba', 'Novemba', 'Desemba'];
@@ -298,27 +274,37 @@
     return `
       <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:10px; line-height:1.35;">
         <div style="font-weight:bold; font-size:12pt;">JAMHURI YA MUUNGANO WA TANZANIA</div>
-        <div style="font-weight:bold; font-size:11.5pt;">OFISI YA RAIS — TAWALA ZA MIKOA NA SERIKALI ZA MITAA (TAMISEMI)</div>
+        <div style="font-weight:bold; font-size:11.5pt;">OFISI YA WAZIRI MKUU — TAWALA ZA MIKOA NA SERIKALI ZA MITAA (TAMISEMI)</div>
         <div style="font-weight:bold; font-size:11.5pt;">HALMASHAURI YA MANISPAA YA ILEMELA</div>
         <div style="font-weight:bold; font-size:15pt; margin-top:2px;">SHULE YA SEKONDARI SANGABUYE</div>
       </div>
       <div style="display:flex; justify-content:space-between; margin-bottom:14px; font-size:12pt; font-weight:bold;">
-        <div>Kumb. Na: ${refNo}</div>
-        <div>Tarehe: ${dStr}</div>
+        <div>Kumb. Na: ${refNo}</div><div>Tarehe: ${dStr}</div>
       </div>`;
   }
 
-  // SAINI & MUHURI MMOJA WA MAKAMU MKUU PEKEE + ANUANI YA SHULE CHINI KABISA (FOOTER)
+  // KITUFE CHA KUWEKA NA KUONDOA MUHURI + SAINI YA MAKAMU MKUU + ANUANI CHINI (FOOTER)
+  window.toggleDepDocStamp = function(btn) {
+    const doc = btn.closest('.card, #depArea, .wrap')?.querySelector('.dep-stamp-slot');
+    if (!doc) return;
+    const isHidden = doc.style.display === 'none';
+    doc.style.display = isHidden ? 'inline-block' : 'none';
+    btn.innerHTML = isHidden ? '🚫 Ondoa Muhuri' : '🖋️ Weka Muhuri';
+    btn.style.background = isHidden ? '#475569' : '#1d4ed8';
+  };
+
+  function depStampToggleBtnHtml() {
+    return `<button type="button" class="btn" style="background:#475569;" onclick="toggleDepDocStamp(this)">🚫 Ondoa Muhuri</button>`;
+  }
+
   function govFooterDep() {
     const prof = getDepProfile();
     return `
       <div style="margin-top:26px; page-break-inside:avoid;">
         <div style="width:270px; margin:0 auto; text-align:center;">
           <div>Wako katika ujenzi wa Taifa,</div>
-          <div class="dep-stamp-box">
-            DEPUTY HEADMASTER<br>
-            SANGABUYE SECONDARY SCHOOL<br>
-            P.O. BOX 11898, ILEMELA - MWANZA
+          <div class="dep-stamp-slot dep-stamp-box" style="display:inline-block;">
+            DEPUTY HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P.O. BOX 11898, ILEMELA - MWANZA
           </div>
           <div style="margin-top:16px; font-weight:bold; text-decoration:underline;">${prof.full_name.toUpperCase()}</div>
           <div style="font-weight:bold; font-size:11.5pt;">MAKAMU MKUU WA SHULE</div>
@@ -330,10 +316,14 @@
       </div>`;
   }
 
+  window.filterAnyTableRows = function(inputId, tbodyId) {
+    const q = (document.getElementById(inputId)?.value || '').trim().toLowerCase();
+    document.querySelectorAll('#' + tbodyId + ' tr').forEach(tr => {
+      tr.style.display = (!q || tr.innerText.toLowerCase().includes(q)) ? '' : 'none';
+    });
+  };
   async function syncDepCloudData() {
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      try { await SGB.pullFromCloud(true); } catch (e) {}
-    }
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
     openDepTab('dashboard', document.querySelector('.tab-btn'));
     alert('✅ Taarifa za wanafunzi (' + getDepAcademicStudents().length + ') na walimu (' + getStaffList().length + ') zimesasishwa!');
   }
@@ -345,7 +335,7 @@
 
     const area = document.getElementById('depArea');
     const staff = getStaffList();
-    const rosters = safeReadDep('tod_rosters');
+    const rosters = safeReadDep('tod_rosters').sort((a, b) => Number(a.week_num || String(a.week_label || '').replace(/\D/g, '') || 999) - Number(b.week_num || String(b.week_label || '').replace(/\D/g, '') || 999));
     const tods = safeReadDep('tod_duty_reports');
     const attLogs = safeReadDep('staff_attendance');
     const lessons = safeReadDep('lesson_coverage_logs');
@@ -354,7 +344,6 @@
     const clrs = safeReadDep('student_clearances');
     const discs = safeReadDep('discipline_logs');
 
-    // 1. DASHIBODI YA CHATI TU (FREQUENCY, BAR & DONUT CHARTS — HAKUNA BARUA HAPA)
     if (tab === 'dashboard') {
       const todayStr = new Date().toISOString().slice(0, 10);
       const presentToday = attLogs.filter(a => a.tx_date === todayStr && (a.status || '').includes('Yupo')).length;
@@ -372,8 +361,6 @@
       const totLes = Math.max(1, lessons.length);
       const tPct = Math.round((taughtCnt / totLes) * 100);
       const cPct = Math.round((coveredCnt / totLes) * 100);
-
-      // Takwimu za Frequency kwa Vidato (Nidhamu)
       const fCounts = [1, 2, 3, 4, 5, 6].map(f => discs.filter(d => String(d.class_name || '').toUpperCase().includes('FORM ' + f) || String(d.class_name || '').toUpperCase().includes('KIDATO CHA ' + f)).length);
       const maxFreq = Math.max(1, ...fCounts);
 
@@ -386,7 +373,6 @@
           <div class="kpi" style="border-color:#7c3aed;"><small>VIPINDI VILIVYOKOSA</small><h3 style="color:#7c3aed;">${missedLessons}</h3></div>
           <div class="kpi" style="border-color:#0284c7;"><small>CLEARANCE ZINASUBIRI</small><h3 style="color:#0284c7;">${readyClr}</h3></div>
         </div>
-
         <div class="chart-grid">
           <div class="card">
             <h3>📊 Chati 1: Mahudhurio ya Watumishi (Bar Chart)</h3>
@@ -399,7 +385,6 @@
               <span style="color:#059669;">Waliopo (${pCnt})</span><span style="color:#d97706;">Waliochelewa (${lCnt})</span><span style="color:#dc2626;">Ruhusa/Hawapo (${aCnt})</span>
             </div>
           </div>
-
           <div class="card">
             <h3>🍩 Chati 2: Ufundishaji wa Vipindi Darasani (Donut)</h3>
             <div style="display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap; gap:12px; padding-top:10px;">
@@ -416,15 +401,10 @@
             </div>
           </div>
         </div>
-
         <div class="card">
           <h3>📈 Chati 3: Mwenendo wa Kesi za Nidhamu Kwa Kila Kidato (Frequency Distribution)</h3>
           <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; align-items:flex-end; height:145px; padding:12px; background:var(--bg-soft); border-bottom:2px solid var(--border-soft); border-radius:8px;">
-            ${fCounts.map((cnt, idx) => `
-              <div style="text-align:center;">
-                <div style="font-weight:bold;font-size:11.5px;margin-bottom:4px;">${cnt}</div>
-                <div style="width:70%;max-width:46px;margin:0 auto;height:${Math.max(10, Math.round((cnt/maxFreq)*100))}px;background:linear-gradient(180deg,#3b82f6,#1e40af);border-radius:6px 6px 0 0;"></div>
-              </div>`).join('')}
+            ${fCounts.map(cnt => `<div style="text-align:center;"><div style="font-weight:bold;font-size:11.5px;margin-bottom:4px;">${cnt}</div><div style="width:70%;max-width:46px;margin:0 auto;height:${Math.max(10, Math.round((cnt/maxFreq)*100))}px;background:linear-gradient(180deg,#3b82f6,#1e40af);border-radius:6px 6px 0 0;"></div></div>`).join('')}
           </div>
           <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; text-align:center; font-size:11.5px; font-weight:bold; padding-top:6px;">
             <span>Form 1</span><span>Form 2</span><span>Form 3</span><span>Form 4</span><span>Form 5</span><span>Form 6</span>
@@ -432,153 +412,240 @@
         </div>`;
       return;
     }
-
     if (tab === 'discipline') {
       const sts = getDepAcademicStudents();
       area.innerHTML = `
         <div class="card no-print" style="border-left:4px solid #dc2626;">
           <h3>⚖️ 2. Usimamizi wa Nidhamu & Barua za Wito wa Wazazi (A4 + SMS)</h3>
-          <form onsubmit="saveDeputyDisciplineCase(event)" class="grid-form-3">
-            <div><label style="font-size:11px;font-weight:bold;">Mwanafunzi (Taaluma):</label><input type="text" id="depDiscStName" list="depDiscStList" required placeholder="Andika herufi chache za jina..."><datalist id="depDiscStList">${sts.map(s => `<option value="${s.full_name}">${s.class_name} | PREM: ${s.prem_no}</option>`).join('')}</datalist></div>
-            <div><label style="font-size:11px;font-weight:bold;">Aina ya Hatua:</label><select id="depDiscType"><option value="WITO WA MZAZI OFISI YA MAKAMU MKUU">📩 Wito wa Mzazi Shuleni</option><option value="ONYO KALI LA KINIDHAMU">⚠️ Onyo Kali la Kinidhamu</option><option value="KUSIMAMISHWA MASOMO">⛔ Kusimamishwa Masomo</option><option value="UTORO SUGU DARASANI">🚨 Utoro Sugu Darasani</option></select></div>
-            <div><label style="font-size:11px;font-weight:bold;">Tarehe:</label><input type="date" id="depDiscDate" value="${new Date().toISOString().slice(0,10)}" required></div>
-            <div style="grid-column:1/-1;"><input type="text" id="depDiscNotes" required placeholder="Eleza kosa kwa kina na masharti ya mzazi kufika shuleni..."></div>
-            <button type="submit" class="btn b-red" style="grid-column:1/-1;">💾 Hifadhi Taarifa ya Nidhamu</button>
+          <form onsubmit="saveDeputyDisciplineCase(event)">
+            <div class="grid-form-3" style="margin-bottom:8px;">
+              <div><label style="font-size:11px;font-weight:bold;">Mwanafunzi (Taaluma):</label><input type="text" id="depDiscStName" list="depDiscStList" required placeholder="Andika herufi chache za jina..."><datalist id="depDiscStList">${sts.map(s => `<option value="${s.full_name}">${s.class_name} | PREM: ${s.prem_no}</option>`).join('')}</datalist></div>
+              <div><label style="font-size:11px;font-weight:bold;">Aina ya Hatua:</label><select id="depDiscType"><option value="WITO WA MZAZI OFISI YA MAKAMU MKUU">📩 Wito wa Mzazi Shuleni</option><option value="ONYO KALI LA KINIDHAMU">⚠️ Onyo Kali la Kinidhamu</option><option value="KUSIMAMISHWA MASOMO">⛔ Kusimamishwa Masomo</option><option value="UTORO SUGU DARASANI">🚨 Utoro Sugu Darasani</option></select></div>
+              <div><label style="font-size:11px;font-weight:bold;">Tarehe:</label><input type="date" id="depDiscDate" value="${new Date().toISOString().slice(0,10)}" required></div>
+            </div>
+            <label style="font-size:11px;font-weight:bold;">Maelezo ya Kina ya Barua (Microsoft Word Features):</label>
+            ${renderWordBox('depDiscWordEditor', '<p>Tafadhali husika na kichwa cha habari hapo juu. Ofisi ya Makamu Mkuu wa Shule ya Sekondari Sangabuye inapenda kukutaarifu kuwa mwanao amebainika kufanya kosa lifuatalo na unatakiwa kufika shuleni bila kukosa.</p>', 110)}
+            <button type="submit" class="btn b-red" style="margin-top:8px;width:100%;">💾 Hifadhi Taarifa ya Nidhamu</button>
           </form>
         </div>
         <div class="card no-print">
-          <h3>📋 Kumbukumbu za Nidhamu (${discs.length})</h3>
-          <table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Hatua</th><th>Maelezo</th><th>Hatua</th></tr></thead>
-          <tbody>${discs.map((d, i) => `<tr><td>${d.created_at || '-'}</td><td><b>${d.student_name}</b></td><td>${d.class_name || '-'}</td><td><b>${d.incident_type}</b></td><td>${d.notes || '-'}</td><td style="white-space:nowrap;"><button class="btn b-blue" onclick="printDepDisciplineSummonsA4(${i})">📄 Barua A4</button> <button class="btn b-green" onclick="sendDepParentSummonsSms(${i})">📱 SMS</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna rekodi za nidhamu bado.</td></tr>'}</tbody></table>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0;">📋 Kumbukumbu za Nidhamu (${discs.length})</h3>
+            <input type="text" id="discSearchBox" oninput="filterAnyTableRows('discSearchBox','discTbody')" placeholder="🔍 Tafuta mwanafunzi au kosa..." style="width:230px;">
+          </div>
+          <table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Hatua</th><th>Maelezo</th><th>Vitendo</th></tr></thead>
+          <tbody id="discTbody">${discs.map((d, i) => `<tr><td>${d.created_at || '-'}</td><td><b>${d.student_name}</b></td><td>${d.class_name || '-'}</td><td><b>${d.incident_type}</b></td><td>${String(d.notes || '').replace(/<[^>]*>/g, ' ').slice(0, 70)}</td><td style="white-space:nowrap;"><button class="btn b-blue" onclick="printDepDisciplineSummonsA4(${i})">📄 Barua A4</button> <button class="btn b-green" onclick="sendDepParentSummonsSms(${i})">📱 SMS</button></td></tr>`).join('') || '<tr><td colspan="6">Hakuna rekodi za nidhamu bado.</td></tr>'}</tbody></table>
         </div><div id="depDiscLetterArea"></div>`;
       return;
     }
 
     if (tab === 'duty_roster') {
       const staffOpts = staff.map(s => `<option value="${s.full_name}">${s.full_name}</option>`).join('');
+      let wkOpts = '';
+      for (let w = 1; w <= 52; w++) wkOpts += `<option value="${w}">Wiki ya ${w}</option>`;
+
       area.innerHTML = `
         <div class="card no-print" style="border-left:4px solid #1d4ed8;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <h3 style="margin:0;">📅 3. Ratiba ya Zamu za Walimu (Duty Roster)</h3>
-            <button type="button" class="btn b-green" onclick="printDutyRosterA4()">🖨️ Chapisha Ratiba Rasmi (A4)</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <h3 style="margin:0;">📅 3. Ratiba ya Zamu za Walimu (Duty Roster 1–52)</h3>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn b-purple" onclick="downloadDutyRosterTemplateCsv()">⬇️ Template Excel</button>
+              <label class="btn b-amber" style="cursor:pointer;margin:0;">⬆️ Pakia Excel (CSV)<input type="file" accept=".csv" onchange="uploadDutyRosterCsv(this)" style="display:none;"></label>
+              <button type="button" class="btn b-green" onclick="exportDutyRosterExcelCsv()">📊 Pakua Excel</button>
+              <button type="button" class="btn b-blue" onclick="buildDutyRosterA4Doc()">📄 Hati ya A4 & PDF</button>
+            </div>
           </div>
-          <form onsubmit="saveTodRoster(event)" class="grid-form-3" style="margin-top:10px;">
-            <input type="text" id="trWeek" required placeholder="Wiki Na. (mf. Wiki ya 1)">
-            <input type="text" id="trDates" required placeholder="Tarehe (mf. 12 - 18 Jan 2027)">
-            <select id="trT1" required><option value="">-- Mwalimu wa Zamu --</option>${staffOpts}</select>
-            <select id="trT2"><option value="">-- Msaidizi 2 (Hiari) --</option>${staffOpts}</select>
-            <select id="trT3"><option value="">-- Msaidizi 3 (Hiari) --</option>${staffOpts}</select>
-            <input type="text" id="trFocus" placeholder="Msisitizo wa Wiki">
-            <button type="submit" class="btn b-blue" style="grid-column:1/-1;">➕ Hifadhi Kwenye Ratiba</button>
+          <form onsubmit="saveTodRoster(event)">
+            <input type="hidden" id="trEditId" value="">
+            <div class="grid-form-3" style="margin-bottom:8px;">
+              <div><label style="font-size:11px;font-weight:bold;">Chagua Wiki (1 - 52):</label><select id="trWeekNum" required>${wkOpts}</select></div>
+              <div><label style="font-size:11px;font-weight:bold;">Kuanzia Tarehe:</label><input type="date" id="trStartDate" required></div>
+              <div><label style="font-size:11px;font-weight:bold;">Hadi Tarehe:</label><input type="date" id="trEndDate" required></div>
+              <div><label style="font-size:11px;font-weight:bold;">Mwalimu wa Zamu (Taaluma):</label><select id="trT1" required><option value="">-- Chagua Mwalimu --</option>${staffOpts}</select></div>
+              <div><label style="font-size:11px;font-weight:bold;">Msaidizi wa 2 (Hiari):</label><select id="trT2"><option value="">-- Hakuna / Chagua --</option>${staffOpts}</select></div>
+              <div><label style="font-size:11px;font-weight:bold;">Msaidizi wa 3 (Hiari):</label><select id="trT3"><option value="">-- Hakuna / Chagua --</option>${staffOpts}</select></div>
+            </div>
+            <label style="font-size:11px;font-weight:bold;">Msisitizo wa Wiki (Microsoft Word Features):</label>
+            ${renderWordBox('trFocusWord', '<p>Usimamizi wa usafi wa asubuhi, nidhamu ya wanafunzi, na ukaguzi wa chakula.</p>', 75)}
+            <button type="submit" id="trSaveBtn" class="btn b-blue" style="margin-top:8px;width:100%;">➕ Hifadhi Kwenye Ratiba ya Zamu</button>
           </form>
         </div>
         <div class="card no-print">
-          <table><thead><tr><th>Wiki</th><th>Tarehe</th><th>Mwalimu wa Zamu</th><th>Wasaidizi</th><th>Msisitizo</th></tr></thead>
-          <tbody>${rosters.map(r => `<tr><td><b>${r.week_label}</b></td><td>${r.date_range}</td><td><b>${r.teacher_1}</b></td><td>${[r.teacher_2, r.teacher_3].filter(Boolean).join(', ') || '-'}</td><td>${r.focus_note || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna ratiba bado.</td></tr>'}</tbody></table>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0;">📋 Ratiba Iliyopangwa Kiotomatiki (Wiki 1 → 52) (${rosters.length})</h3>
+            <input type="text" id="rosterSearchBox" oninput="filterAnyTableRows('rosterSearchBox','rosterTbody')" placeholder="🔍 Tafuta wiki au mwalimu..." style="width:230px;">
+          </div>
+          <table><thead><tr><th>Wiki</th><th>Kuanzia → Hadi</th><th>Mwalimu wa Zamu</th><th>Wasaidizi</th><th>Msisitizo</th><th>Vitendo</th></tr></thead>
+          <tbody id="rosterTbody">${rosters.map(r => {
+            const wNo = r.week_num || String(r.week_label || '').replace(/\D/g, '') || '-';
+            const dtRange = (r.start_date && r.end_date) ? `${r.start_date} hadi ${r.end_date}` : (r.date_range || '-');
+            return `<tr><td><b>Wiki ya ${wNo}</b></td><td>${dtRange}</td><td><b>${r.teacher_1}</b></td><td>${[r.teacher_2, r.teacher_3].filter(Boolean).join(', ') || '-'}</td><td>${r.focus_note || '-'}</td><td style="white-space:nowrap;"><button class="btn b-amber" onclick="editTodRoster('${r.id}')">✏️ Hariri</button> <button class="btn b-red" onclick="deleteTodRoster('${r.id}')">🗑️ Futa</button></td></tr>`;
+          }).join('') || '<tr><td colspan="6">Hakuna ratiba ya zamu bado.</td></tr>'}</tbody></table>
         </div><div id="rosterPrintArea"></div>`;
       return;
     }
-
     if (tab === 'tod_reports') {
-      area.innerHTML = `<div class="card"><h3>📋 4. Ripoti za Kila Siku za Walimu wa Zamu (${tods.length})</h3>
+      area.innerHTML = `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">📋 4. Ripoti za Kila Siku za Walimu wa Zamu (${tods.length})</h3>
+          <input type="text" id="todSearchBox" oninput="filterAnyTableRows('todSearchBox','todTbody')" placeholder="🔍 Tafuta mwalimu au tarehe..." style="width:230px;">
+        </div>
         <table><thead><tr><th>Tarehe</th><th>Mwalimu wa Zamu</th><th>Usafi</th><th>Bweni/Chakula</th><th>Muhtasari</th></tr></thead>
-        <tbody>${tods.map(t => `<tr><td>${t.duty_date || '-'}</td><td><b>${t.teacher_name || '-'}</b></td><td>${t.cleanliness || '-'}</td><td>${t.boarding_status || '-'}</td><td>${t.summary || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna ripoti za zamu bado.</td></tr>'}</tbody></table></div>`;
+        <tbody id="todTbody">${tods.map(t => `<tr><td>${t.duty_date || '-'}</td><td><b>${t.teacher_name || '-'}</b></td><td>${t.cleanliness || '-'}</td><td>${t.boarding_status || '-'}</td><td>${t.summary || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna ripoti za zamu bado.</td></tr>'}</tbody></table></div>`;
       return;
     }
 
     if (tab === 'staff_att') {
-      area.innerHTML = `<div class="card" style="border-left:4px solid #059669;"><h3>👩‍🏫 5. Mahudhurio ya Walimu & Watumishi</h3>
-        <form onsubmit="saveStaffAtt(event)" class="grid-form-3">
+      area.innerHTML = `<div class="card no-print" style="border-left:4px solid #059669;">
+        <h3>👩‍🏫 5. Mahudhurio ya Walimu & Watumishi</h3>
+        <form onsubmit="saveStaffAtt(event)" class="grid-form-3" style="margin-bottom:12px;">
           <select id="saStaff">${staff.map(s => `<option value="${s.full_name}">${s.full_name} (${s.role})</option>`).join('')}</select>
           <select id="saStatus"><option value="Yupo Kazini (Present)">✅ Yupo Kazini</option><option value="Amechelewa (Late)">⚠️ Amechelewa</option><option value="Ana Ruhusa (Permission)">🏖️ Ana Ruhusa</option><option value="Hayupo (Absent)">⛔ Hayupo Bila Taarifa</option></select>
           <input type="date" id="saDate" value="${new Date().toISOString().slice(0,10)}" required>
           <button type="submit" class="btn b-green" style="grid-column:1/-1;">💾 Rekodi Mahudhurio</button>
         </form>
+        <div style="background:var(--bg-soft);border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:10px;">
+          <strong style="font-size:12px;display:block;margin-bottom:6px;">📄 Pakua PDF ya Mahudhurio kwa Kipindi Maalumu (Date Range):</strong>
+          <div class="grid-form-3" style="align-items:end;">
+            <div><label style="font-size:11px;">Kuanzia Tarehe:</label><input type="date" id="saPdfFrom" value="${new Date().toISOString().slice(0,8)}01"></div>
+            <div><label style="font-size:11px;">Hadi Tarehe:</label><input type="date" id="saPdfTo" value="${new Date().toISOString().slice(0,10)}"></div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn b-blue" onclick="buildStaffAttRangePdf(true)">💾 Pakua PDF (Range)</button>
+              <button type="button" class="btn b-purple" onclick="buildStaffAttRangePdf(false)">👁️ Hakiki A4</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h4 style="margin:0;">Orodha ya Mahudhurio (${attLogs.length})</h4>
+          <input type="text" id="saSearchBox" oninput="filterAnyTableRows('saSearchBox','saTbody')" placeholder="🔍 Tafuta mtumishi au tarehe..." style="width:230px;">
+        </div>
         <table><thead><tr><th>Tarehe</th><th>Mtumishi</th><th>Hali</th><th>Aliyerekodi</th></tr></thead>
-        <tbody>${attLogs.map(l => `<tr><td>${l.tx_date}</td><td><b>${l.staff_name}</b></td><td>${l.status}</td><td>${l.recorded_by || '-'}</td></tr>`).join('') || '<tr><td colspan="4">Hakuna kumbukumbu bado.</td></tr>'}</tbody></table></div>`;
+        <tbody id="saTbody">${attLogs.map(l => `<tr><td>${l.tx_date}</td><td><b>${l.staff_name}</b></td><td>${l.status}</td><td>${l.recorded_by || '-'}</td></tr>`).join('') || '<tr><td colspan="4">Hakuna kumbukumbu bado.</td></tr>'}</tbody></table>
+      </div><div id="saRangePrintArea"></div>`;
       return;
     }
-
     if (tab === 'lessons') {
       const staffOpts = staff.map(s => `<option value="${s.full_name}">${s.full_name}</option>`).join('');
       area.innerHTML = `<div class="card" style="border-left:4px solid #7c3aed;"><h3>🕒 6. Ufuatiliaji wa Vipindi Darasani</h3>
-        <form onsubmit="saveLessonTrack(event)" class="grid-form-3">
-          <select id="lsTeacher">${staffOpts}</select>
-          <input type="text" id="lsClassSub" required placeholder="Darasa & Somo (mf. Form 3A - Physics)">
-          <select id="lsStatus"><option value="Kimefundishwa Kikamilifu">✅ Kimefundishwa Kikamilifu</option><option value="Kimefundishwa na Mwalimu Mbadala">🔄 Mwalimu Mbadala</option><option value="Hajakufundishwa (Missed Period)">⛔ Hajakufundishwa</option></select>
-          <input type="text" id="lsCoverNote" style="grid-column:1/-1;" placeholder="Maelezo / Jina la Mwalimu Mbadala">
-          <button type="submit" class="btn b-purple" style="grid-column:1/-1;">💾 Hifadhi Taarifa ya Kipindi</button>
+        <form onsubmit="saveLessonTrack(event)">
+          <div class="grid-form-3" style="margin-bottom:8px;">
+            <select id="lsTeacher">${staffOpts}</select>
+            <input type="text" id="lsClassSub" required placeholder="Darasa & Somo (mf. Form 3A - Physics)">
+            <select id="lsStatus"><option value="Kimefundishwa Kikamilifu">✅ Kimefundishwa Kikamilifu</option><option value="Kimefundishwa na Mwalimu Mbadala">🔄 Mwalimu Mbadala</option><option value="Hajakufundishwa (Missed Period)">⛔ Hajakufundishwa</option></select>
+          </div>
+          <label style="font-size:11px;font-weight:bold;">Maelezo / Mwalimu Mbadala (Word Features):</label>
+          ${renderWordBox('lsWordNote', '<p>Kipindi kimesimamiwa kikamilifu.</p>', 70)}
+          <button type="submit" class="btn b-purple" style="margin-top:8px;width:100%;">💾 Hifadhi Taarifa ya Kipindi</button>
         </form>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;"><input type="text" id="lsSearchBox" oninput="filterAnyTableRows('lsSearchBox','lsTbody')" placeholder="🔍 Tafuta mwalimu au somo..." style="width:230px;"></div>
         <table><thead><tr><th>Tarehe</th><th>Mwalimu</th><th>Darasa & Somo</th><th>Hali</th><th>Maelezo</th></tr></thead>
-        <tbody>${lessons.map(l => `<tr><td>${l.tx_date}</td><td><b>${l.teacher_name}</b></td><td>${l.class_subject}</td><td><b>${l.status}</b></td><td>${l.cover_note || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna rekodi bado.</td></tr>'}</tbody></table></div>`;
+        <tbody id="lsTbody">${lessons.map(l => `<tr><td>${l.tx_date}</td><td><b>${l.teacher_name}</b></td><td>${l.class_subject}</td><td><b>${l.status}</b></td><td>${l.cover_note || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna rekodi bado.</td></tr>'}</tbody></table></div>`;
       return;
     }
 
     if (tab === 'leaves') {
-      area.innerHTML = `<div class="card"><h3>🏖️ 7. Maombi ya Ruhusa Fupi za Walimu (${leaves.length})</h3>
+      area.innerHTML = `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">🏖️ 7. Maombi ya Ruhusa Fupi za Walimu (${leaves.length})</h3>
+          <input type="text" id="lvSearchBox" oninput="filterAnyTableRows('lvSearchBox','lvTbody')" placeholder="🔍 Tafuta mwalimu..." style="width:230px;">
+        </div>
         <table><thead><tr><th>Mwalimu</th><th>Sababu</th><th>Tarehe</th><th>Hali</th><th>Hatua</th></tr></thead>
-        <tbody>${leaves.map(r => `<tr><td><b>${r.teacher_name || '-'}</b></td><td>${r.reason || '-'}</td><td>${r.leave_date || '-'}</td><td><b>${r.status || 'Pending'}</b></td>
+        <tbody id="lvTbody">${leaves.map(r => `<tr><td><b>${r.teacher_name || '-'}</b></td><td>${r.reason || '-'}</td><td>${r.leave_date || '-'}</td><td><b>${r.status || 'Pending'}</b></td>
           <td style="white-space:nowrap;"><button class="btn b-green" onclick="SGB.update('leave_requests','${r.id}',{status:'Imeidhinishwa na Makamu Mkuu'});openDepTab('leaves')">✅ Kubali</button>
           <button class="btn b-red" onclick="SGB.update('leave_requests','${r.id}',{status:'Imekataliwa na Makamu Mkuu'});openDepTab('leaves')">✕ Kataa</button></td></tr>`).join('') || '<tr><td colspan="5">Hakuna maombi bado.</td></tr>'}</tbody></table></div>`;
       return;
     }
 
     if (tab === 'memos') {
-      area.innerHTML = `<div class="card no-print" style="border-left:4px solid #1d4ed8;"><h3>✉️ 8. Barua Rasmi za Kiutawala Kwa Watumishi (A4)</h3>
+      const sts = getDepAcademicStudents();
+      area.innerHTML = `<div class="card no-print" style="border-left:4px solid #1d4ed8;"><h3>✉️ 8. Barua Rasmi za Kiutawala (Watumishi & Wanafunzi - A4)</h3>
         <div class="grid-form-3" style="margin-bottom:8px;">
-          <select id="mmStaff">${staff.map(s => `<option value="${s.full_name}">${s.full_name} (${s.role})</option>`).join('')}</select>
-          <select id="mmType"><option value="BARUA YA PONGEZI KWA UTENDAJI MZURI">🌟 Pongezi za Utendaji</option><option value="BARUA YA ONYO / MAELEZO YA KIUTAWALA">⚠️ Onyo / Maoni ya Kiutawala</option><option value="BARUA YA UTEUZI WA MAJUKUMU YA SHULE">📌 Uteuzi wa Majukumu</option></select>
-          <input type="date" id="mmDate" value="${new Date().toISOString().slice(0,10)}">
+          <div><label style="font-size:11px;font-weight:bold;">Kundi la Mpokeaji:</label><select id="mmGroup" onchange="toggleMemoRecipientGroup()">
+            <option value="STAFF">👩‍🏫 Mwalimu / Mtumishi (${staff.length})</option>
+            <option value="STUDENT">🎓 Mwanafunzi (${sts.length})</option>
+          </select></div>
+          <div id="mmStaffWrap"><label style="font-size:11px;font-weight:bold;">Chagua Mtumishi:</label><select id="mmStaff">${staff.map(s => `<option value="${s.full_name}">${s.full_name} (${s.role})</option>`).join('')}</select></div>
+          <div id="mmStudentWrap" style="display:none;"><label style="font-size:11px;font-weight:bold;">Chagua Mwanafunzi:</label><input type="text" id="mmStudentInput" list="mmStudentList" placeholder="Andika jina la mwanafunzi..."><datalist id="mmStudentList">${sts.map(s => `<option value="${s.full_name} (${s.class_name})">${s.prem_no}</option>`).join('')}</datalist></div>
+          <div><label style="font-size:11px;font-weight:bold;">Aina ya Barua:</label><select id="mmType" onchange="toggleMemoDutyField()">
+            <option value="BARUA YA PONGEZI KWA UTENDAJI MZURI">🌟 Pongezi za Utendaji</option>
+            <option value="BARUA YA UTEUZI WA MAJUKUMU">📌 Uteuzi wa Majukumu</option>
+            <option value="BARUA YA ONYO / MAELEZO YA KIUTAWALA">⚠️ Onyo / Maoni ya Kiutawala</option>
+            <option value="BARUA YA UTAMBULISHO / RUHUSA">📄 Utambulisho / Ruhusa</option>
+          </select></div>
+          <div><label style="font-size:11px;font-weight:bold;">Tarehe:</label><input type="date" id="mmDate" value="${new Date().toISOString().slice(0,10)}"></div>
+          <div id="mmDutyTitleWrap" style="display:none;grid-column:1/-1;"><label style="font-size:11px;font-weight:bold;color:#1d4ed8;">✍️ Andika Jukumu Analoteuliwa (mf. Mwalimu wa Mazingira / Kiranja Mkuu):</label><input type="text" id="mmDutyTitle" placeholder="Andika jina kamili la jukumu hapa..."></div>
         </div>
-        ${renderWordBox('mmWordEditor', '<p>Tafadhali husika na kichwa cha habari hapo juu. Ofisi ya Makamu Mkuu wa Shule inapenda kukutaarifu kuwa...</p>')}
+        ${renderWordBox('mmWordEditor', '<p>Tafadhali husika na kichwa cha habari hapo juu. Ofisi ya Makamu Mkuu wa Shule inapenda kukutaarifu kuwa...</p>', 120)}
         <div style="margin-top:8px; text-align:right;"><button type="button" class="btn b-blue" onclick="buildStaffMemoA4()">📄 Zalisha Barua Rasmi (A4)</button></div></div><div id="memoPreviewArea"></div>`;
       return;
     }
-
     if (tab === 'assembly') {
       const anns = safeReadDep('school_announcements');
       area.innerHTML = `
         <div class="card no-print" style="border-left:4px solid #059669;">
-          <h3>📢 9. Matangazo & Maagizo ya Paredi</h3>
+          <h3>📢 9. Matangazo & Maagizo ya Paredi (Word Style)</h3>
+          <input type="hidden" id="asEditId" value="">
           <div class="grid-form-3" style="margin-bottom:8px;">
             <input type="text" id="asTitle" required placeholder="Kichwa cha Tangazo la Paredi">
             <input type="date" id="asDate" value="${new Date().toISOString().slice(0,10)}">
           </div>
-          ${renderWordBox('asWordEditor', '<ol><li><b>Usafi wa Mazingira:</b> Madarasa yote yakamilishe usafi kabla ya saa 1:15 asubuhi.</li><li><b>Nidhamu & Mavazi:</b> Sare kamili za shule zizingatiwe wakati wote.</li></ol>')}
-          <div style="margin-top:8px; text-align:right;"><button type="button" class="btn b-green" onclick="saveAssemblyNote()">📣 Chapisha Tangazo la Paredi</button></div>
+          ${renderWordBox('asWordEditor', '<ol><li><b>Usafi wa Mazingira:</b> Madarasa yote yakamilishe usafi kabla ya saa 1:15 asubuhi.</li><li><b>Nidhamu & Mavazi:</b> Sare kamili za shule zizingatiwe wakati wote.</li></ol>', 110)}
+          <div style="margin-top:8px; text-align:right;"><button type="button" id="asSaveBtn" class="btn b-green" onclick="saveAssemblyNote()">📣 Chapisha & Hifadhi Tangazo</button></div>
         </div>
         <div class="card no-print">
-          ${anns.map((a, idx) => `<div style="border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:8px;"><b>${a.title}</b> <small>(${a.created_at || '-'})</small> <button class="btn b-blue" style="float:right;padding:3px 8px;" onclick="printSavedAssemblyA4(${idx})">🖨️ Print A4</button><div style="margin-top:6px;">${a.body}</div></div>`).join('') || '<p>Hakuna tangazo bado.</p>'}
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;">📋 Kumbukumbu za Matangazo (${anns.length})</h3>
+            <input type="text" id="asmSearchBox" oninput="filterAssemblyCards()" placeholder="🔍 Tafuta tangazo..." style="width:230px;">
+          </div>
+          <div id="asmCardsWrap">
+            ${anns.map((a, idx) => `<div class="asm-card-item" style="border:1px solid var(--border-soft);padding:12px;border-radius:8px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <div><b>${a.title}</b> <small>(${a.created_at || '-'})</small></div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn b-amber" style="padding:4px 8px;" onclick="editAssemblyNote('${a.id}')">✏️ Hariri</button>
+                  <button type="button" class="btn b-red" style="padding:4px 8px;" onclick="deleteAssemblyNote('${a.id}')">🗑️ Futa</button>
+                  <button type="button" class="btn b-blue" style="padding:4px 8px;" onclick="printSavedAssemblyA4(${idx})">📄 A4 / PDF</button>
+                </div>
+              </div>
+              <div style="margin-top:6px;">${a.body}</div>
+            </div>`).join('') || '<p>Hakuna tangazo bado.</p>'}
+          </div>
         </div><div id="assemblyPrintArea"></div>`;
       return;
     }
 
     if (tab === 'infra') {
       area.innerHTML = `<div class="card" style="border-left:4px solid #d97706;"><h3>🏫 10. Ukaguzi wa Usafi, Mabweni & Miundombinu</h3>
-        <form onsubmit="saveInfra(event)" class="grid-form-3">
-          <input type="text" id="inArea" required placeholder="Eneo (mf. Bweni, Maabara)">
-          <input type="text" id="inNote" required placeholder="Hali Iliyobainika & Hatua">
-          <button type="submit" class="btn b-blue">💾 Hifadhi Ukaguzi</button>
+        <form onsubmit="saveInfra(event)">
+          <div style="margin-bottom:8px;"><input type="text" id="inArea" required placeholder="Eneo Lililokaguliwa (mf. Bweni la Wasichana, Maabara, Jiko)"></div>
+          <label style="font-size:11px;font-weight:bold;">Hali Iliyobainika & Hatua (Word Features):</label>
+          ${renderWordBox('inWordNote', '<p>Hali ya usafi na miundombinu imekaguliwa na kubainika kuwa...</p>', 80)}
+          <button type="submit" class="btn b-blue" style="margin-top:8px;width:100%;">💾 Hifadhi Ukaguzi</button>
         </form>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;"><input type="text" id="inSearchBox" oninput="filterAnyTableRows('inSearchBox','inTbody')" placeholder="🔍 Tafuta eneo..." style="width:230px;"></div>
         <table><thead><tr><th>Tarehe</th><th>Eneo</th><th>Maelezo</th></tr></thead>
-        <tbody>${insp.map(i => `<tr><td>${i.tx_date}</td><td><b>${i.area}</b></td><td>${i.note}</td></tr>`).join('') || '<tr><td colspan="3">Hakuna ukaguzi bado.</td></tr>'}</tbody></table></div>`;
+        <tbody id="inTbody">${insp.map(i => `<tr><td>${i.tx_date}</td><td><b>${i.area}</b></td><td>${i.note}</td></tr>`).join('') || '<tr><td colspan="3">Hakuna ukaguzi bado.</td></tr>'}</tbody></table></div>`;
       return;
     }
 
     if (tab === 'visitors') {
       const vis = safeReadDep('deputy_visitors');
       area.innerHTML = `<div class="card"><h3>🤝 11. Daftari la Wageni Rasmi, Wakaguzi & Wazazi</h3>
-        <form onsubmit="saveVisitorLog(event)" class="grid-form-3">
-          <input type="text" id="vsName" required placeholder="Jina la Mgeni / Mzazi">
-          <input type="text" id="vsOrg" required placeholder="Taasisi / Mwanafunzi">
-          <input type="text" id="vsPurpose" required placeholder="Lengo la Ziara">
-          <button type="submit" class="btn b-blue" style="grid-column:1/-1;">💾 Rekodi Mgeni</button>
+        <form onsubmit="saveVisitorLog(event)">
+          <div class="grid-form-3" style="margin-bottom:8px;">
+            <input type="text" id="vsName" required placeholder="Jina la Mgeni / Mzazi">
+            <input type="text" id="vsOrg" required placeholder="Taasisi / Mwanafunzi">
+          </div>
+          <label style="font-size:11px;font-weight:bold;">Lengo la Ziara & Maamuzi (Word Features):</label>
+          ${renderWordBox('vsWordPurpose', '<p>Amefika ofisini kwa lengo la...</p>', 70)}
+          <button type="submit" class="btn b-blue" style="margin-top:8px;width:100%;">💾 Rekodi Mgeni</button>
         </form>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;"><input type="text" id="vsSearchBox" oninput="filterAnyTableRows('vsSearchBox','vsTbody')" placeholder="🔍 Tafuta mgeni..." style="width:230px;"></div>
         <table><thead><tr><th>Tarehe</th><th>Mgeni</th><th>Taasisi / Mzazi</th><th>Lengo</th></tr></thead>
-        <tbody>${vis.map(v => `<tr><td>${v.tx_date}</td><td><b>${v.visitor_name}</b></td><td>${v.org}</td><td>${v.purpose}</td></tr>`).join('') || '<tr><td colspan="4">Hakuna mgeni bado.</td></tr>'}</tbody></table></div>`;
+        <tbody id="vsTbody">${vis.map(v => `<tr><td>${v.tx_date}</td><td><b>${v.visitor_name}</b></td><td>${v.org}</td><td>${v.purpose}</td></tr>`).join('') || '<tr><td colspan="4">Hakuna mgeni bado.</td></tr>'}</tbody></table></div>`;
       return;
     }
-    // 12. RIPOTI 15 ZA MAKAMU MKUU WA SHULE (VICHUJIO MBALIMBALI + DOWNLOAD PDF FILE + PRINT A4)
+
     if (tab === 'reports15') {
       area.innerHTML = `
         <div class="card no-print" style="border-left:4px solid #1d4ed8;">
@@ -593,7 +660,7 @@
             </select></div>
             <div><label style="font-size:11px;font-weight:bold;">Kuanzia Tarehe:</label><input type="date" id="dpR15Start" onchange="renderDeputy15ReportDoc()"></div>
             <div><label style="font-size:11px;font-weight:bold;">Hadi Tarehe:</label><input type="date" id="dpR15End" onchange="renderDeputy15ReportDoc()"></div>
-            <div><label style="font-size:11px;font-weight:bold;">Tafuta Jina / Somo / Kosa:</label><input type="text" id="dpR15Query" oninput="renderDeputy15ReportDoc()" placeholder="Andika jina..."></div>
+            <div><label style="font-size:11px;font-weight:bold;">🔍 Tafuta Jina / Somo / Kosa:</label><input type="text" id="dpR15Query" oninput="renderDeputy15ReportDoc()" placeholder="Andika jina..."></div>
           </div>
         </div>
         <div id="depR15PreviewArea"></div>`;
@@ -613,8 +680,9 @@
           </form>
         </div>
         <div class="card no-print">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><input type="text" id="clrSearchBox" oninput="filterAnyTableRows('clrSearchBox','clrTbody')" placeholder="🔍 Tafuta mwanafunzi..." style="width:230px;"></div>
           <table><thead><tr><th>Mwanafunzi</th><th>Kidato</th><th>Nidhamu</th><th>Maktaba</th><th>Taaluma</th><th>Makamu Mkuu</th><th>Chapisha</th></tr></thead>
-          <tbody>${clrs.map(c => `<tr><td><b>${c.student_name}</b></td><td>${c.class_name || '-'}</td><td>${c.disc_status === 'SIGNED' ? '✅' : '⏳'}</td><td>${c.lib_status === 'SIGNED' ? '✅' : '⏳'}</td><td>${c.acad_status === 'SIGNED' ? '✅' : '⏳'}</td><td>${c.dep_status === 'SIGNED' ? '✅ Imesainiwa' : '⏳ Bado'}</td><td><button class="btn b-blue" onclick="printClearanceA4('${c.student_name}')">🖨️ Print A4</button></td></tr>`).join('') || '<tr><td colspan="7">Hakuna fomu za clearance bado.</td></tr>'}</tbody></table>
+          <tbody id="clrTbody">${clrs.map(c => `<tr><td><b>${c.student_name}</b></td><td>${c.class_name || '-'}</td><td>${c.disc_status === 'SIGNED' ? '✅' : '⏳'}</td><td>${c.lib_status === 'SIGNED' ? '✅' : '⏳'}</td><td>${c.acad_status === 'SIGNED' ? '✅' : '⏳'}</td><td>${c.dep_status === 'SIGNED' ? '✅ Imesainiwa' : '⏳ Bado'}</td><td><button class="btn b-blue" onclick="printClearanceA4('${c.student_name}')">📄 A4 / PDF</button></td></tr>`).join('') || '<tr><td colspan="7">Hakuna fomu za clearance bado.</td></tr>'}</tbody></table>
         </div><div id="depClrPrintArea"></div>`;
       return;
     }
@@ -628,7 +696,6 @@
         <button type="submit" class="btn b-green" style="grid-column:1/-1;">💾 Hifadhi Wasifu</button>
       </form></div>`;
   };
-
   window.saveDepProfile = function(e) {
     e.preventDefault(); const p = getDepProfile();
     p.full_name = document.getElementById('dpFullName').value.trim();
@@ -645,7 +712,7 @@
     SGB.insert('discipline_logs', {
       student_name: st ? st.full_name : name, class_name: st ? st.class_name : '-',
       parent_phone: st ? st.parent_phone : '', incident_type: document.getElementById('depDiscType').value,
-      notes: document.getElementById('depDiscNotes').value.trim(), created_at: document.getElementById('depDiscDate').value,
+      notes: document.getElementById('depDiscWordEditor').innerHTML, created_at: document.getElementById('depDiscDate').value,
       reported_by: getDepProfile().full_name
     });
     alert('✅ Kesi ya nidhamu imehifadhiwa!'); openDepTab('discipline');
@@ -654,15 +721,17 @@
   window.printDepDisciplineSummonsA4 = function(idx) {
     const item = safeReadDep('discipline_logs')[idx]; if (!item) return;
     document.getElementById('depDiscLetterArea').innerHTML = `
-      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;"><button class="btn b-blue" onclick="downloadDepA4DirectPdf('depDiscDocBox','Barua_Wito_${item.student_name}')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnDisc" class="btn b-blue" onclick="downloadDepA4DirectPdf('depDiscDocBox','Barua_Wito_${item.student_name}','dlBtnDisc')">💾 Pakua Faili la PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
       <div id="depDiscDocBox" class="a4-doc">
         <div>
           ${govHeaderDep('SGB/DEP/NIDH/' + Date.now().toString().slice(-4), item.created_at)}
-          <p>Mzazi / Mlezi wa <b>${String(item.student_name || '').toUpperCase()}</b>,<br>Kidato cha <b>${item.class_name || '-'}</b>,<br>Shule ya Sekondari Sangabuye,<br>S.L.P 11898, <b>ILEMELA – MWANZA.</b></p>
+          <p>Mzazi / Mlezi wa <b>${String(item.student_name || '').toUpperCase()}</b>,<br>Kidato cha <b>${item.class_name || '-'}</b>,<br>Shule ya Sekondari Sangabuye,<br>S.L.P .................., <b>MWANZA.</b></p>
           <p style="font-weight:bold;text-decoration:underline;text-align:center;margin:14px 0;">YAH: ${String(item.incident_type || '').toUpperCase()}</p>
-          <p style="text-align:justify;">Tafadhali husika na kichwa cha habari hapo juu. Ofisi ya Makamu Mkuu wa Shule inapenda kukutaarifu kuhusu mwenendo wa mwanao tajwa hapo juu:</p>
-          <div style="border:1px solid #000;padding:10px;margin:10px 0;"><b>Maelezo Kamili:</b><br>${item.notes || '-'}</div>
-          <p style="text-align:justify;">Unaombwa kufika shuleni katika <b>Ofisi ya Makamu Mkuu wa Shule</b> ili tujadili na kukamilisha suala hili.</p>
+          <div style="text-align:justify;">${item.notes || ''}</div>
         </div>
         ${govFooterDep()}
       </div>`;
@@ -672,44 +741,153 @@
     const item = safeReadDep('discipline_logs')[idx]; if (!item) return;
     let phone = item.parent_phone || prompt('Weka namba ya simu ya Mzazi wa ' + item.student_name + ':', '');
     if (!phone) return;
-    const msg = `SHULE YA SEKONDARI SANGABUYE (+255615000305): Mzazi wa ${item.student_name.toUpperCase()} (${item.class_name}), unaombwa kufika Ofisi ya Makamu Mkuu kuhusu: ${item.incident_type} (${item.notes}).`;
+    const plain = String(item.notes || '').replace(/<[^>]*>/g, ' ').trim();
+    const msg = `SHULE YA SEKONDARI SANGABUYE (+255615000305): Mzazi wa ${item.student_name.toUpperCase()} (${item.class_name}), unaombwa kufika Ofisi ya Makamu Mkuu kuhusu: ${item.incident_type} (${plain}).`;
     if (window.AppInventor && window.AppInventor.setWebViewString) window.AppInventor.setWebViewString('SEND_SMS|' + phone + '|' + msg);
     else SGB.insert('sms_outbox', { to_phone: phone, from_sim: '+255615000305', message: msg, status: 'PENDING', tx_date: new Date().toISOString() });
     alert('✅ SMS ya wito imetumwa kwenda ' + phone + '!');
   };
+
   window.saveTodRoster = function(e) {
     e.preventDefault();
-    SGB.insert('tod_rosters', { week_label: document.getElementById('trWeek').value, date_range: document.getElementById('trDates').value, teacher_1: document.getElementById('trT1').value, teacher_2: document.getElementById('trT2').value || '', teacher_3: document.getElementById('trT3').value || '', focus_note: document.getElementById('trFocus').value });
+    const editId = document.getElementById('trEditId').value;
+    const wNum = Number(document.getElementById('trWeekNum').value);
+    const sDt = document.getElementById('trStartDate').value;
+    const eDt = document.getElementById('trEndDate').value;
+    const payload = {
+      week_num: wNum, week_label: 'Wiki ya ' + wNum, start_date: sDt, end_date: eDt, date_range: `${sDt} hadi ${eDt}`,
+      teacher_1: document.getElementById('trT1').value, teacher_2: document.getElementById('trT2').value || '',
+      teacher_3: document.getElementById('trT3').value || '', focus_note: document.getElementById('trFocusWord').innerHTML
+    };
+    if (editId) SGB.update('tod_rosters', editId, payload);
+    else SGB.insert('tod_rosters', payload);
     openDepTab('duty_roster');
   };
 
-  window.printDutyRosterA4 = function() {
-    const rosters = safeReadDep('tod_rosters');
+  window.editTodRoster = function(id) {
+    const r = safeReadDep('tod_rosters').find(x => String(x.id) === String(id)); if (!r) return;
+    document.getElementById('trEditId').value = r.id;
+    document.getElementById('trWeekNum').value = r.week_num || String(r.week_label || '').replace(/\D/g, '') || 1;
+    document.getElementById('trStartDate').value = r.start_date || '';
+    document.getElementById('trEndDate').value = r.end_date || '';
+    document.getElementById('trT1').value = r.teacher_1 || '';
+    document.getElementById('trT2').value = r.teacher_2 || '';
+    document.getElementById('trT3').value = r.teacher_3 || '';
+    document.getElementById('trFocusWord').innerHTML = r.focus_note || '';
+    document.getElementById('trSaveBtn').innerText = '💾 Sasisha Mabadiliko ya Zamu';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.deleteTodRoster = function(id) {
+    if (!confirm('Je, unataka kufuta ratiba hii ya zamu?')) return;
+    SGB.delete('tod_rosters', id); openDepTab('duty_roster');
+  };
+
+  window.downloadDutyRosterTemplateCsv = function() {
+    const csv = 'Wiki_Namba,Kuanzia_Tarehe,Hadi_Tarehe,Mwalimu_Mkuu_wa_Zamu,Msaidizi_2,Msaidizi_3,Msisitizo\n1,2027-01-11,2027-01-17,Juma Magesa,Amina Ally,,Usafi na Nidhamu\n2,2027-01-18,2027-01-24,Peter Joseph,,,Ukaguzi wa Bweni\n';
+    triggerDirectFileDownload(csv, 'Template_Ratiba_Zamu_Sangabuye.csv', 'text/csv;charset=utf-8;');
+  };
+
+  window.exportDutyRosterExcelCsv = function() {
+    const rosters = safeReadDep('tod_rosters').sort((a, b) => Number(a.week_num || 999) - Number(b.week_num || 999));
+    let csv = 'Wiki,Kuanzia_Tarehe,Hadi_Tarehe,Mwalimu_wa_Zamu,Msaidizi_2,Msaidizi_3,Msisitizo\n';
+    rosters.forEach(r => {
+      const w = r.week_num || String(r.week_label || '').replace(/\D/g, '');
+      const cleanFocus = String(r.focus_note || '').replace(/<[^>]*>/g, ' ').replace(/,/g, ';').trim();
+      csv += `${w},"${r.start_date || ''}","${r.end_date || ''}","${r.teacher_1 || ''}","${r.teacher_2 || ''}","${r.teacher_3 || ''}","${cleanFocus}"\n`;
+    });
+    triggerDirectFileDownload(csv, 'Ratiba_Zamu_Walimu_Sangabuye.csv', 'text/csv;charset=utf-8;');
+  };
+
+  window.uploadDutyRosterCsv = function(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const lines = String(ev.target.result || '').split(/\r?\n/).slice(1).filter(l => l.trim());
+      let cnt = 0;
+      lines.forEach(line => {
+        const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols[0] && cols[3]) {
+          const wNum = Number(cols[0].replace(/\D/g, '')) || (cnt + 1);
+          SGB.insert('tod_rosters', { week_num: wNum, week_label: 'Wiki ya ' + wNum, start_date: cols[1] || '', end_date: cols[2] || '', date_range: `${cols[1] || ''} hadi ${cols[2] || ''}`, teacher_1: cols[3], teacher_2: cols[4] || '', teacher_3: cols[5] || '', focus_note: cols[6] || '' });
+          cnt++;
+        }
+      });
+      alert('✅ Ratiba za wiki ' + cnt + ' zimepakiwa na kupangwa!'); openDepTab('duty_roster');
+    };
+    reader.readAsText(file);
+  };
+
+  window.buildDutyRosterA4Doc = function() {
+    const rosters = safeReadDep('tod_rosters').sort((a, b) => Number(a.week_num || 999) - Number(b.week_num || 999));
     document.getElementById('rosterPrintArea').innerHTML = `
-      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;"><button class="btn b-blue" onclick="downloadDepA4DirectPdf('depRosterDocBox','Ratiba_Zamu_Sangabuye')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnRos" class="btn b-blue" onclick="downloadDepA4DirectPdf('depRosterDocBox','Ratiba_Zamu_Sangabuye','dlBtnRos')">💾 Pakua Faili la PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
       <div id="depRosterDocBox" class="a4-doc">
         <div>
           ${govHeaderDep('SGB/DEP/TOD/' + new Date().getFullYear(), new Date().toISOString().slice(0,10))}
           <p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: RATIBA RASMI YA ZAMU ZA WALIMU (DUTY ROSTER)</p>
-          <table><thead><tr><th>Wiki</th><th>Tarehe</th><th>Mwalimu wa Zamu</th><th>Wasaidizi</th><th>Msisitizo</th></tr></thead>
-          <tbody>${rosters.map(r => `<tr><td><b>${r.week_label}</b></td><td>${r.date_range}</td><td><b>${r.teacher_1}</b></td><td>${[r.teacher_2, r.teacher_3].filter(Boolean).join(', ') || '-'}</td><td>${r.focus_note || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna ratiba bado.</td></tr>'}</tbody></table>
+          <table><thead><tr><th>Wiki</th><th>Kuanzia → Hadi</th><th>Mwalimu wa Zamu</th><th>Wasaidizi</th><th>Msisitizo</th></tr></thead>
+          <tbody>${rosters.map(r => `<tr><td><b>Wiki ya ${r.week_num || String(r.week_label||'').replace(/\D/g,'')}</b></td><td>${r.start_date ? r.start_date + ' hadi ' + r.end_date : r.date_range}</td><td><b>${r.teacher_1}</b></td><td>${[r.teacher_2, r.teacher_3].filter(Boolean).join(', ') || '-'}</td><td>${r.focus_note || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna ratiba bado.</td></tr>'}</tbody></table>
         </div>
         ${govFooterDep()}
       </div>`;
   };
 
+  window.buildStaffAttRangePdf = function(autoDownload) {
+    const f = document.getElementById('saPdfFrom')?.value || '';
+    const t = document.getElementById('saPdfTo')?.value || '';
+    const list = safeReadDep('staff_attendance').filter(a => (!f || a.tx_date >= f) && (!t || a.tx_date <= t));
+    document.getElementById('saRangePrintArea').innerHTML = `
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnSa" class="btn b-blue" onclick="downloadDepA4DirectPdf('depSaRangeDoc','Mahudhurio_Watumishi_${f}_hadi_${t}','dlBtnSa')">💾 Pakua Faili la PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
+      <div id="depSaRangeDoc" class="a4-doc">
+        <div>
+          ${govHeaderDep('SGB/DEP/ATT/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0,10))}
+          <p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: TAARIFA YA MAHUDHURIO YA WATUMISHI (${f || 'Mwanzo'} HADI ${t || 'Leo'})</p>
+          <table><thead><tr><th>Na.</th><th>Tarehe</th><th>Jina la Mtumishi</th><th>Hali ya Mahudhurio</th><th>Aliyerekodi</th></tr></thead>
+          <tbody>${list.map((l, i) => `<tr><td>${i+1}</td><td>${l.tx_date}</td><td><b>${l.staff_name}</b></td><td>${l.status}</td><td>${l.recorded_by || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna rekodi za mahudhurio kwa tarehe hizi.</td></tr>'}</tbody></table>
+        </div>
+        ${govFooterDep()}
+      </div>`;
+    if (autoDownload) setTimeout(() => downloadDepA4DirectPdf('depSaRangeDoc', `Mahudhurio_Watumishi_${f}_hadi_${t}`, 'dlBtnSa'), 200);
+  };
+  window.toggleMemoRecipientGroup = function() {
+    const g = document.getElementById('mmGroup')?.value;
+    document.getElementById('mmStaffWrap').style.display = (g === 'STAFF') ? 'block' : 'none';
+    document.getElementById('mmStudentWrap').style.display = (g === 'STUDENT') ? 'block' : 'none';
+  };
+
+  window.toggleMemoDutyField = function() {
+    const t = document.getElementById('mmType')?.value || '';
+    document.getElementById('mmDutyTitleWrap').style.display = t.includes('MAJUKUMU') ? 'block' : 'none';
+  };
+
   window.buildStaffMemoA4 = function() {
-    const tName = document.getElementById('mmStaff').value;
+    const g = document.getElementById('mmGroup').value;
+    const recipient = g === 'STUDENT' ? (document.getElementById('mmStudentInput').value.trim() || 'MWANAFUNZI') : document.getElementById('mmStaff').value;
     const mType = document.getElementById('mmType').value;
+    const duty = document.getElementById('mmDutyTitle')?.value.trim();
+    const subjectLine = (mType.includes('MAJUKUMU') && duty) ? `${mType}: ${duty.toUpperCase()}` : mType;
     const mDate = document.getElementById('mmDate').value;
     const bodyHtml = document.getElementById('mmWordEditor').innerHTML;
     document.getElementById('memoPreviewArea').innerHTML = `
-      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;"><button class="btn b-blue" onclick="downloadDepA4DirectPdf('depMemoDocBox','Barua_${tName}')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnMemo" class="btn b-blue" onclick="downloadDepA4DirectPdf('depMemoDocBox','Barua_${recipient}','dlBtnMemo')">💾 Pakua Faili la PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
       <div id="depMemoDocBox" class="a4-doc">
         <div>
           ${govHeaderDep('SGB/DEP/MEMO/' + Date.now().toString().slice(-4), mDate)}
-          <p><b>${tName.toUpperCase()}</b>,<br>Shule ya Sekondari Sangabuye,<br>S.L.P 11898,<br><b>ILEMELA – MWANZA.</b></p>
-          <p style="font-weight:bold;text-decoration:underline;text-align:center;margin:14px 0;">YAH: ${mType}</p>
+          <p><b>${recipient.toUpperCase()}</b>,<br>Shule ya Sekondari Sangabuye,<br>S.L.P .................., <b>MWANZA.</b></p>
+          <p style="font-weight:bold;text-decoration:underline;text-align:center;margin:14px 0;">YAH: ${subjectLine}</p>
           <div style="text-align:justify;">${bodyHtml}</div>
         </div>
         ${govFooterDep()}
@@ -717,24 +895,51 @@
   };
 
   window.saveAssemblyNote = function() {
+    const editId = document.getElementById('asEditId').value;
     const title = document.getElementById('asTitle').value.trim(); if (!title) return alert('⚠️ Weka kichwa cha tangazo!');
-    SGB.insert('school_announcements', { title, body: document.getElementById('asWordEditor').innerHTML, created_at: document.getElementById('asDate').value, author: getDepProfile().full_name });
+    const payload = { title, body: document.getElementById('asWordEditor').innerHTML, created_at: document.getElementById('asDate').value, author: getDepProfile().full_name };
+    if (editId) SGB.update('school_announcements', editId, payload);
+    else SGB.insert('school_announcements', payload);
     openDepTab('assembly');
+  };
+
+  window.editAssemblyNote = function(id) {
+    const a = safeReadDep('school_announcements').find(x => String(x.id) === String(id)); if (!a) return;
+    document.getElementById('asEditId').value = a.id;
+    document.getElementById('asTitle').value = a.title || '';
+    document.getElementById('asDate').value = a.created_at || '';
+    document.getElementById('asWordEditor').innerHTML = a.body || '';
+    document.getElementById('asSaveBtn').innerText = '💾 Sasisha Tangazo Lililohaririwa';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.deleteAssemblyNote = function(id) {
+    if (!confirm('Je, unataka kufuta tangazo hili la paredi?')) return;
+    SGB.delete('school_announcements', id); openDepTab('assembly');
+  };
+
+  window.filterAssemblyCards = function() {
+    const q = (document.getElementById('asmSearchBox')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.asm-card-item').forEach(el => { el.style.display = (!q || el.innerText.toLowerCase().includes(q)) ? 'block' : 'none'; });
   };
 
   window.printSavedAssemblyA4 = function(idx) {
     const item = safeReadDep('school_announcements')[idx]; if (!item) return;
     document.getElementById('assemblyPrintArea').innerHTML = `
-      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;"><button class="btn b-blue" onclick="downloadDepA4DirectPdf('depAsmDocBox','Tangazo_Paredi')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnAsm" class="btn b-blue" onclick="downloadDepA4DirectPdf('depAsmDocBox','Tangazo_Paredi','dlBtnAsm')">💾 Pakua Faili la PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
       <div id="depAsmDocBox" class="a4-doc">
         <div>${govHeaderDep('SGB/DEP/PAREDI/' + Date.now().toString().slice(-4), item.created_at)}<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: ${item.title.toUpperCase()}</p><div>${item.body}</div></div>${govFooterDep()}
       </div>`;
   };
 
   window.saveStaffAtt = function(e) { e.preventDefault(); SGB.insert('staff_attendance', { staff_name: document.getElementById('saStaff').value, status: document.getElementById('saStatus').value, tx_date: document.getElementById('saDate').value, recorded_by: getDepProfile().full_name }); openDepTab('staff_att'); };
-  window.saveLessonTrack = function(e) { e.preventDefault(); SGB.insert('lesson_coverage_logs', { teacher_name: document.getElementById('lsTeacher').value, class_subject: document.getElementById('lsClassSub').value, status: document.getElementById('lsStatus').value, cover_note: document.getElementById('lsCoverNote').value, tx_date: new Date().toISOString().slice(0,10) }); openDepTab('lessons'); };
-  window.saveInfra = function(e) { e.preventDefault(); SGB.insert('deputy_inspections', { area: document.getElementById('inArea').value, note: document.getElementById('inNote').value, tx_date: new Date().toISOString().slice(0,10) }); openDepTab('infra'); };
-  window.saveVisitorLog = function(e) { e.preventDefault(); SGB.insert('deputy_visitors', { visitor_name: document.getElementById('vsName').value, org: document.getElementById('vsOrg').value, purpose: document.getElementById('vsPurpose').value, tx_date: new Date().toISOString().slice(0,10) }); openDepTab('visitors'); };
+  window.saveLessonTrack = function(e) { e.preventDefault(); SGB.insert('lesson_coverage_logs', { teacher_name: document.getElementById('lsTeacher').value, class_subject: document.getElementById('lsClassSub').value, status: document.getElementById('lsStatus').value, cover_note: document.getElementById('lsWordNote').innerHTML, tx_date: new Date().toISOString().slice(0,10) }); openDepTab('lessons'); };
+  window.saveInfra = function(e) { e.preventDefault(); SGB.insert('deputy_inspections', { area: document.getElementById('inArea').value, note: document.getElementById('inWordNote').innerHTML, tx_date: new Date().toISOString().slice(0,10) }); openDepTab('infra'); };
+  window.saveVisitorLog = function(e) { e.preventDefault(); SGB.insert('deputy_visitors', { visitor_name: document.getElementById('vsName').value, org: document.getElementById('vsOrg').value, purpose: document.getElementById('vsWordPurpose').innerHTML, tx_date: new Date().toISOString().slice(0,10) }); openDepTab('visitors'); };
 
   window.applyDepR15Preset = function() {
     const p = document.getElementById('dpR15Preset')?.value || 'ALL';
@@ -744,7 +949,6 @@
     const map = { TODAY: [td, td], MONTH: [`${y}-${m}-01`, `${y}-${m}-31`], TERM1: [`${y}-01-01`, `${y}-06-30`], TERM2: [`${y}-07-01`, `${y}-12-31`], YEAR: [`${y}-01-01`, `${y}-12-31`] };
     [d1.value, d2.value] = map[p] || ['', ''];
   };
-
   window.renderDeputy15ReportDoc = function() {
     const id = Number(document.getElementById('dpR15Select')?.value || 1);
     const clsF = document.getElementById('dpR15Class')?.value || 'ALL';
@@ -761,7 +965,7 @@
 
     const att = flt(safeReadDep('staff_attendance'), 'tx_date');
     const lessons = flt(safeReadDep('lesson_coverage_logs'), 'tx_date');
-    const rosters = flt(safeReadDep('tod_rosters'), '');
+    const rosters = flt(safeReadDep('tod_rosters'), '').sort((a, b) => Number(a.week_num || 999) - Number(b.week_num || 999));
     const tods = flt(safeReadDep('tod_duty_reports'), 'duty_date');
     const discs = flt(safeReadDep('discipline_logs'), 'created_at');
     const leaves = flt(safeReadDep('leave_requests'), 'leave_date');
@@ -770,7 +974,7 @@
     const anns = flt(safeReadDep('school_announcements'), 'created_at');
     const clrs = flt(safeReadDep('student_clearances'), '');
 
-    const tbl = (heads, rows) => `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${heads.length}" style="text-align:center;">Hakuna rekodi zilizopatikana kwa vigezo vilivyochaguliwa.</td></tr>`}</tbody></table>`;
+    const tbl = (heads, rows) => `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${heads.length}" style="text-align:center;">Hakuna rekodi zilizopatikana.</td></tr>`}</tbody></table>`;
 
     let bodyHtml = '';
     if (id === 1 || id === 15) {
@@ -789,7 +993,7 @@
       const sub = id === 5 ? lessons.filter(l => (l.status || '').includes('Hajakufundishwa')) : lessons;
       bodyHtml = tbl(['Na.', 'Tarehe', 'Mwalimu', 'Darasa & Somo', 'Hali', 'Maelezo'], sub.map((l, i) => `<tr><td>${i+1}</td><td>${l.tx_date}</td><td><b>${l.teacher_name}</b></td><td>${l.class_subject}</td><td>${l.status}</td><td>${l.cover_note || '-'}</td></tr>`));
     } else if (id === 6) {
-      bodyHtml = tbl(['Wiki', 'Tarehe', 'Mwalimu wa Zamu', 'Wasaidizi', 'Msisitizo'], rosters.map(r => `<tr><td><b>${r.week_label}</b></td><td>${r.date_range}</td><td><b>${r.teacher_1}</b></td><td>${[r.teacher_2, r.teacher_3].filter(Boolean).join(', ') || '-'}</td><td>${r.focus_note || '-'}</td></tr>`));
+      bodyHtml = tbl(['Wiki', 'Tarehe', 'Mwalimu wa Zamu', 'Wasaidizi', 'Msisitizo'], rosters.map(r => `<tr><td><b>Wiki ya ${r.week_num || ''}</b></td><td>${r.start_date ? r.start_date + ' hadi ' + r.end_date : r.date_range}</td><td><b>${r.teacher_1}</b></td><td>${[r.teacher_2, r.teacher_3].filter(Boolean).join(', ') || '-'}</td><td>${r.focus_note || '-'}</td></tr>`));
     } else if (id === 7) {
       bodyHtml = tbl(['Tarehe', 'Mwalimu wa Zamu', 'Usafi', 'Bweni & Chakula', 'Muhtasari'], tods.map(t => `<tr><td>${t.duty_date}</td><td><b>${t.teacher_name}</b></td><td>${t.cleanliness}</td><td>${t.boarding_status}</td><td>${t.summary}</td></tr>`));
     } else if (id === 8 || id === 9) {
@@ -808,7 +1012,11 @@
     }
 
     document.getElementById('depR15PreviewArea').innerHTML = `
-      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;"><button class="btn b-blue" onclick="downloadDepA4DirectPdf('depR15DocBox','Ripoti_Makamu_${id}')">💾 Pakua Faili la PDF (Download PDF)</button> <button class="btn b-green" onclick="window.print()">🖨️ Chapisha Ripoti (Print A4)</button></div>
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnR15" class="btn b-blue" onclick="downloadDepA4DirectPdf('depR15DocBox','Ripoti_Makamu_${id}','dlBtnR15')">💾 Pakua Faili la PDF (Download PDF)</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Chapisha Ripoti (Print A4)</button>
+      </div>
       <div id="depR15DocBox" class="a4-doc">
         <div>
           ${govHeaderDep('SGB/DEP/RPT/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0,10))}
@@ -819,23 +1027,67 @@
       </div>`;
   };
 
-  window.downloadDepA4DirectPdf = function(boxId, filePrefix) {
+  function triggerDirectFileDownload(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+  }
+
+  window.downloadDepA4DirectPdf = function(boxId, filePrefix, btnId) {
     const el = document.getElementById(boxId); if (!el) return;
-    const fName = String(filePrefix || 'Sangabuye_Deputy').replace(/[^a-zA-Z0-9]/g, '_') + '.pdf';
-    const runExport = () => {
-      const host = document.createElement('div');
-      host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
-      const clone = el.cloneNode(true);
-      clone.style.border = 'none'; clone.style.boxShadow = 'none'; clone.style.margin = '0'; clone.style.width = '760px';
-      host.appendChild(clone); document.body.appendChild(host);
-      window.html2pdf().set({ margin: 8, filename: fName, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(clone).save().then(() => host.remove());
+    const btn = btnId ? document.getElementById(btnId) : null;
+    if (btn) btn.innerText = '⏳ Inapakua PDF...';
+    const fName = String(filePrefix || 'Sangabuye_Deputy').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 42) + '.pdf';
+
+    const binaryMultiPageFallback = () => {
+      const allLines = String(el.innerText || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const pages = [];
+      for (let i = 0; i < allLines.length; i += 52) pages.push(allLines.slice(i, i + 52));
+      const esc = s => String(s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      const pCount = pages.length || 1, fontObj = 3 + pCount * 2, objs = [];
+      objs[1] = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+      const kids = [];
+      pages.forEach((pg, idx) => {
+        const pObj = 3 + idx * 2, cObj = pObj + 1; kids.push(pObj + ' 0 R');
+        let st = 'BT\n/F1 9 Tf\n34 800 Td\n13 TL\n';
+        pg.forEach((ln, li) => { st += (li === 0 ? '' : 'T*\n') + '(' + esc(ln.slice(0, 98)) + ') Tj\n'; });
+        st += 'ET';
+        objs[pObj] = pObj + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ' + cObj + ' 0 R /Resources << /Font << /F1 ' + fontObj + ' 0 R >> >> >>\nendobj\n';
+        objs[cObj] = cObj + ' 0 obj\n<< /Length ' + st.length + ' >>\nstream\n' + st + '\nendstream\nendobj\n';
+      });
+      objs[2] = '2 0 obj\n<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pCount + ' >>\nendobj\n';
+      objs[fontObj] = fontObj + ' 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
+      let pdf = '%PDF-1.4\n', off = [0];
+      for (let i = 1; i <= fontObj; i++) { off[i] = pdf.length; pdf += objs[i]; }
+      const xr = pdf.length; pdf += 'xref\n0 ' + (fontObj + 1) + '\n0000000000 65535 f \n';
+      for (let i = 1; i <= fontObj; i++) pdf += String(off[i]).padStart(10, '0') + ' 00000 n \n';
+      pdf += 'trailer\n<< /Size ' + (fontObj + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+      triggerDirectFileDownload(new Uint8Array([...pdf].map(c => c.charCodeAt(0))), fName, 'application/pdf');
+      if (btn) btn.innerText = '💾 Pakua Faili la PDF';
     };
-    if (typeof window.html2pdf !== 'undefined') runExport();
+
+    const runHtml2Pdf = () => {
+      try {
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
+        const clone = el.cloneNode(true);
+        clone.style.border = 'none'; clone.style.boxShadow = 'none'; clone.style.margin = '0'; clone.style.width = '760px'; clone.style.minHeight = 'auto';
+        host.appendChild(clone); document.body.appendChild(host);
+        window.html2pdf().set({ margin: 8, filename: fName, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(clone).save().then(() => {
+          host.remove(); if (btn) btn.innerText = '💾 Pakua Faili la PDF';
+        }).catch(() => { host.remove(); binaryMultiPageFallback(); });
+      } catch (e) { binaryMultiPageFallback(); }
+    };
+
+    if (typeof window.html2pdf !== 'undefined') runHtml2Pdf();
     else {
       const s = document.createElement('script');
       s.src = 'https://cloudflare.com';
-      s.onload = runExport;
-      s.onerror = () => window.print();
+      s.onload = runHtml2Pdf;
+      s.onerror = binaryMultiPageFallback;
       document.head.appendChild(s);
     }
   };
@@ -855,8 +1107,12 @@
   window.printClearanceA4 = function(stName) {
     const rec = safeReadDep('student_clearances').find(c => (c.student_name || '').toLowerCase() === stName.toLowerCase()) || { student_name: stName };
     document.getElementById('depClrPrintArea').innerHTML = `
-      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;"><button class="btn b-green" onclick="window.print()">🖨️ Print Clearance (A4)</button></div>
-      <div class="a4-doc">
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf('depClrDocBox','Clearance_${rec.student_name}','dlBtnClr')">💾 Pakua Faili la PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
+      <div id="depClrDocBox" class="a4-doc">
         <div>
           ${govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0,10))}
           <p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: HATI YA CLEARANCE YA MWANAFUNZI — ${String(rec.student_name).toUpperCase()}</p>
@@ -881,9 +1137,7 @@
       if (b) b.innerHTML = '☀️ Mwanga wa Mchana';
     }
     refreshDepBadge();
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      try { await SGB.pullFromCloud(true); } catch (e) {}
-    }
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
     openDepTab('dashboard', document.querySelector('.tab-btn'));
   });
 </script>
