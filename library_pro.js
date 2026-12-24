@@ -102,7 +102,7 @@
 })();
 
 
-// 5. RIPOTI 15 ZA MAKTABA ZENYE RANGI ZA KUVUTIA, VICHUJIO VYOTE, MUHURI & PAKUA PDF
+// 5. RIPOTI 15 ZA MAKTABA (JINSIA M/F, JINA HALISI LA KITABU + KATEGORIA, SOMO & DIRECT PDF DOWNLOAD)
 (function() {
   const LIB_REPORTS_15 = [
     { id: 1, title: '1. Taarifa Kuu ya Hali ya Maktaba na Idadi ya Vitabu (Executive Summary)' },
@@ -114,7 +114,7 @@
     { id: 7, title: '7. Taarifa ya Vitabu Vilivyoazimwa na Walimu (Teachers Book Loans)' },
     { id: 8, title: '8. Taarifa ya Vitabu Vilivyoazimwa na Wanafunzi (Students Book Loans)' },
     { id: 9, title: '9. Uchambuzi wa Uazimaji Vitabu Kwa Kila Darasa / Kidato (Loans by Class)' },
-    { id: 10, title: '10. Uchambuzi wa Vitabu Kwa Kila Somo / Kategoria (Books by Subject)' },
+    { id: 10, title: '10. Uchambuzi wa Vitabu Vilivyopo Kwa Kila Somo (Available Books by Subject)' },
     { id: 11, title: '11. Taarifa ya Vitabu Vilivyopo Rafuni (Available Shelf Stock)' },
     { id: 12, title: '12. Taarifa ya Vitabu Vilivyoisha Rafuni (Out of Stock / All Issued)' },
     { id: 13, title: '13. Vitabu Vinavyoazimwa Zaidi Shuleni (Most Borrowed Books Ranking)' },
@@ -142,41 +142,49 @@
     });
   }
 
-  function buildStudentLookupMap() {
-    const map = new Map();
-    [...readLibDataSafe('academic_students'), ...readLibDataSafe('students'), ...readLibDataSafe('library_members')].forEach(s => {
-      const nm = String(s.full_name || s.name || '').trim().toLowerCase();
-      if (!nm) return;
-      const gRaw = String(s.gender || '').trim().toUpperCase();
-      const gender = gRaw.startsWith('F') ? 'F' : (gRaw.startsWith('M') ? 'M' : '-');
-      map.set(nm, {
-        class_name: s.class_name || s.class_dept || s.form || '-',
-        gender: gender,
-        role: s.role || 'Mwanafunzi'
-      });
-    });
-    return map;
+  function normGenderVal(g) {
+    const u = String(g || '').trim().toUpperCase();
+    if (!u || u === '-') return '-';
+    if (u.startsWith('F') || u.includes('KIKE') || u.includes('MSICHANA') || u.includes('GIRL') || u.includes('WOMAN')) return 'F';
+    if (u.startsWith('M') || u.includes('KIUME') || u.includes('MVULANA') || u.includes('BOY') || u.includes('MAN')) return 'M';
+    return '-';
   }
 
-  function buildBookSubjectMap() {
-    const map = new Map();
-    readLibDataSafe('library_books').forEach(b => {
-      const t = String(b.title || '').trim().toLowerCase();
-      const c = String(b.barcode || '').trim().toLowerCase();
-      const subj = (b.category || b.subject || 'Nyingine').trim();
-      if (t) map.set(t, subj);
-      if (c) map.set(c, subj);
-    });
-    return map;
+  function buildStudentLookupMap() {
+    const byName = new Map();
+    const byId = new Map();
+    const ingest = (s) => {
+      if (!s) return;
+      const nm = String(s.full_name || s.name || '').trim();
+      const id = String(s.prem_no || s.member_id || s.reg_no || s.username || '').trim();
+      const g = normGenderVal(s.gender || s.sex || s.jinsia);
+      const cls = String(s.class_name || s.class_dept || s.form || s.department || '-').trim();
+      const role = String(s.role || '').trim();
+      const obj = { class_name: cls, gender: g, role: role };
+      if (nm) {
+        const old = byName.get(nm.toLowerCase()) || {};
+        byName.set(nm.toLowerCase(), {
+          class_name: cls !== '-' ? cls : (old.class_name || '-'),
+          gender: g !== '-' ? g : (old.gender || '-'),
+          role: role || old.role || 'Mwanafunzi'
+        });
+      }
+      if (id && id !== '-') byId.set(id.toLowerCase(), obj);
+    };
+
+    readLibDataSafe('academic_students').forEach(ingest);
+    readLibDataSafe('students').forEach(ingest);
+    readLibDataSafe('users_profile').forEach(ingest);
+    readLibDataSafe('library_members').forEach(ingest);
+    return { byName, byId };
   }
 
   function inferSubjectFromText(bookTitle, savedSubj) {
-    if (savedSubj && savedSubj !== 'Nyingine' && savedSubj !== '-') return savedSubj;
-    const t = String(bookTitle || '').toLowerCase();
+    const combined = (String(bookTitle || '') + ' ' + String(savedSubj || '')).toLowerCase();
     const dict = [
       ['Biolojia / Biology', ['bio', 'biolojia', 'biology']],
-      ['Kemia / Chemistry', ['chem', 'kemia', 'chemistry']],
       ['Fizikia / Physics', ['phys', 'fizikia', 'physics']],
+      ['Kemia / Chemistry', ['chem', 'kemia', 'chemistry']],
       ['Hisabati / Mathematics', ['math', 'hisabati', 'hesabu', 'bam']],
       ['Kiswahili', ['kisw', 'kiswahili', 'fasihi']],
       ['Kiingereza / English', ['eng', 'english', 'literature']],
@@ -188,30 +196,63 @@
       ['Tehama / Computer', ['comp', 'ics', 'tehama', 'computer']]
     ];
     for (const [label, keys] of dict) {
-      if (keys.some(k => t.includes(k))) return label;
+      if (keys.some(k => combined.includes(k))) return label;
     }
-    return savedSubj || 'Somo Lingine';
+    return (savedSubj && savedSubj !== '-') ? savedSubj : 'Somo Lingine';
+  }
+
+  function formatFullBookDisplay(title, category) {
+    const t = String(title || '-').trim();
+    const c = String(category || '').trim();
+    if (!c || c === '-' || t.toLowerCase().includes('(' + c.toLowerCase() + ')')) return t;
+    return t + ' (' + c + ')';
+  }
+
+  function getEnrichedLibraryBooks() {
+    return readLibDataSafe('library_books').map(b => {
+      const rawTitle = String(b.title || b.book_title || b.name || '-').trim();
+      const rawCat = String(b.category || b.subject || 'Sayansi / Taaluma').trim();
+      const tot = Number(b.total_copies ?? b.copies ?? b.qty ?? 0);
+      const avail = Number(b.available_copies ?? b.available ?? tot);
+      return {
+        ...b,
+        raw_title: rawTitle,
+        raw_cat: rawCat,
+        full_book_name: formatFullBookDisplay(rawTitle, rawCat),
+        inferred_subj: inferSubjectFromText(rawTitle, rawCat),
+        total_copies: tot,
+        available_copies: avail
+      };
+    });
   }
 
   function getEnrichedLibraryLoans() {
-    const stMap = buildStudentLookupMap();
-    const bkSubjMap = buildBookSubjectMap();
-    const rawLoans = [...readLibDataSafe('library_loans'), ...readLibDataSafe('library_issues'), ...readLibDataSafe('book_loans')];
+    const { byName, byId } = buildStudentLookupMap();
+    const books = getEnrichedLibraryBooks();
+    const bkMap = new Map();
+    books.forEach(b => {
+      bkMap.set(b.raw_title.toLowerCase(), b);
+      if (b.barcode) bkMap.set(String(b.barcode).toLowerCase(), b);
+    });
 
+    const rawLoans = [...readLibDataSafe('library_loans'), ...readLibDataSafe('library_issues'), ...readLibDataSafe('book_loans')];
     return rawLoans.map(l => {
       const name = String(l.borrower_name || l.member_name || l.student_name || l.full_name || '-').trim();
-      const prof = stMap.get(name.toLowerCase()) || {};
+      const memId = String(l.member_id || l.prem_no || '').trim();
+      const prof = byName.get(name.toLowerCase()) || byId.get(memId.toLowerCase()) || {};
+
       const rawInfo = String(l.borrower_info || l.class_dept || l.class_name || l.role || prof.class_name || '-').trim();
       const isTeacher = l.person_type === 'TEACHER' || rawInfo.toLowerCase().includes('mwalimu') || rawInfo.toLowerCase().includes('teacher') || String(prof.role || '').toLowerCase().includes('mwalimu');
       const roleLabel = isTeacher ? 'Mwalimu' : 'Mwanafunzi';
-      const classLabel = prof.class_name && prof.class_name !== '-' ? prof.class_name : rawInfo;
-      const gRaw = String(l.gender || prof.gender || '').toUpperCase();
-      const gender = gRaw.startsWith('F') ? 'F' : (gRaw.startsWith('M') ? 'M' : '-');
+      const classLabel = (prof.class_name && prof.class_name !== '-') ? prof.class_name : rawInfo;
+      const gender = normGenderVal(l.gender || l.sex || prof.gender);
 
-      const bkTitle = String(l.book_title || l.title || l.book_name || '-').trim();
+      const rawBkTitle = String(l.book_title || l.title || l.book_name || '-').trim();
       const bCode = String(l.barcode || l.book_code || '-').trim();
-      const rawSubj = l.subject || l.category || bkSubjMap.get(bkTitle.toLowerCase()) || bkSubjMap.get(bCode.toLowerCase()) || '';
-      const subject = inferSubjectFromText(bkTitle, rawSubj);
+      const bkObj = bkMap.get(rawBkTitle.toLowerCase()) || bkMap.get(bCode.toLowerCase()) || {};
+      const catLabel = l.category || l.subject || bkObj.raw_cat || '';
+      const fullBookName = bkObj.full_book_name || formatFullBookDisplay(rawBkTitle, catLabel);
+      const subject = bkObj.inferred_subj || inferSubjectFromText(rawBkTitle, catLabel);
 
       return {
         borrower_name: name,
@@ -219,8 +260,7 @@
         person_type: isTeacher ? 'TEACHER' : 'STUDENT',
         role_label: roleLabel,
         class_dept: classLabel,
-        full_position: isTeacher ? ('Mwalimu (' + classLabel + ')') : ('Mwanafunzi — ' + classLabel),
-        book_title: bkTitle,
+        full_book_name: fullBookName,
         barcode: bCode,
         subject: subject,
         borrow_date: String(l.borrow_date || l.issue_date || l.created_at || '').slice(0, 10),
@@ -261,12 +301,12 @@
     const old = document.getElementById('sgbLib15ReportsModal');
     if (old) old.remove();
 
-    const books = readLibDataSafe('library_books');
+    const books = getEnrichedLibraryBooks();
     const loans = getEnrichedLibraryLoans();
     const subjectsSet = new Set([
-      'Biolojia / Biology', 'Kemia / Chemistry', 'Fizikia / Physics', 'Hisabati / Mathematics',
+      'Fizikia / Physics', 'Biolojia / Biology', 'Kemia / Chemistry', 'Hisabati / Mathematics',
       'Kiswahili', 'Kiingereza / English', 'Jiografia / Geography', 'Historia / History', 'Uraia / Civics',
-      ...books.map(b => inferSubjectFromText(b.title, b.category || b.subject)),
+      ...books.map(b => b.inferred_subj),
       ...loans.map(l => l.subject)
     ]);
 
@@ -293,7 +333,7 @@
         '</div>' +
 
         '<div style="display:grid;grid-template-columns:1.1fr 1fr 0.9fr 0.8fr 1.3fr auto;gap:7px;background:#eff6ff;padding:9px 10px;border:1px solid #93c5fd;border-radius:8px;margin-bottom:12px;align-items:end;">' +
-          '<div><label style="font-size:11px;font-weight:bold;color:#1e3a8a;">Somo (Mf. Biolojia):</label><select id="l15Subj" onchange="renderLib15ReportDoc()" style="width:100%;padding:6.5px;border:1px solid #93c5fd;border-radius:5px;font-size:12px;"><option value="ALL">Masomo Yote</option>' + Array.from(subjectsSet).map(s => '<option value="' + s + '">' + s + '</option>').join('') + '</select></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;color:#1e3a8a;">Somo (Mf. Fizikia / Biolojia):</label><select id="l15Subj" onchange="renderLib15ReportDoc()" style="width:100%;padding:6.5px;border:1px solid #93c5fd;border-radius:5px;font-size:12px;"><option value="ALL">Masomo Yote</option>' + Array.from(subjectsSet).map(s => '<option value="' + s + '">' + s + '</option>').join('') + '</select></div>' +
           '<div><label style="font-size:11px;font-weight:bold;color:#1e3a8a;">Darasa / Mkondo:</label><select id="l15Class" onchange="renderLib15ReportDoc()" style="width:100%;padding:6.5px;border:1px solid #93c5fd;border-radius:5px;font-size:12px;">' + buildLib15ClassOpts() + '</select></div>' +
           '<div><label style="font-size:11px;font-weight:bold;color:#1e3a8a;">Kundi:</label><select id="l15Role" onchange="renderLib15ReportDoc()" style="width:100%;padding:6.5px;border:1px solid #93c5fd;border-radius:5px;font-size:12px;"><option value="ALL">Wote (Walimu & Wanafunzi)</option><option value="STUDENT">Wanafunzi Pekee</option><option value="TEACHER">Walimu Pekee</option></select></div>' +
           '<div><label style="font-size:11px;font-weight:bold;color:#1e3a8a;">Jinsia:</label><select id="l15Gender" onchange="renderLib15ReportDoc()" style="width:100%;padding:6.5px;border:1px solid #93c5fd;border-radius:5px;font-size:12px;"><option value="ALL">Zote (M & F)</option><option value="M">Wavulana / Wanaume (M)</option><option value="F">Wasichana / Wanawake (F)</option></select></div>' +
@@ -329,12 +369,9 @@
     const meta = LIB_REPORTS_15.find(x => x.id === id) || LIB_REPORTS_15[0];
     const todayStr = new Date().toISOString().slice(0, 10);
 
-    const books = readLibDataSafe('library_books').map(b => ({
-      ...b,
-      inferred_subj: inferSubjectFromText(b.title, b.category || b.subject)
-    })).filter(b =>
+    const books = getEnrichedLibraryBooks().filter(b =>
       (subjF === 'ALL' || b.inferred_subj === subjF) &&
-      (!q || (b.title || '').toLowerCase().includes(q) || (b.barcode || '').toLowerCase().includes(q))
+      (!q || b.full_book_name.toLowerCase().includes(q) || (b.barcode || '').toLowerCase().includes(q))
     );
 
     const loans = getEnrichedLibraryLoans().filter(l =>
@@ -344,14 +381,14 @@
       (roleF === 'ALL' || l.person_type === roleF) &&
       (genF === 'ALL' || l.gender === genF) &&
       matchLib15Class(l.class_dept, clsF) &&
-      (!q || l.borrower_name.toLowerCase().includes(q) || l.book_title.toLowerCase().includes(q) || l.barcode.toLowerCase().includes(q))
+      (!q || l.borrower_name.toLowerCase().includes(q) || l.full_book_name.toLowerCase().includes(q) || l.barcode.toLowerCase().includes(q))
     );
 
-    const stMap = buildStudentLookupMap();
+    const { byName } = buildStudentLookupMap();
     const members = readLibDataSafe('library_members').map(m => {
-      const prof = stMap.get(String(m.full_name || '').trim().toLowerCase()) || {};
-      const gRaw = String(m.gender || prof.gender || '').toUpperCase();
-      return { ...m, gender: gRaw.startsWith('F') ? 'F' : (gRaw.startsWith('M') ? 'M' : '-') };
+      const prof = byName.get(String(m.full_name || '').trim().toLowerCase()) || {};
+      const g = normGenderVal(m.gender || m.sex || prof.gender);
+      return { ...m, gender: g };
     }).filter(m =>
       matchLib15Class(m.class_dept, clsF) &&
       (genF === 'ALL' || m.gender === genF) &&
@@ -360,8 +397,8 @@
     );
 
     const totTitles = books.length;
-    const totCopies = books.reduce((s, b) => s + Number(b.total_copies || 0), 0);
-    const availCopies = books.reduce((s, b) => s + Number(b.available_copies ?? b.total_copies ?? 0), 0);
+    const totCopies = books.reduce((s, b) => s + b.total_copies, 0);
+    const availCopies = books.reduce((s, b) => s + b.available_copies, 0);
     const activeLoans = loans.filter(l => l.status !== 'RETURNED');
     const overdueLoans = activeLoans.filter(l => l.due_date && l.due_date < todayStr);
     const returnedLoans = loans.filter(l => l.status === 'RETURNED');
@@ -391,10 +428,10 @@
         '<tr><td style="border:1px solid #cbd5e1;padding:6px;">6</td><td style="border:1px solid #cbd5e1;padding:6px;">Vitabu Vilivyopitiliza Muda wa Kurejesha (Overdue)</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;color:#dc2626;"><b>' + overdueLoans.length + '</b></td></tr>'
       ], 'TAARIFA IMEKAGULIWA NA KUTHIBITISHWA NA OFISI YA MAKTABA');
     } else if (id === 2 || id === 11 || id === 12) {
-      const sub = id === 11 ? books.filter(b => Number(b.available_copies || 0) > 0) : (id === 12 ? books.filter(b => Number(b.available_copies || 0) === 0) : books);
-      bodyHtml = tbl(['Na.', 'Barcode', 'Jina la Kitabu', 'Somo / Kategoria', 'Rafu', 'Jumla', 'Zilizopo'],
-        sub.map((b, i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (b.barcode || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (b.title || '-') + '</b></td><td style="border:1px solid #cbd5e1;padding:5px;">' + b.inferred_subj + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (b.shelf || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (b.total_copies || 0) + '</td><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;color:#059669;"><b>' + (b.available_copies || 0) + '</b></td></tr>'),
-        'JUMLA YA VITABU KWENYE ORODHA HII: ' + sub.length);
+      const sub = id === 11 ? books.filter(b => b.available_copies > 0) : (id === 12 ? books.filter(b => b.available_copies === 0) : books);
+      bodyHtml = tbl(['Na.', 'Barcode', 'Jina Kamili la Kitabu (Kategoria)', 'Somo', 'Rafu', 'Jumla', 'Zilizopo'],
+        sub.map((b, i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (b.barcode || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;"><b>' + b.full_book_name + '</b></td><td style="border:1px solid #cbd5e1;padding:5px;">' + b.inferred_subj + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (b.shelf || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + b.total_copies + '</td><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;color:#059669;"><b>' + b.available_copies + '</b></td></tr>'),
+        'JUMLA YA VITABU KWENYE ORODHA HII: ' + sub.length + ' | JUMLA YA NAKALA ZILIZOPO RAFUNI: ' + sub.reduce((s, x) => s + x.available_copies, 0));
     } else if (id === 9) {
       const map = {};
       loans.forEach(l => { const k = l.class_dept || '-'; map[k] = (map[k] || 0) + 1; });
@@ -405,24 +442,25 @@
       const map = {};
       books.forEach(b => {
         const s = b.inferred_subj;
-        if (!map[s]) map[s] = { titles: 0, tot: 0, avail: 0 };
+        if (!map[s]) map[s] = { titles: 0, tot: 0, avail: 0, bookNames: [] };
         map[s].titles++;
-        map[s].tot += Number(b.total_copies || 0);
-        map[s].avail += Number(b.available_copies || 0);
+        map[s].tot += b.total_copies;
+        map[s].avail += b.available_copies;
+        map[s].bookNames.push(b.full_book_name + ' [' + b.available_copies + '/' + b.total_copies + ']');
       });
-      bodyHtml = tbl(['Na.', 'Somo / Kategoria', 'Majina ya Vitabu', 'Jumla ya Nakala', 'Nakala Zilizopo'],
-        Object.entries(map).map(([k, v], i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:6px;"><b>' + k + '</b></td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' + v.titles + '</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' + v.tot + '</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;color:#059669;"><b>' + v.avail + '</b></td></tr>'),
-        'JUMLA KUU YA NAKALA MAKTABA: ' + totCopies);
+      bodyHtml = tbl(['Na.', 'Somo', 'Vitabu Vilivyopo & Idadi (Zilizopo/Jumla)', 'Jumla Nakala', 'Zilizopo Rafuni'],
+        Object.entries(map).map(([k, v], i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:6px;"><b>' + k + '</b></td><td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">' + v.bookNames.join('<br>') + '</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' + v.tot + '</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;color:#059669;"><b>' + v.avail + '</b></td></tr>'),
+        'JUMLA KUU YA NAKALA ZILIZOPO RAFUNI (MASOMO YOTE): ' + availCopies + ' kati ya ' + totCopies);
     } else if (id === 13) {
       const map = {};
-      loans.forEach(l => { map[l.book_title] = (map[l.book_title] || 0) + 1; });
+      loans.forEach(l => { map[l.full_book_name] = (map[l.full_book_name] || 0) + 1; });
       const ranked = Object.entries(map).sort((a, b) => b[1] - a[1]);
-      bodyHtml = tbl(['Nafasi', 'Jina la Kitabu', 'Idadi ya Mara Kilichoazimwa'],
+      bodyHtml = tbl(['Nafasi', 'Jina Kamili la Kitabu (Kategoria)', 'Idadi ya Mara Kilichoazimwa'],
         ranked.map(([k, v], i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:6px;"><b>' + k + '</b></td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;"><b>' + v + '</b></td></tr>'),
         'JUMLA YA VITABU VILIVYOTUMIKA: ' + ranked.length);
     } else if (id === 14) {
       bodyHtml = tbl(['Na.', 'ID Maktaba / PREM', 'Jina Kamili', 'Jinsia', 'Nafasi', 'Darasa / Idara'],
-        members.map((m, i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (m.member_id || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (m.full_name || '-') + '</b></td><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + m.gender + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (m.role || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (m.class_dept || '-') + '</td></tr>'),
+        members.map((m, i) => '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '"><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (m.member_id || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;"><b>' + (m.full_name || '-') + '</b></td><td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><b>' + m.gender + '</b></td><td style="border:1px solid #cbd5e1;padding:5px;">' + (m.role || '-') + '</td><td style="border:1px solid #cbd5e1;padding:5px;">' + (m.class_dept || '-') + '</td></tr>'),
         'JUMLA YA WANACHAMA WALIOSAJILIWA MAKTABA: ' + members.length);
     } else {
       let sub = loans;
@@ -432,7 +470,7 @@
       else if (id === 7) sub = loans.filter(l => l.person_type === 'TEACHER');
       else if (id === 8) sub = loans.filter(l => l.person_type === 'STUDENT');
 
-      bodyHtml = tbl(['Na.', 'Jina Kamili', 'Jinsia', 'Nafasi & Kidato', 'Kitabu & Somo', 'Tarehe Azima', 'Mwisho / Rejesha', 'Hali'],
+      bodyHtml = tbl(['Na.', 'Jina Kamili', 'Jinsia', 'Nafasi & Kidato', 'Jina Kamili la Kitabu (Kategoria)', 'Tarehe Azima', 'Mwisho / Rejesha', 'Hali'],
         sub.map((l, i) => {
           const statusHtml = l.status === 'RETURNED'
             ? '<span style="color:#059669;font-weight:bold;">✅ Amerejesha' + (l.returned_date ? ' (' + l.returned_date + ')' : '') + '</span>'
@@ -442,9 +480,9 @@
           return '<tr style="' + (i % 2 ? 'background:#f8fafc;' : '') + '">' +
             '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (i + 1) + '</td>' +
             '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + l.borrower_name + '</b></td>' +
-            '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + l.gender + '</td>' +
+            '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;"><b>' + l.gender + '</b></td>' +
             '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + l.role_label + '</b> — ' + l.class_dept + '</td>' +
-            '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + l.book_title + '</b><br><small style="color:#1e3a8a;">Somo: ' + l.subject + '</small></td>' +
+            '<td style="border:1px solid #cbd5e1;padding:5px;"><b>' + l.full_book_name + '</b><br><small style="color:#1e3a8a;">Somo: ' + l.subject + '</small></td>' +
             '<td style="border:1px solid #cbd5e1;padding:5px;">' + (l.borrow_date || '-') + '</td>' +
             '<td style="border:1px solid #cbd5e1;padding:5px;">' + (l.status === 'RETURNED' ? (l.returned_date || l.due_date || '-') : (l.due_date || '-')) + '</td>' +
             '<td style="border:1px solid #cbd5e1;padding:5px;">' + statusHtml + '</td>' +
@@ -473,11 +511,11 @@
 
         '<div style="text-align:center;border-bottom:3px double #064e3b;padding-bottom:10px;margin-bottom:14px;">' +
           '<div style="font-weight:bold;font-size:13px;color:#0f294a;">JAMHURI YA MUUNGANO WA TANZANIA</div>' +
-          '<div style="font-weight:bold;font-size:13px;color:#0f294a;">OFISI YA RAIS – TAMISEMI</div>' +
+          '<div style="font-weight:bold;font-size:13px;color:#0f294a;">OFISI YA WAZIRI MKUU – TAMISEMI</div>' +
           '<div style="font-weight:bold;font-size:18px;color:#064e3b;margin:3px 0;">SHULE YA SEKONDARI SANGABUYE</div>' +
           '<div style="font-size:12px;color:#334155;">S.L.P 11898, HALMASHAURI YA MANISPAA YA ILEMELA – MWANZA | SIMU: 0784 755 173</div>' +
           '<div style="display:inline-block;background:#064e3b;color:#fff;font-weight:bold;font-size:13.5px;padding:5px 16px;border-radius:4px;margin-top:8px;">' + meta.title.toUpperCase() + '</div>' +
-          '<div style="font-size:11.5px;margin-top:5px;color:#1e293b;"><b>Muda:</b> ' + periodLabel + ' &nbsp;|&nbsp; <b>Somo:</b> ' + subjF + ' &nbsp;|&nbsp; <b>Darasa:</b> ' + clsF + ' &nbsp;|&nbsp; <b>Tarehe:</b> ' + todayDisplay + '</div>' +
+          '<div style="font-size:11.5px;margin-top:5px;color:#1e293b;"><b>Muda:</b> ' + periodLabel + ' &nbsp;|&nbsp; <b>Somo:</b> ' + subjF + ' &nbsp;|&nbsp; <b>Darasa:</b> ' + clsF + ' &nbsp;|&nbsp; <b>Jinsia:</b> ' + genF + ' &nbsp;|&nbsp; <b>Tarehe:</b> ' + todayDisplay + '</div>' +
         '</div>' +
 
         bodyHtml +
@@ -504,6 +542,7 @@
     btn.style.background = hide ? '#1d4ed8' : '#475569';
   };
 
+  // UPAKUZI HALISI WA FAILI LA .PDF (HTML2PDF CDN + FALLBACK YA BLOB FILE)
   window.downloadLib15DirectPdf = function(titleStr) {
     const docEl = document.getElementById('l15PrintableDoc');
     const dlBtn = document.getElementById('l15PdfDlBtn');
@@ -515,33 +554,45 @@
     clone.style.border = 'none';
     clone.style.margin = '0';
     clone.style.width = '760px';
+    clone.style.background = '#ffffff';
 
     const fileName = 'Ripoti_Maktaba_' + String(titleStr || 'Sangabuye').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35) + '.pdf';
 
     const runExport = () => {
-      html2pdf().set({
-        margin: [8, 8, 8, 8],
-        filename: fileName,
-        image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, allowTaint: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(clone).save().then(() => {
-        if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-      }).catch(() => {
+      try {
+        window.html2pdf().set({
+          margin: [8, 8, 8, 8],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, allowTaint: true, logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(clone).save().then(() => {
+          if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
+        }).catch(() => {
+          if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
+          printLib15CleanA4(titleStr);
+        });
+      } catch (err) {
         if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
         printLib15CleanA4(titleStr);
-      });
+      }
     };
 
-    if (typeof html2pdf !== 'undefined') {
+    if (typeof window.html2pdf !== 'undefined') {
       runExport();
     } else {
       const s = document.createElement('script');
       s.src = 'https://cloudflare.com';
       s.onload = runExport;
       s.onerror = function() {
-        if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-        printLib15CleanA4(titleStr);
+        const s2 = document.createElement('script');
+        s2.src = 'https://jsdelivr.net';
+        s2.onload = runExport;
+        s2.onerror = function() {
+          if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
+          printLib15CleanA4(titleStr);
+        };
+        document.head.appendChild(s2);
       };
       document.head.appendChild(s);
     }
@@ -569,7 +620,7 @@
       btn.id = 'sgbLib15ReportsBtn';
       btn.type = 'button';
       btn.className = sampleBtn.className || '';
-      btn.innerHTML = '📊 Ripoti 15 za Maktaba (PDF)';
+      btn.innerHTML = '📊 Ripoti  za Maktaba (PDF)';
       btn.style.cssText = 'width:100%;text-align:left;background:linear-gradient(90deg,#065f46,#0d9488);color:#fff;border:1px solid #99f6e4;padding:10px 12px;margin-bottom:8px;border-radius:6px;font-weight:bold;font-size:12.5px;cursor:pointer;display:block;';
       btn.onclick = openLibrary15ReportsModal;
       sampleBtn.parentElement.prepend(btn);
