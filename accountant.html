@@ -46,7 +46,18 @@
     body.dark-eye input, body.dark-eye select, body.dark-eye textarea, body.dark-eye .word-editor { background: #1e293b !important; color: #f8fafc !important; border-color: #475569 !important; }
     body.dark-eye tbody tr:nth-child(even) { background: #1e293b !important; }
     body.dark-eye td { border-color: #334155 !important; color: #f1f5f9 !important; }
+  // VITUFE VYA MWANGA (EYE-CARE) NA KUBADILI LUGHA (SW / EN) CHINI YA MENYU YA KUSHOTO
+  window.toggleDepEyeMode = function() {
+    const next = !(localStorage.getItem('sgb_dep_dark') === '1');
+    localStorage.setItem('sgb_dep_dark', next ? '1' : '0');
+    document.body.classList.toggle('dark-eye', next);
+    const btn = document.getElementById('depSbLightBtn');
+    if (btn) btn.innerHTML = next ? '☀️ Mwanga wa Mchana' : '🌙 Hali ya Usiku (Mwanga)';
+  };
 
+  window.setDepBrightnessLevel = function(val) {
+    document.body.style.filter = 'brightness(' + val + '%)';
+  };
   </style>
 </head>
 <script src="auto_translator.js"></script>
@@ -1769,6 +1780,7 @@
   window.setDepBrightnessLevel = function(val) {
     document.body.style.filter = 'brightness(' + val + '%)';
   };
+  <script src="accountant_reams_pro.js?v=4"></script>
 </script>
 <script src="accountant_reams_pro.js?v=4"></script>
 <script src="payment_sms_whatsapp_pro.js?v=9"></script>
