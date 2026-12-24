@@ -542,61 +542,90 @@
     btn.style.background = hide ? '#1d4ed8' : '#475569';
   };
 
-  // UPAKUZI HALISI WA FAILI LA .PDF (CDN SAHIHI + BINARY PDF BLOB FALLBACK — HAIFUNGUI PRINT KAMWE!)
+  // UPAKUZI HALISI WA PDF YA KURASA ZOTE (MULTI-PAGE A4) KWA MWONEKANO KAMILI WA RIPOTI
   window.downloadLib15DirectPdf = function(titleStr) {
     const docEl = document.getElementById('l15PrintableDoc');
     const dlBtn = document.getElementById('l15PdfDlBtn');
     if (!docEl) return;
-    if (dlBtn) dlBtn.innerText = '⏳ Inapakua Faili la PDF...';
+    if (dlBtn) dlBtn.innerText = '⏳ Inatengeneza PDF ya Kurasa Zote...';
 
+    // Klonisha hati halisi na ondoa vitufe visivyohitajika kwenye PDF
     const clone = docEl.cloneNode(true);
     clone.querySelectorAll('.no-print-l15').forEach(el => el.remove());
     clone.style.border = 'none';
     clone.style.margin = '0';
-    clone.style.width = '750px';
+    clone.style.padding = '12px';
+    clone.style.width = '760px';
+    clone.style.maxWidth = '760px';
     clone.style.background = '#ffffff';
+    clone.style.boxSizing = 'border-box';
 
-    const fileName = 'Ripoti_Maktaba_' + String(titleStr || 'Sangabuye').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35) + '.pdf';
+    // Hakikisha mistari ya majedwali haikatiki katikati ya ukurasa mmoja kwenda mwingine
+    clone.querySelectorAll('tr').forEach(tr => {
+      tr.style.pageBreakInside = 'avoid';
+      tr.style.breakInside = 'avoid';
+    });
 
-    // Mbadala wa ndani wa kutengeneza faili halisi la .pdf moja kwa moja bila intaneti/CDN
-    const downloadNativeBinaryPdfFallback = () => {
-      const lines = [
+    const fileName = 'Ripoti_Maktaba_' + String(titleStr || 'Sangabuye').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40) + '.pdf';
+
+    // Mbadala wa Multi-Page PDF kama intaneti ikikata kabisa
+    const downloadMultiPageTextPdfFallback = () => {
+      const allLines = [
         'JAMHURI YA MUUNGANO WA TANZANIA - OFISI YA RAIS (TAMISEMI)',
         'SHULE YA SEKONDARI SANGABUYE (S.L.P 11898, ILEMELA - MWANZA)',
         String(titleStr || 'RIPOTI YA MAKTABA').toUpperCase(),
-        '---------------------------------------------------------------------'
+        '=========================================================================='
       ];
       clone.querySelectorAll('tr').forEach(tr => {
         const rowTxt = Array.from(tr.querySelectorAll('th,td')).map(c => c.innerText.replace(/\s+/g, ' ').trim()).join(' | ');
-        if (rowTxt) lines.push(rowTxt);
+        if (rowTxt) allLines.push(rowTxt);
       });
-      lines.push('---------------------------------------------------------------------');
-      lines.push('Imetolewa na Ofisi ya Maktaba - K.n.y. MKUU WA SHULE');
+      allLines.push('==========================================================================');
+      allLines.push('Imetolewa na Ofisi ya Maktaba - K.n.y. MKUU WA SHULE');
+
+      const linesPerPage = 54;
+      const pages = [];
+      for (let i = 0; i < allLines.length; i += linesPerPage) {
+        pages.push(allLines.slice(i, i + linesPerPage));
+      }
 
       const escPdf = (s) => String(s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-      let contentStream = 'BT\n/F1 9 Tf\n36 800 Td\n13 TL\n';
-      lines.slice(0, 56).forEach((ln, idx) => {
-        contentStream += (idx === 0 ? '' : 'T*\n') + '(' + escPdf(ln.slice(0, 95)) + ') Tj\n';
-      });
-      contentStream += 'ET';
+      const pageCount = pages.length;
+      const fontObjNum = 3 + pageCount * 2;
+      const objs = [];
+      objs[1] = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+      const kids = [];
 
-      const objs = [
-        '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-        '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-        '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
-        '4 0 obj\n<< /Length ' + contentStream.length + ' >>\nstream\n' + contentStream + '\nendstream\nendobj\n',
-        '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'
-      ];
+      pages.forEach((pgLines, idx) => {
+        const pageObjNum = 3 + idx * 2;
+        const contentObjNum = pageObjNum + 1;
+        kids.push(pageObjNum + ' 0 R');
+
+        let stream = 'BT\n/F1 8.5 Tf\n32 805 Td\n13 TL\n';
+        pgLines.forEach((ln, li) => {
+          stream += (li === 0 ? '' : 'T*\n') + '(' + escPdf(ln.slice(0, 102)) + ') Tj\n';
+        });
+        stream += 'T*\n(Ukurasa ' + (idx + 1) + ' kati ya ' + pageCount + ') Tj\nET';
+
+        objs[pageObjNum] = pageObjNum + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ' + contentObjNum + ' 0 R /Resources << /Font << /F1 ' + fontObjNum + ' 0 R >> >> >>\nendobj\n';
+        objs[contentObjNum] = contentObjNum + ' 0 obj\n<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream\nendobj\n';
+      });
+
+      objs[2] = '2 0 obj\n<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pageCount + ' >>\nendobj\n';
+      objs[fontObjNum] = fontObjNum + ' 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
 
       let pdf = '%PDF-1.4\n';
       const offsets = [0];
-      objs.forEach(o => { offsets.push(pdf.length); pdf += o; });
+      for (let i = 1; i <= fontObjNum; i++) {
+        offsets[i] = pdf.length;
+        pdf += objs[i];
+      }
       const xrefPos = pdf.length;
-      pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
-      for (let i = 1; i <= objs.length; i++) {
+      pdf += 'xref\n0 ' + (fontObjNum + 1) + '\n0000000000 65535 f \n';
+      for (let i = 1; i <= fontObjNum; i++) {
         pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
       }
-      pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+      pdf += 'trailer\n<< /Size ' + (fontObjNum + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
 
       const blob = new Blob([pdf], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
@@ -605,40 +634,58 @@
       a.download = fileName;
       document.body.appendChild(a);
       a.click();
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1200);
       if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
     };
 
     const runHtml2Pdf = () => {
       try {
+        // Weka kontena lililofichwa kwenye DOM ili html2canvas ichore kurasa zote kikamilifu
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;z-index:-1;';
+        host.appendChild(clone);
+        document.body.appendChild(host);
+
         window.html2pdf().set({
           margin: [8, 8, 8, 8],
           filename: fileName,
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, allowTaint: true, logging: false },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, allowTaint: true, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.avoid-break'] }
         }).from(clone).save().then(() => {
+          host.remove();
           if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-        }).catch(() => downloadNativeBinaryPdfFallback());
+        }).catch(() => {
+          host.remove();
+          downloadMultiPageTextPdfFallback();
+        });
       } catch (err) {
-        downloadNativeBinaryPdfFallback();
+        downloadMultiPageTextPdfFallback();
       }
     };
 
     if (typeof window.html2pdf !== 'undefined') {
       runHtml2Pdf();
     } else {
-      const s = document.createElement('script');
-      s.src = 'https://cloudflare.com';
-      s.onload = runHtml2Pdf;
-      s.onerror = function() {
-        const s2 = document.createElement('script');
-        s2.src = 'https://jsdelivr.net';
-        s2.onload = runHtml2Pdf;
-        s2.onerror = downloadNativeBinaryPdfFallback;
-        document.head.appendChild(s2);
+      const cdnUrls = [
+        'https://cloudflare.com',
+        'https://unpkg.com',
+        'https://jsdelivr.net'
+      ];
+      let idx = 0;
+      const tryNextCdn = () => {
+        if (idx >= cdnUrls.length) {
+          downloadMultiPageTextPdfFallback();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = cdnUrls[idx++];
+        s.onload = runHtml2Pdf;
+        s.onerror = tryNextCdn;
+        document.head.appendChild(s);
       };
-      document.head.appendChild(s);
+      tryNextCdn();
     }
   };
 
