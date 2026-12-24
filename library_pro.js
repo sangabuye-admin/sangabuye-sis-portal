@@ -542,23 +542,74 @@
     btn.style.background = hide ? '#1d4ed8' : '#475569';
   };
 
-  // UPAKUZI HALISI WA FAILI LA .PDF (HTML2PDF CDN + FALLBACK YA BLOB FILE)
+  // UPAKUZI HALISI WA FAILI LA .PDF (CDN SAHIHI + BINARY PDF BLOB FALLBACK — HAIFUNGUI PRINT KAMWE!)
   window.downloadLib15DirectPdf = function(titleStr) {
     const docEl = document.getElementById('l15PrintableDoc');
     const dlBtn = document.getElementById('l15PdfDlBtn');
     if (!docEl) return;
-    if (dlBtn) dlBtn.innerText = '⏳ Inatengeneza PDF...';
+    if (dlBtn) dlBtn.innerText = '⏳ Inapakua Faili la PDF...';
 
     const clone = docEl.cloneNode(true);
     clone.querySelectorAll('.no-print-l15').forEach(el => el.remove());
     clone.style.border = 'none';
     clone.style.margin = '0';
-    clone.style.width = '760px';
+    clone.style.width = '750px';
     clone.style.background = '#ffffff';
 
     const fileName = 'Ripoti_Maktaba_' + String(titleStr || 'Sangabuye').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35) + '.pdf';
 
-    const runExport = () => {
+    // Mbadala wa ndani wa kutengeneza faili halisi la .pdf moja kwa moja bila intaneti/CDN
+    const downloadNativeBinaryPdfFallback = () => {
+      const lines = [
+        'JAMHURI YA MUUNGANO WA TANZANIA - OFISI YA RAIS (TAMISEMI)',
+        'SHULE YA SEKONDARI SANGABUYE (S.L.P 11898, ILEMELA - MWANZA)',
+        String(titleStr || 'RIPOTI YA MAKTABA').toUpperCase(),
+        '---------------------------------------------------------------------'
+      ];
+      clone.querySelectorAll('tr').forEach(tr => {
+        const rowTxt = Array.from(tr.querySelectorAll('th,td')).map(c => c.innerText.replace(/\s+/g, ' ').trim()).join(' | ');
+        if (rowTxt) lines.push(rowTxt);
+      });
+      lines.push('---------------------------------------------------------------------');
+      lines.push('Imetolewa na Ofisi ya Maktaba - K.n.y. MKUU WA SHULE');
+
+      const escPdf = (s) => String(s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      let contentStream = 'BT\n/F1 9 Tf\n36 800 Td\n13 TL\n';
+      lines.slice(0, 56).forEach((ln, idx) => {
+        contentStream += (idx === 0 ? '' : 'T*\n') + '(' + escPdf(ln.slice(0, 95)) + ') Tj\n';
+      });
+      contentStream += 'ET';
+
+      const objs = [
+        '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+        '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+        '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+        '4 0 obj\n<< /Length ' + contentStream.length + ' >>\nstream\n' + contentStream + '\nendstream\nendobj\n',
+        '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'
+      ];
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objs.forEach(o => { offsets.push(pdf.length); pdf += o; });
+      const xrefPos = pdf.length;
+      pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+      for (let i = 1; i <= objs.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+
+      const blob = new Blob([pdf], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+      if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
+    };
+
+    const runHtml2Pdf = () => {
       try {
         window.html2pdf().set({
           margin: [8, 8, 8, 8],
@@ -568,30 +619,23 @@
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         }).from(clone).save().then(() => {
           if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-        }).catch(() => {
-          if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-          printLib15CleanA4(titleStr);
-        });
+        }).catch(() => downloadNativeBinaryPdfFallback());
       } catch (err) {
-        if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-        printLib15CleanA4(titleStr);
+        downloadNativeBinaryPdfFallback();
       }
     };
 
     if (typeof window.html2pdf !== 'undefined') {
-      runExport();
+      runHtml2Pdf();
     } else {
       const s = document.createElement('script');
       s.src = 'https://cloudflare.com';
-      s.onload = runExport;
+      s.onload = runHtml2Pdf;
       s.onerror = function() {
         const s2 = document.createElement('script');
         s2.src = 'https://jsdelivr.net';
-        s2.onload = runExport;
-        s2.onerror = function() {
-          if (dlBtn) dlBtn.innerText = '💾 Pakua Faili la PDF (Download PDF)';
-          printLib15CleanA4(titleStr);
-        };
+        s2.onload = runHtml2Pdf;
+        s2.onerror = downloadNativeBinaryPdfFallback;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
