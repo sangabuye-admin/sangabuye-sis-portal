@@ -134,6 +134,9 @@
     <main class="main-content"><div class="wrap" id="depArea"></div></main>
   </div>
 <script>
+    const depAuthUser = (typeof SGB !== 'undefined' && SGB.requireRole) ? SGB.requireRole(['deputy_head', 'deputy', 'super_admin', 'admin', 'headmaster']) : null;
+  if (typeof SGB !== 'undefined' && SGB.startSessionTimer) SGB.startSessionTimer();
+
   const baseUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || { username:'makamu', full_name:'Makamu Mkuu wa Shule' }) : { username:'makamu', full_name:'Makamu Mkuu wa Shule' };
 
   const DEP_REPORTS_15 = [
