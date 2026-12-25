@@ -74,6 +74,7 @@
     <div style="display:flex;align-items:center;gap:10px;">
       <button type="button" class="burger-btn" onclick="toggleDepSidebar()">☰</button>
       <strong style="font-size:14px;">🏛️ OFISI YA MAKAMU MKUU WA SHULE</strong>
+      <span id="syncTime" style="font-size:11.5px;color:#86efac;font-weight:700;"></span>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <button type="button" id="depThemeBtn" class="btn" style="background:#334155;" onclick="toggleDepEyeMode()">🌙 Usiku</button>
@@ -1205,6 +1206,15 @@
       }
     }, 400);
   });
+
+    // UNGANISHA REALTIME SYNC YA CORE.JS (FIREBASE) NA DEPUTY.HTML
+  setInterval(function() {
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
+      SGB.pullFromCloud(true).then(function() {
+        refreshDepBadge();
+      });
+    }
+  }, 15000);
 
 </script>
 </body>
