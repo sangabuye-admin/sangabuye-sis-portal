@@ -266,6 +266,71 @@
   };
 
   function govFooterDep() {
+        if (tab === 'gate_pass') {
+      const sts = getDepAcademicStudents();
+      const passes = safeReadDep('deputy_gate_passes');
+      area.innerHTML =
+        '<div class="card no-print" style="border-left:4px solid #0284c7;">' +
+          '<h3>🛂 14. Vibali vya Wanafunzi Kutoka Nje ya Shule (Gate Pass)</h3>' +
+          '<form onsubmit="saveDepGatePass(event)" class="grid-form-3">' +
+            '<input type="text" id="gpStName" list="gpStList" required placeholder="Chagua jina la mwanafunzi...">' +
+            '<datalist id="gpStList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist>' +
+            '<input type="text" id="gpReason" required placeholder="Sababu (mf. Hospitali, Msiba, Dharura)">' +
+            '<input type="text" id="gpReturnTime" required placeholder="Muda wa Kurudi (mf. Saa 10:00 Jioni)">' +
+            '<button type="submit" class="btn b-blue" style="grid-column:1/-1;">💾 Toa Kibali & Hifadhi</button>' +
+          '</form>' +
+        '</div>' +
+        '<div class="card no-print">' +
+          '<table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Sababu</th><th>Muda wa Kurudi</th><th>Hali</th><th>Vitendo</th></tr></thead>' +
+          '<tbody>' + (passes.map(function(p, i) {
+            return '<tr><td>' + (p.tx_date || '-') + '</td><td><b>' + p.student_name + '</b></td><td>' + (p.class_name || '-') + '</td><td>' + p.reason + '</td><td>' + p.return_time + '</td><td><b>' + (p.status || 'Nje ya Shule') + '</b></td>' +
+              '<td style="white-space:nowrap;"><button type="button" class="btn b-blue" onclick="printGatePassA4(' + i + ')">📄 Kibali A4</button> <button type="button" class="btn b-green" onclick="markGatePassReturned(\'' + p.id + '\')">✅ Amerudi</button></td></tr>';
+          }).join('') || '<tr><td colspan="7">Hakuna vibali vilivyotolewa bado.</td></tr>') + '</tbody></table>' +
+        '</div><div id="gpPrintArea"></div>';
+      return;
+    }
+
+    if (tab === 'minor_punish') {
+      const sts = getDepAcademicStudents();
+      const minors = safeReadDep('deputy_minor_punishments');
+      area.innerHTML =
+        '<div class="card" style="border-left:4px solid #d97706;">' +
+          '<h3>📝 15. Daftari la Adhabu Ndogondogo za Kila Siku</h3>' +
+          '<form onsubmit="saveDepMinorPunish(event)" class="grid-form-3">' +
+            '<input type="text" id="mpStName" list="mpStList" required placeholder="Jina la mwanafunzi...">' +
+            '<datalist id="mpStList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist>' +
+            '<input type="text" id="mpOffense" required placeholder="Kosa (mf. Kuchelewa paredi, Sare)">' +
+            '<input type="text" id="mpAction" required placeholder="Adhabu (mf. Kufyeka, Usafi wa bustani)">' +
+            '<button type="submit" class="btn b-amber" style="grid-column:1/-1;">💾 Rekodi Kwenye Daftari</button>' +
+          '</form>' +
+          '<table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Kosa</th><th>Adhabu Iliyotolewa</th></tr></thead>' +
+          '<tbody>' + (minors.map(function(m) {
+            return '<tr><td>' + (m.tx_date || '-') + '</td><td><b>' + m.student_name + '</b></td><td>' + (m.class_name || '-') + '</td><td>' + m.offense + '</td><td>' + m.action_taken + '</td></tr>';
+          }).join('') || '<tr><td colspan="5">Hakuna rekodi bado.</td></tr>') + '</tbody></table>' +
+        '</div>';
+      return;
+    }
+
+    if (tab === 'meetings') {
+      const meets = safeReadDep('deputy_meetings');
+      area.innerHTML =
+        '<div class="card no-print" style="border-left:4px solid #7c3aed;">' +
+          '<h3>🗂️ 16. Mihtasari ya Vikao (Staff & Baraza Minutes - A4)</h3>' +
+          '<div class="grid-form-3" style="margin-bottom:8px;">' +
+            '<input type="text" id="mtTitle" required placeholder="Kichwa cha Kikao (mf. Kikao cha Walimu wa Zamu)">' +
+            '<input type="date" id="mtDate" value="' + new Date().toISOString().slice(0, 10) + '">' +
+          '</div>' +
+          renderWordBox('mtWordBody', '<ol><li><b>Kufungua Kikao:</b> Kikao kilifunguliwa saa ...</li><li><b>Maazimio Makuu:</b> ...</li></ol>', 120) +
+          '<button type="button" class="btn b-purple" style="margin-top:8px;width:100%;" onclick="saveDepMeeting()">💾 Hifadhi Muhtasari wa Kikao</button>' +
+        '</div>' +
+        '<div class="card no-print">' +
+          (meets.map(function(m, idx) {
+            return '<div style="border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:8px;"><b>' + m.title + '</b> <small>(' + (m.tx_date || '-') + ')</small> <button type="button" class="btn b-blue" style="float:right;padding:3px 8px;" onclick="printDepMeetingA4(' + idx + ')">📄 A4 / PDF</button><div style="margin-top:6px;">' + m.body + '</div></div>';
+          }).join('') || '<p>Hakuna muhtasari bado.</p>') +
+        '</div><div id="mtPrintArea"></div>';
+      return;
+    }
+
     const prof = getDepProfile();
     return `<div style="margin-top:26px;page-break-inside:avoid;"><div style="width:270px;margin:0 auto;text-align:center;">
       <div>Wako katika ujenzi wa Taifa,</div>
@@ -1436,6 +1501,68 @@
     runArrange();
     setInterval(runArrange, 500);
   })();
+
+
+    window.markGatePassReturned = function(id) {
+    SGB.update('deputy_gate_passes', id, { status: 'Amerudi Shuleni' });
+    openDepTab('gate_pass');
+  };
+
+  window.saveDepGatePass = function(e) {
+    e.preventDefault();
+    const nm = document.getElementById('gpStName').value.trim();
+    const st = getDepAcademicStudents().find(s => s.full_name.toLowerCase() === nm.toLowerCase());
+    SGB.insert('deputy_gate_passes', { student_name: st ? st.full_name : nm, class_name: st ? st.class_name : '-', reason: document.getElementById('gpReason').value.trim(), return_time: document.getElementById('gpReturnTime').value.trim(), status: 'Nje ya Shule', tx_date: new Date().toISOString().slice(0,10) });
+    openDepTab('gate_pass');
+  };
+
+  window.printGatePassA4 = function(idx) {
+    const p = safeReadDep('deputy_gate_passes')[idx]; if (!p) return;
+    document.getElementById('gpPrintArea').innerHTML =
+      '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' +
+        depStampToggleBtnHtml() +
+        '<button id="dlBtnGp" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'gpDocBox\',\'GatePass_' + p.student_name + '\',\'dlBtnGp\')">💾 Pakua PDF</button>' +
+        '<button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div>' +
+      '<div id="gpDocBox" class="a4-doc">' +
+        '<div>' +
+          govHeaderDep('SGB/DEP/PASS/' + Date.now().toString().slice(-4), p.tx_date) +
+          '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: KIBALI CHA MWANAFUNZI KUTOKA NJE YA SHULE (GATE PASS)</p>' +
+          '<p>Mlinzi wa Lango Kuu,<br>Shule ya Sekondari Sangabuye.</p>' +
+          '<p>Mruhusu mwanafunzi <b>' + String(p.student_name).toUpperCase() + '</b> wa Kidato cha <b>' + p.class_name + '</b> kutoka nje ya eneo la shule kwa sababu ya: <b>' + p.reason + '</b>.</p>' +
+          '<p>Anatakiwa kurudi shuleni kabla ya: <b>' + p.return_time + '</b>.</p>' +
+        '</div>' +
+        govFooterDep() +
+      '</div>';
+  };
+
+  window.saveDepMinorPunish = function(e) {
+    e.preventDefault();
+    const nm = document.getElementById('mpStName').value.trim();
+    const st = getDepAcademicStudents().find(s => s.full_name.toLowerCase() === nm.toLowerCase());
+    SGB.insert('deputy_minor_punishments', { student_name: st ? st.full_name : nm, class_name: st ? st.class_name : '-', offense: document.getElementById('mpOffense').value.trim(), action_taken: document.getElementById('mpAction').value.trim(), tx_date: new Date().toISOString().slice(0,10) });
+    openDepTab('minor_punish');
+  };
+
+  window.saveDepMeeting = function() {
+    const title = document.getElementById('mtTitle').value.trim(); if (!title) return alert('⚠️ Weka kichwa cha kikao!');
+    SGB.insert('deputy_meetings', { title: title, body: document.getElementById('mtWordBody').innerHTML, tx_date: document.getElementById('mtDate').value });
+    openDepTab('meetings');
+  };
+
+  window.printDepMeetingA4 = function(idx) {
+    const m = safeReadDep('deputy_meetings')[idx]; if (!m) return;
+    document.getElementById('mtPrintArea').innerHTML =
+      '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' +
+        depStampToggleBtnHtml() +
+        '<button id="dlBtnMt" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'mtDocBox\',\'Muhtasari_Kikao\',\'dlBtnMt\')">💾 Pakua PDF</button>' +
+        '<button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div>' +
+      '<div id="mtDocBox" class="a4-doc">' +
+        '<div>' + govHeaderDep('SGB/DEP/MTG/' + Date.now().toString().slice(-4), m.tx_date) + '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: MUHTASARI WA ' + String(m.title).toUpperCase() + '</p><div>' + m.body + '</div></div>' +
+        govFooterDep() +
+      '</div>';
+  };
 
 </script>
 </body>
