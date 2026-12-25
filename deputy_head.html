@@ -88,16 +88,10 @@
         <img id="depAvatarImg" src="shule2.jpg" alt="Profile">
         <div style="font-weight:700;font-size:13px;color:#fff;margin-top:4px;" id="depUserName">Makamu Mkuu wa Shule</div>
         <div style="font-size:11px;color:#93c5fd;" id="depUserRole">Deputy Headmaster</div>
-      </div>
-
-      <nav class="sb-menu">
-          <div class="sb-profile" onclick="openDepTab('profile', document.getElementById('depProfBtn'))">
-        <img id="depAvatarImg" src="shule2.jpg" alt="Profile">
-        <div style="font-weight:700;font-size:13px;color:#fff;margin-top:4px;" id="depUserName">Makamu Mkuu wa Shule</div>
-        <div style="font-size:11px;color:#93c5fd;" id="depUserRole">Deputy Headmaster</div>
         <div id="depProfileLangSlot" onclick="event.stopPropagation()" style="margin-top:8px;display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;"></div>
       </div>
 
+      <nav class="sb-menu">
         <button type="button" class="tab-btn active" onclick="openDepTab('dashboard', this)">📊 1. Dashibodi & Chati Kuu</button>
 
         <button type="button" class="main-part-btn" onclick="toggleSubMenu('grpNidhamu', this)"><span>⚖️ A. Nidhamu & Wanafunzi</span><span>▾</span></button>
@@ -186,9 +180,7 @@
     localStorage.setItem('sgb_dep_dark', next ? '1' : '0');
     document.body.classList.toggle('dark-eye', next);
     const b1 = document.getElementById('depThemeBtn');
-    const b2 = document.getElementById('depCoreBarThemeBtn');
     if (b1) b1.innerHTML = next ? '☀️ Mchana' : '🌙 Usiku';
-    if (b2) b2.innerHTML = next ? '☀️ Mchana' : '🌙 Usiku';
   };
 
   function safeReadDep(tbl) {
@@ -469,12 +461,12 @@
         (lessons.map(function(l) { return '<tr><td>' + l.tx_date + '</td><td><b>' + l.teacher_name + '</b></td><td>' + l.class_subject + '</td><td><b>' + l.status + '</b></td><td>' + (l.cover_note || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna rekodi bado.</td></tr>') + '</tbody></table></div>';
       return;
     }
-
     if (tab === 'leaves') {
       area.innerHTML = '<div class="card"><h3>🏖️ 10. Maombi ya Ruhusa Fupi za Walimu (' + leaves.length + ')</h3><table><thead><tr><th>Mwalimu</th><th>Sababu</th><th>Tarehe</th><th>Hali</th><th>Hatua</th></tr></thead><tbody>' +
         (leaves.map(function(r) { return '<tr><td><b>' + (r.teacher_name || '-') + '</b></td><td>' + (r.reason || '-') + '</td><td>' + (r.leave_date || '-') + '</td><td><b>' + (r.status || 'Pending') + '</b></td><td style="white-space:nowrap;"><button class="btn b-green" onclick="SGB.update(\'leave_requests\',\'' + r.id + '\',{status:\'Imeidhinishwa na Makamu Mkuu\'});openDepTab(\'leaves\')">✅ Kubali</button> <button class="btn b-red" onclick="SGB.update(\'leave_requests\',\'' + r.id + '\',{status:\'Imekataliwa na Makamu Mkuu\'});openDepTab(\'leaves\')">✕ Kataa</button></td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna maombi bado.</td></tr>') + '</tbody></table></div>';
       return;
     }
+
     if (tab === 'hostel_inbox') {
       const selDate = new Date().toISOString().slice(0, 10);
       area.innerHTML =
@@ -512,7 +504,6 @@
         '</div><div id="hostelDocPreviewArea"></div>';
       return;
     }
-
     if (tab === 'hostel_book') {
       area.innerHTML =
         '<div class="card no-print" style="border-left:4px solid #0f294a;">' +
@@ -529,6 +520,7 @@
         '</div><div id="hostelBookArea"></div>';
       return;
     }
+
     if (tab === 'memos') {
       const sts = getDepAcademicStudents();
       area.innerHTML = '<div class="card no-print" style="border-left:4px solid #1d4ed8;"><h3>✉️ 13. Barua Rasmi za Kiutawala (Watumishi & Wanafunzi - A4)</h3><div class="grid-form-3" style="margin-bottom:8px;">' +
@@ -551,7 +543,6 @@
         '<div class="card no-print">' + (anns.map(function(a, idx) { return '<div style="border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:8px;"><b>' + a.title + '</b> <small>(' + (a.created_at || '-') + ')</small> <div style="float:right;display:flex;gap:4px;"><button class="btn b-amber" style="padding:3px 7px;" onclick="editAssemblyNote(\'' + a.id + '\')">✏️</button><button class="btn b-red" style="padding:3px 7px;" onclick="deleteAssemblyNote(\'' + a.id + '\')">🗑️</button><button class="btn b-blue" style="padding:3px 7px;" onclick="printSavedAssemblyA4(' + idx + ')">📄 A4</button></div><div style="margin-top:6px;">' + a.body + '</div></div>'; }).join('') || '<p>Hakuna tangazo bado.</p>') + '</div><div id="assemblyPrintArea"></div>';
       return;
     }
-
     if (tab === 'meetings') {
       const meets = safeReadDep('deputy_meetings');
       area.innerHTML = '<div class="card no-print" style="border-left:4px solid #7c3aed;"><h3>🗂️ 15. Mihtasari ya Vikao (Staff & Baraza Minutes - A4)</h3><div class="grid-form-3" style="margin-bottom:8px;"><input type="text" id="mtTitle" placeholder="Kichwa cha Kikao"><input type="date" id="mtDate" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
@@ -668,7 +659,6 @@
       '<tr><td>Chakula na maji</td><td>' + (rep.food_water || 'Vipo na viko salama') + '</td></tr>' +
       '<tr><td>Usalama wa hostel</td><td>' + (rep.hostel_security || 'Salama') + '</td></tr></tbody></table>' +
       '<div style="display:flex;justify-content:space-between;font-size:8.5pt;margin-top:10px;border-top:1px solid #cbd5e1;padding-top:4px;"><span>SHULE YA SEKONDARI SANGABUYE | HOSTEL</span><span>Ukurasa 1</span></div></div>';
-
     const page2 = '<div class="hostel-a4">' + hdr('MAHUDHURIO YA PREPO NA UTEKELEZAJI') +
       '<table><tr><td><b>Tarehe:</b> ' + (rep.tx_date || '-') + '</td><td><b>Hostel:</b> ' + (rep.hostel_name || '-') + '</td></tr></table>' +
       '<div class="hostel-sec-bar">5. MAHUDHURIO YA PREPO (MUDA WA KUJISOMEA)</div>' +
@@ -685,6 +675,7 @@
       '<div class="hostel-sec-bar">8. CHANGAMOTO NA HATUA ZILIZOCHUKULIWA</div>' +
       '<table><thead><tr><th>Changamoto</th><th>Hatua iliyochukuliwa</th><th>Matokeo / hali</th></tr></thead><tbody>' + chalRows + '</tbody></table>' +
       '<div style="display:flex;justify-content:space-between;font-size:8.5pt;margin-top:10px;border-top:1px solid #cbd5e1;padding-top:4px;"><span>SHULE YA SEKONDARI SANGABUYE | HOSTEL</span><span>Ukurasa 2</span></div></div>';
+
     const page3 = '<div class="hostel-a4">' + hdr('MAPENDEKEZO NA MAELEKEZO YA UONGOZI') +
       '<table><tr><td><b>Tarehe:</b> ' + (rep.tx_date || '-') + '</td><td><b>Jina la Mlezi:</b> ' + (rep.matron_name || '-') + '</td></tr></table>' +
       '<div class="hostel-sec-bar">9. MAMBO YANAYOHITAJI UFUATILIAJI</div>' +
@@ -732,7 +723,6 @@
         '<button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
       '</div><div id="hsSingleDocBox">' + buildHostel3PagesHtml(h, false) + '</div>';
   };
-
   function getMergedHostelDataForDate(dt) {
     const all = safeReadDep('hostel_daily_reports').filter(function(h) { return h.tx_date === dt; });
     if (!all.length) return null;
@@ -741,9 +731,11 @@
       let boys = 0, girls = 0, total = 0, present = 0, absent = 0;
       all.forEach(function(rep) {
         const r = (rep.att_rows || []).find(function(x) { return String(x.form || '').toUpperCase().replace('FORM ', '') === f; }) || {};
-        boys += Number(r.boys || 0); girls += Number(r.girls || 0);
+        boys += Number(r.boys || 0);
+        girls += Number(r.girls || 0);
         total += Number(r.total || (Number(r.boys || 0) + Number(r.girls || 0)));
-        present += Number(r.present || 0); absent += Number(r.absent || 0);
+        present += Number(r.present || 0);
+        absent += Number(r.absent || 0);
       });
       return { form: f, boys: boys, girls: girls, total: total, present: present, absent: absent };
     });
@@ -751,16 +743,20 @@
       let required = 0, present = 0, absent = 0;
       all.forEach(function(rep) {
         const r = (rep.prepo_rows || []).find(function(x) { return String(x.form || '').toUpperCase().replace('FORM ', '') === f; }) || {};
-        required += Number(r.required || 0); present += Number(r.present || 0); absent += Number(r.absent || 0);
+        required += Number(r.required || 0);
+        present += Number(r.present || 0);
+        absent += Number(r.absent || 0);
       });
       return { form: f, required: required, present: present, absent: absent };
     });
     return {
-      tx_date: dt, day_name: all[0].day_name || '-',
+      tx_date: dt,
+      day_name: all[0].day_name || '-',
       matron_name: all.map(function(x) { return x.matron_name; }).filter(Boolean).join(' & '),
       hostel_name: 'HOSTEL YA WAVULANA NA WASICHANA (ILIYOUNGANISHWA)',
       submit_time: all.map(function(x) { return x.submit_time; }).filter(Boolean).join(' / '),
-      att_rows: attRows, prepo_rows: prepoRows,
+      att_rows: attRows,
+      prepo_rows: prepoRows,
       health_sick: all.reduce(function(s, x) { return s + Number(x.health_sick || 0); }, 0),
       health_sick_note: all.map(function(x) { return x.health_sick_note; }).filter(Boolean).join('; '),
       health_hospital: all.reduce(function(s, x) { return s + Number(x.health_hospital || 0); }, 0),
@@ -783,6 +779,7 @@
       deputy_remarks: all.map(function(x) { return x.deputy_remarks; }).filter(Boolean).join(' | ') || 'Ripoti zote mbili (Wavulana na Wasichana) zimeunganishwa na kuhakikiwa.'
     };
   }
+
   window.buildCombinedHostelA4 = function() {
     const dt = document.getElementById('hsMergeDate')?.value || '';
     const merged = getMergedHostelDataForDate(dt);
@@ -811,7 +808,6 @@
     });
     alert('📤 Ripoti iliyounganishwa ya tarehe ' + dt + ' imetumwa moja kwa moja kwa Mkuu wa Shule (A4 / PDF)!');
   };
-
   window.buildHostelRangeBook = function(autoDownload) {
     const f = document.getElementById('hsBkFrom')?.value || '';
     const t = document.getElementById('hsBkTo')?.value || '';
@@ -933,6 +929,7 @@
     }
     alert('✅ SMS ya wito imetumwa kwenda ' + phone + '!');
   };
+
   window.saveDepMinorPunish = function(e) {
     e.preventDefault();
     const nm = document.getElementById('mpStName').value.trim();
@@ -946,7 +943,6 @@
     });
     openDepTab('minor_punish');
   };
-
   window.saveDepGatePass = function(e) {
     e.preventDefault();
     const nm = document.getElementById('gpStName').value.trim();
@@ -1050,7 +1046,6 @@
   window.saveLessonTrack = function(e) { e.preventDefault(); SGB.insert('lesson_coverage_logs', { teacher_name: document.getElementById('lsTeacher').value, class_subject: document.getElementById('lsClassSub').value, status: document.getElementById('lsStatus').value, cover_note: document.getElementById('lsWordNote').innerHTML, tx_date: new Date().toISOString().slice(0, 10) }); openDepTab('lessons'); };
   window.saveInfra = function(e) { e.preventDefault(); SGB.insert('deputy_inspections', { area: document.getElementById('inArea').value, note: document.getElementById('inWordNote').innerHTML, tx_date: new Date().toISOString().slice(0, 10) }); openDepTab('infra'); };
   window.saveVisitorLog = function(e) { e.preventDefault(); SGB.insert('deputy_visitors', { visitor_name: document.getElementById('vsName').value, org: document.getElementById('vsOrg').value, purpose: document.getElementById('vsWordPurpose').innerHTML, tx_date: new Date().toISOString().slice(0, 10) }); openDepTab('visitors'); };
-
   window.applyDepR15Preset = function() {
     const p = document.getElementById('dpR15Preset')?.value || 'ALL', now = new Date(), y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), td = now.toISOString().slice(0, 10);
     const map = { TODAY: [td, td], MONTH: [y + '-' + m + '-01', y + '-' + m + '-31'], TERM1: [y + '-01-01', y + '-06-30'], TERM2: [y + '-07-01', y + '-12-31'], YEAR: [y + '-01-01', y + '-12-31'] };
@@ -1102,27 +1097,19 @@
     document.getElementById('depClrPrintArea').innerHTML = '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' + depStampToggleBtnHtml() + '<button id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + rec.student_name + '\',\'dlBtnClr\')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>' +
       '<div id="depClrDocBox" class="a4-doc"><div>' + govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0, 10)) + '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: HATI YA CLEARANCE — ' + String(rec.student_name).toUpperCase() + '</p><table><thead><tr><th>Idara</th><th>Hali</th><th>Maoni</th></tr></thead><tbody><tr><td>Nidhamu</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.disc_comment || '-') + '</td></tr><tr><td>Maktaba</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.lib_comment || '-') + '</td></tr><tr><td>Taaluma</td><td>' + (rec.acad_status || '⏳') + '</td><td>' + (rec.acad_comment || '-') + '</td></tr><tr><td>Makamu Mkuu</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr></tbody></table></div>' + govFooterDep() + '</div>';
   };
-  // PANDA SEHEMU YOTE YA LUGHA (AUTO_TRANSLATOR.JS) + JUA/MWEZI (☀️/🌙) JUU KWENYE MSTARI MMOJA WA RESTORE NA LOGOUT
+  // WEKA SEHEMU YOTE YA LUGHA (AUTO_TRANSLATOR.JS) CHINI YA PICHA YA MTUMIAJI & FICHA '💬 UJUMBE'
   window.addEventListener('load', function() {
-    let attempts = 0;
-    const poller = setInterval(function() {
-      attempts++;
-
-      // 1. Tafuta kitufe halisi cha 'Restore' na 'Logout' cha upau wa juu wa core.js
-      const allBtns = Array.from(document.querySelectorAll('button, a'));
-      const restoreBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Restore'); });
-      const topBarRow = restoreBtn ? restoreBtn.parentElement : null;
-
-      // Ficha '💬 Ujumbe' peke yake
-      allBtns.forEach(function(b) {
-        const t = (b.innerText || '').trim();
-        if (t.includes('Ujumbe') && t.length < 22) b.style.display = 'none';
+    let tries = 0;
+    const t = setInterval(function() {
+      tries++;
+      document.querySelectorAll('button, a').forEach(function(b) {
+        if ((b.innerText || '').trim().includes('Ujumbe') && b.innerText.length < 22) b.style.display = 'none';
       });
 
-      // 2. Tafuta kisanduku kizima cha lugha cha auto_translator.js
+      const slot = document.getElementById('depProfileLangSlot');
       let transEl = null;
       document.querySelectorAll('[id*="translat"], [class*="translat"], [id*="goog-te"], [class*="goog-te"], select').forEach(function(el) {
-        if (transEl) return;
+        if (transEl || el.closest('#depProfileLangSlot')) return;
         const txt = (el.innerText || '').toLowerCase();
         const idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
         if (idCls.includes('translat') || idCls.includes('goog-te') || (!el.id && (txt.includes('kiswahili') || txt.includes('swahili') || txt.includes('english')))) {
@@ -1130,55 +1117,19 @@
         }
       });
 
-      if (topBarRow) {
-        // Hakikisha upau wa juu unakaa kwenye mstari mmoja ulionyooka
-        topBarRow.style.display = 'flex';
-        topBarRow.style.flexWrap = 'wrap';
-        topBarRow.style.alignItems = 'center';
-        topBarRow.style.gap = '5px';
-
-        const logoutBtn = Array.from(topBarRow.querySelectorAll('button, a')).find(function(b) { return (b.innerText || '').includes('Logout'); });
-
-        // Weka kitufe cha Jua/Mwezi (☀️/🌙) mbele ya Restore
-        if (!document.getElementById('depCoreBarThemeBtn')) {
-          const isDark = localStorage.getItem('sgb_dep_dark') === '1';
-          const tBtn = document.createElement('button');
-          tBtn.type = 'button';
-          tBtn.id = 'depCoreBarThemeBtn';
-          tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
-          tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
-          tBtn.onclick = toggleDepEyeMode;
-          if (restoreBtn.nextSibling) topBarRow.insertBefore(tBtn, restoreBtn.nextSibling);
-          else if (logoutBtn) topBarRow.insertBefore(tBtn, logoutBtn);
-          else topBarRow.appendChild(tBtn);
-        }
-
-        // Panda kisanduku kizima cha lugha juu kwenye mstari huo huo (mbele ya Restore/Mwanga na nyuma ya Logout)
-        if (transEl) {
-          const p = transEl.parentElement;
-          const fullLangBox = (p && p !== document.body && p !== topBarRow && p.children.length <= 4 && !p.classList.contains('topbar')) ? p : transEl;
-
-          fullLangBox.style.setProperty('display', 'inline-flex', 'important');
-          fullLangBox.style.setProperty('flex-direction', 'row', 'important');
-          fullLangBox.style.setProperty('align-items', 'center', 'important');
-          fullLangBox.style.setProperty('gap', '4px', 'important');
-          fullLangBox.style.setProperty('position', 'static', 'important');
-          fullLangBox.style.setProperty('margin', '0 3px', 'important');
-          fullLangBox.style.setProperty('padding', '0', 'important');
-          fullLangBox.style.setProperty('background', 'transparent', 'important');
-          fullLangBox.style.setProperty('border', 'none', 'important');
-
-          const anchor = document.getElementById('depCoreBarThemeBtn') || restoreBtn;
-          if (!topBarRow.contains(fullLangBox)) {
-            if (anchor && anchor.nextSibling) topBarRow.insertBefore(fullLangBox, anchor.nextSibling);
-            else if (logoutBtn) topBarRow.insertBefore(fullLangBox, logoutBtn);
-            else topBarRow.appendChild(fullLangBox);
-          }
-          clearInterval(poller);
-        }
+      if (slot && transEl) {
+        const p = transEl.parentElement;
+        const box = (p && p !== document.body && !p.classList.contains('topbar') && p.children.length <= 4) ? p : transEl;
+        box.style.setProperty('display', 'inline-flex', 'important');
+        box.style.setProperty('flex-direction', 'row', 'important');
+        box.style.setProperty('align-items', 'center', 'important');
+        box.style.setProperty('gap', '4px', 'important');
+        box.style.setProperty('position', 'static', 'important');
+        box.style.setProperty('margin', '0', 'important');
+        slot.appendChild(box);
+        clearInterval(t);
       }
-
-      if (attempts >= 16) clearInterval(poller);
+      if (tries >= 15) clearInterval(t);
     }, 500);
   });
 
