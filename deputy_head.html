@@ -208,6 +208,63 @@
     btn.style.background = hide ? '#1d4ed8' : '#475569';
   };
   function depStampToggleBtnHtml() { return `<button type="button" class="btn" style="background:#475569;" onclick="toggleDepDocStamp(this)">🚫 Ondoa Muhuri</button>`; }
+
+    window.saveDepGatePass = function(e) {
+    e.preventDefault();
+    const nm = document.getElementById('gpStName').value.trim();
+    const st = getDepAcademicStudents().find(s => s.full_name.toLowerCase() === nm.toLowerCase());
+    SGB.insert('deputy_gate_passes', { student_name: st ? st.full_name : nm, class_name: st ? st.class_name : '-', reason: document.getElementById('gpReason').value.trim(), return_time: document.getElementById('gpReturnTime').value.trim(), status: 'Nje ya Shule', tx_date: new Date().toISOString().slice(0,10) });
+    openDepTab('gate_pass');
+  };
+
+  window.printGatePassA4 = function(idx) {
+    const p = safeReadDep('deputy_gate_passes')[idx]; if (!p) return;
+    document.getElementById('gpPrintArea').innerHTML = `
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnGp" class="btn b-blue" onclick="downloadDepA4DirectPdf('gpDocBox','GatePass_${p.student_name}','dlBtnGp')">💾 Pakua PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
+      <div id="gpDocBox" class="a4-doc">
+        <div>
+          ${govHeaderDep('SGB/DEP/PASS/' + Date.now().toString().slice(-4), p.tx_date)}
+          <p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: KIBALI CHA MWANAFUNZI KUTOKA NJE YA SHULE (GATE PASS)</p>
+          <p>Mlinzi wa Lango Kuu,<br>Shule ya Sekondari Sangabuye.</p>
+          <p>Mruhusu mwanafunzi <b>${String(p.student_name).toUpperCase()}</b> wa Kidato cha <b>${p.class_name}</b> kutoka nje ya eneo la shule kwa sababu ya: <b>${p.reason}</b>.</p>
+          <p>Anatakiwa kurudi shuleni kabla ya: <b>${p.return_time}</b>.</p>
+        </div>
+        ${govFooterDep()}
+      </div>`;
+  };
+
+  window.saveDepMinorPunish = function(e) {
+    e.preventDefault();
+    const nm = document.getElementById('mpStName').value.trim();
+    const st = getDepAcademicStudents().find(s => s.full_name.toLowerCase() === nm.toLowerCase());
+    SGB.insert('deputy_minor_punishments', { student_name: st ? st.full_name : nm, class_name: st ? st.class_name : '-', offense: document.getElementById('mpOffense').value.trim(), action_taken: document.getElementById('mpAction').value.trim(), tx_date: new Date().toISOString().slice(0,10) });
+    openDepTab('minor_punish');
+  };
+
+  window.saveDepMeeting = function() {
+    const title = document.getElementById('mtTitle').value.trim(); if (!title) return alert('⚠️ Weka kichwa cha kikao!');
+    SGB.insert('deputy_meetings', { title, body: document.getElementById('mtWordBody').innerHTML, tx_date: document.getElementById('mtDate').value });
+    openDepTab('meetings');
+  };
+
+  window.printDepMeetingA4 = function(idx) {
+    const m = safeReadDep('deputy_meetings')[idx]; if (!m) return;
+    document.getElementById('mtPrintArea').innerHTML = `
+      <div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">
+        ${depStampToggleBtnHtml()}
+        <button id="dlBtnMt" class="btn b-blue" onclick="downloadDepA4DirectPdf('mtDocBox','Muhtasari_Kikao','dlBtnMt')">💾 Pakua PDF</button>
+        <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>
+      </div>
+      <div id="mtDocBox" class="a4-doc">
+        <div>${govHeaderDep('SGB/DEP/MTG/' + Date.now().toString().slice(-4), m.tx_date)}<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: MUHTASARI WA ${String(m.title).toUpperCase()}</p><div>${m.body}</div></div>
+        ${govFooterDep()}
+      </div>`;
+  };
+
   function govFooterDep() {
     const prof = getDepProfile();
     return `<div style="margin-top:26px;page-break-inside:avoid;"><div style="width:270px;margin:0 auto;text-align:center;">
