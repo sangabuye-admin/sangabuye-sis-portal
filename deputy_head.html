@@ -951,18 +951,20 @@
     openDepTab('gate_pass');
   };
 
-  // TULIZA KITUFE CHA AUTO_TRANSLATOR.JS + MWANGA (☀️/🌙) MBELE YA RESTORE (NYUMA YA LOGOUT) BILA KUJIHAMISHA
-  (function lockAutoTranslatorAndThemeStable() {
-    let timerId = null;
-    function placeOnce() {
+  // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + MWANGA (☀️/🌙) MBELE YA RESTORE (NYUMA YA LOGOUT) NA UKITULIZE
+  (function keepAutoTranslatorInTopLogoutBar() {
+    function syncBarPosition() {
       let refBar = null, autoTransEl = null;
+
       document.querySelectorAll('button, a, span, div, select').forEach(function(el) {
-        const txt = (el.innerText || '').trim(), idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
+        const txt = (el.innerText || '').trim();
+        const idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
+
         if ((el.tagName === 'BUTTON' || el.tagName === 'A') && txt.length < 25 && (txt.includes('Ujumbe') || txt.includes('SW|EN'))) {
           el.style.setProperty('display', 'none', 'important');
           return;
         }
-        if ((txt.includes('Cloud Live') || txt.includes('Restore')) && el.parentElement && el.parentElement.querySelectorAll('button').length >= 3) {
+        if ((txt.includes('Cloud Live') || txt.includes('Restore') || txt.includes('Logout')) && el.parentElement && el.parentElement.querySelectorAll('button').length >= 3) {
           refBar = el.parentElement;
         }
         if (
@@ -975,46 +977,51 @@
         }
       });
 
-      if (refBar) {
-        const btns = Array.from(refBar.querySelectorAll('button'));
-        const restoreBtn = btns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+      if (!refBar) return;
 
-        // Weka kitufe cha Mwanga (☀️/🌙) mbele ya Restore mara moja tu
-        if (!document.getElementById('depCoreBarThemeBtn') && restoreBtn) {
-          const isDark = localStorage.getItem('sgb_dep_dark') === '1';
-          const tBtn = document.createElement('button');
-          tBtn.type = 'button';
-          tBtn.id = 'depCoreBarThemeBtn';
-          tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
-          tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
-          tBtn.onclick = function() {
-            toggleDepEyeMode();
-            const dNow = localStorage.getItem('sgb_dep_dark') === '1';
-            tBtn.innerHTML = dNow ? '☀️ Mchana' : '🌙 Usiku';
-          };
-          if (restoreBtn.nextSibling) refBar.insertBefore(tBtn, restoreBtn.nextSibling);
-          else refBar.appendChild(tBtn);
-        }
+      const btns = Array.from(refBar.querySelectorAll('button'));
+      const restoreBtn = btns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+      const logoutBtn = btns.find(function(b) { return (b.innerText || '').includes('Logout'); });
 
-        // Tuliza kitufe cha auto_translator.js mbele ya Restore/Mwanga na nyuma ya Logout, kisha ZIMA kipima muda!
-        if (autoTransEl && autoTransEl.dataset.depLocked !== '1') {
-          autoTransEl.dataset.depLocked = '1';
-          autoTransEl.style.setProperty('display', 'inline-flex', 'important');
-          autoTransEl.style.setProperty('visibility', 'visible', 'important');
-          autoTransEl.style.setProperty('opacity', '1', 'important');
-          autoTransEl.style.setProperty('position', 'static', 'important');
-          autoTransEl.style.setProperty('margin', '0 4px', 'important');
+      if (!document.getElementById('depCoreBarThemeBtn') && (restoreBtn || logoutBtn)) {
+        const isDark = localStorage.getItem('sgb_dep_dark') === '1';
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button';
+        tBtn.id = 'depCoreBarThemeBtn';
+        tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
+        tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
+        tBtn.onclick = function() {
+          toggleDepEyeMode();
+          tBtn.innerHTML = (localStorage.getItem('sgb_dep_dark') === '1') ? '☀️ Mchana' : '🌙 Usiku';
+        };
+        if (restoreBtn && restoreBtn.nextSibling) refBar.insertBefore(tBtn, restoreBtn.nextSibling);
+        else if (logoutBtn) refBar.insertBefore(tBtn, logoutBtn);
+        else refBar.appendChild(tBtn);
+      }
 
-          const anchor = document.getElementById('depCoreBarThemeBtn') || restoreBtn;
-          if (anchor && anchor.nextSibling) refBar.insertBefore(autoTransEl, anchor.nextSibling);
-          else refBar.appendChild(autoTransEl);
+      if (autoTransEl && !refBar.contains(autoTransEl)) {
+        refBar.style.display = 'flex';
+        refBar.style.flexWrap = 'wrap';
+        refBar.style.alignItems = 'center';
+        refBar.style.gap = '6px';
 
-          if (timerId) { clearInterval(timerId); timerId = null; }
-        }
+        autoTransEl.style.setProperty('display', 'inline-flex', 'important');
+        autoTransEl.style.setProperty('visibility', 'visible', 'important');
+        autoTransEl.style.setProperty('opacity', '1', 'important');
+        autoTransEl.style.setProperty('position', 'static', 'important');
+        autoTransEl.style.setProperty('margin', '0 3px', 'important');
+
+        const anchor = document.getElementById('depCoreBarThemeBtn') || restoreBtn;
+        if (anchor && anchor.nextSibling) refBar.insertBefore(autoTransEl, anchor.nextSibling);
+        else if (logoutBtn) refBar.insertBefore(autoTransEl, logoutBtn);
+        else refBar.appendChild(autoTransEl);
       }
     }
-    placeOnce();
-    timerId = setInterval(placeOnce, 600);
+
+    syncBarPosition();
+    const obs = new MutationObserver(syncBarPosition);
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function() { obs.disconnect(); }, 10000);
   })();
 
   window.markGatePassReturned = function(id) { SGB.update('deputy_gate_passes', id, { status: 'Amerudi Shuleni' }); openDepTab('gate_pass'); };
