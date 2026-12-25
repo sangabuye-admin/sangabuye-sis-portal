@@ -922,11 +922,17 @@
     alert('✅ SMS ya wito imetumwa kwenda ' + phone + '!');
   };
 
-  window.saveDepMinorPunish = function(e) {
+   window.saveDepMinorPunish = function(e) {
     e.preventDefault();
     const nm = document.getElementById('mpStName').value.trim();
     const st = getDepAcademicStudents().find(function(s) { return s.full_name.toLowerCase() === nm.toLowerCase(); });
-    SGB.insert('deputy_minor_punishments', { student_name: st ? st.full_name : nm, class_name: st ? st.class_name : '-', offense: document.getElementById('mpOffense').value.trim(), action_taken: document.getElementById('mpAction').value.trim(), tx_date: new Date().toISOString().slice(0, 10) });
+    SGB.insert('deputy_minor_punishments', {
+      student_name: st ? st.full_name : nm,
+      class_name: st ? st.class_name : '-',
+      offense: document.getElementById('mpOffenseWord').innerHTML,
+      action_taken: document.getElementById('mpActionWord').innerHTML,
+      tx_date: new Date().toISOString().slice(0, 10)
+    });
     openDepTab('minor_punish');
   };
 
@@ -934,9 +940,82 @@
     e.preventDefault();
     const nm = document.getElementById('gpStName').value.trim();
     const st = getDepAcademicStudents().find(function(s) { return s.full_name.toLowerCase() === nm.toLowerCase(); });
-    SGB.insert('deputy_gate_passes', { student_name: st ? st.full_name : nm, class_name: st ? st.class_name : '-', reason: document.getElementById('gpReason').value.trim(), return_time: document.getElementById('gpReturnTime').value.trim(), status: 'Nje ya Shule', tx_date: new Date().toISOString().slice(0, 10) });
+    SGB.insert('deputy_gate_passes', {
+      student_name: st ? st.full_name : nm,
+      class_name: st ? st.class_name : '-',
+      reason: document.getElementById('gpReasonWord').innerHTML,
+      return_time: document.getElementById('gpReturnTime').value,
+      status: 'Nje ya Shule',
+      tx_date: new Date().toISOString().slice(0, 10)
+    });
     openDepTab('gate_pass');
   };
+
+  // TULIZA KITUFE CHA AUTO_TRANSLATOR.JS + MWANGA (☀️/🌙) MBELE YA RESTORE (NYUMA YA LOGOUT) BILA KUJIHAMISHA
+  (function lockAutoTranslatorAndThemeStable() {
+    let timerId = null;
+    function placeOnce() {
+      let refBar = null, autoTransEl = null;
+      document.querySelectorAll('button, a, span, div, select').forEach(function(el) {
+        const txt = (el.innerText || '').trim(), idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
+        if ((el.tagName === 'BUTTON' || el.tagName === 'A') && txt.length < 25 && (txt.includes('Ujumbe') || txt.includes('SW|EN'))) {
+          el.style.setProperty('display', 'none', 'important');
+          return;
+        }
+        if ((txt.includes('Cloud Live') || txt.includes('Restore')) && el.parentElement && el.parentElement.querySelectorAll('button').length >= 3) {
+          refBar = el.parentElement;
+        }
+        if (
+          idCls.includes('translat') ||
+          idCls.includes('goog-te') ||
+          (el.tagName === 'SELECT' && !el.id && (txt.toLowerCase().includes('kiswahili') || txt.toLowerCase().includes('swahili') || txt.toLowerCase().includes('english'))) ||
+          (el.tagName === 'BUTTON' && !txt.includes('SW|EN') && !el.id.startsWith('dep') && (txt.includes('Kiswahili') || txt.includes('English') || txt.includes('Translate')))
+        ) {
+          autoTransEl = el.closest('.goog-te-gadget') || el;
+        }
+      });
+
+      if (refBar) {
+        const btns = Array.from(refBar.querySelectorAll('button'));
+        const restoreBtn = btns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+
+        // Weka kitufe cha Mwanga (☀️/🌙) mbele ya Restore mara moja tu
+        if (!document.getElementById('depCoreBarThemeBtn') && restoreBtn) {
+          const isDark = localStorage.getItem('sgb_dep_dark') === '1';
+          const tBtn = document.createElement('button');
+          tBtn.type = 'button';
+          tBtn.id = 'depCoreBarThemeBtn';
+          tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
+          tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
+          tBtn.onclick = function() {
+            toggleDepEyeMode();
+            const dNow = localStorage.getItem('sgb_dep_dark') === '1';
+            tBtn.innerHTML = dNow ? '☀️ Mchana' : '🌙 Usiku';
+          };
+          if (restoreBtn.nextSibling) refBar.insertBefore(tBtn, restoreBtn.nextSibling);
+          else refBar.appendChild(tBtn);
+        }
+
+        // Tuliza kitufe cha auto_translator.js mbele ya Restore/Mwanga na nyuma ya Logout, kisha ZIMA kipima muda!
+        if (autoTransEl && autoTransEl.dataset.depLocked !== '1') {
+          autoTransEl.dataset.depLocked = '1';
+          autoTransEl.style.setProperty('display', 'inline-flex', 'important');
+          autoTransEl.style.setProperty('visibility', 'visible', 'important');
+          autoTransEl.style.setProperty('opacity', '1', 'important');
+          autoTransEl.style.setProperty('position', 'static', 'important');
+          autoTransEl.style.setProperty('margin', '0 4px', 'important');
+
+          const anchor = document.getElementById('depCoreBarThemeBtn') || restoreBtn;
+          if (anchor && anchor.nextSibling) refBar.insertBefore(autoTransEl, anchor.nextSibling);
+          else refBar.appendChild(autoTransEl);
+
+          if (timerId) { clearInterval(timerId); timerId = null; }
+        }
+      }
+    }
+    placeOnce();
+    timerId = setInterval(placeOnce, 600);
+  })();
 
   window.markGatePassReturned = function(id) { SGB.update('deputy_gate_passes', id, { status: 'Amerudi Shuleni' }); openDepTab('gate_pass'); };
 
