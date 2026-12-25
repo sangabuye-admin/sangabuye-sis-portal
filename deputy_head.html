@@ -1095,44 +1095,45 @@
     document.getElementById('depClrPrintArea').innerHTML = '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' + depStampToggleBtnHtml() + '<button id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + rec.student_name + '\',\'dlBtnClr\')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>' +
       '<div id="depClrDocBox" class="a4-doc"><div>' + govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0, 10)) + '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: HATI YA CLEARANCE — ' + String(rec.student_name).toUpperCase() + '</p><table><thead><tr><th>Idara</th><th>Hali</th><th>Maoni</th></tr></thead><tbody><tr><td>Nidhamu</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.disc_comment || '-') + '</td></tr><tr><td>Maktaba</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.lib_comment || '-') + '</td></tr><tr><td>Taaluma</td><td>' + (rec.acad_status || '⏳') + '</td><td>' + (rec.acad_comment || '-') + '</td></tr><tr><td>Makamu Mkuu</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr></tbody></table></div>' + govFooterDep() + '</div>';
   };
-  // WEKA SEHEMU YOTE YA LUGHA (AUTO_TRANSLATOR.JS) + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA MBELE YA RESTORE (NYUMA YA LOGOUT)
+  // PANDA SEHEMU YOTE YA LUGHA (AUTO_TRANSLATOR.JS) + JUA/MWEZI (☀️/🌙) JUU KWENYE MSTARI MMOJA WA RESTORE NA LOGOUT
   window.addEventListener('load', function() {
     let attempts = 0;
     const poller = setInterval(function() {
       attempts++;
-      let refBar = null, transWrapper = null;
 
-      document.querySelectorAll('button, a, span, div, select').forEach(function(el) {
-        const txt = (el.innerText || '').trim();
+      // 1. Tafuta kitufe halisi cha 'Restore' na 'Logout' cha upau wa juu wa core.js
+      const allBtns = Array.from(document.querySelectorAll('button, a'));
+      const restoreBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+      const topBarRow = restoreBtn ? restoreBtn.parentElement : null;
+
+      // Ficha '💬 Ujumbe' peke yake
+      allBtns.forEach(function(b) {
+        const t = (b.innerText || '').trim();
+        if (t.includes('Ujumbe') && t.length < 22) b.style.display = 'none';
+      });
+
+      // 2. Tafuta kisanduku kizima cha lugha cha auto_translator.js
+      let transEl = null;
+      document.querySelectorAll('[id*="translat"], [class*="translat"], [id*="goog-te"], [class*="goog-te"], select').forEach(function(el) {
+        if (transEl) return;
+        const txt = (el.innerText || '').toLowerCase();
         const idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
-
-        // Ficha '💬 Ujumbe' peke yake
-        if ((el.tagName === 'BUTTON' || el.tagName === 'A') && txt.includes('Ujumbe') && txt.length < 22) {
-          el.style.display = 'none';
-          return;
-        }
-        // Tambua mstari wenye Cloud Live / Restore / Logout
-        if ((txt.includes('Cloud Live') || txt.includes('Restore') || txt.includes('Logout')) && el.parentElement && el.parentElement.querySelectorAll('button').length >= 3) {
-          refBar = el.parentElement;
-        }
-        // Tambua kisanduku kizima cha auto_translator.js (vipande vyake vyote!)
-        if (!transWrapper && (idCls.includes('translat') || idCls.includes('goog-te'))) {
-          transWrapper = el.closest('.goog-te-gadget') || el;
+        if (idCls.includes('translat') || idCls.includes('goog-te') || (!el.id && (txt.includes('kiswahili') || txt.includes('swahili') || txt.includes('english')))) {
+          transEl = el.closest('.goog-te-gadget') || el;
         }
       });
 
-      if (refBar) {
-        refBar.style.display = 'flex';
-        refBar.style.flexWrap = 'wrap';
-        refBar.style.alignItems = 'center';
-        refBar.style.gap = '6px';
+      if (topBarRow) {
+        // Hakikisha upau wa juu unakaa kwenye mstari mmoja ulionyooka
+        topBarRow.style.display = 'flex';
+        topBarRow.style.flexWrap = 'wrap';
+        topBarRow.style.alignItems = 'center';
+        topBarRow.style.gap = '5px';
 
-        const btns = Array.from(refBar.querySelectorAll('button'));
-        const restoreBtn = btns.find(function(b) { return (b.innerText || '').includes('Restore'); });
-        const logoutBtn = btns.find(function(b) { return (b.innerText || '').includes('Logout'); });
+        const logoutBtn = Array.from(topBarRow.querySelectorAll('button, a')).find(function(b) { return (b.innerText || '').includes('Logout'); });
 
-        // 1. Weka kitufe cha Jua/Mwezi (☀️/🌙) mbele ya Restore
-        if (!document.getElementById('depCoreBarThemeBtn') && (restoreBtn || logoutBtn)) {
+        // Weka kitufe cha Jua/Mwezi (☀️/🌙) mbele ya Restore
+        if (!document.getElementById('depCoreBarThemeBtn')) {
           const isDark = localStorage.getItem('sgb_dep_dark') === '1';
           const tBtn = document.createElement('button');
           tBtn.type = 'button';
@@ -1140,41 +1141,39 @@
           tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
           tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
           tBtn.onclick = toggleDepEyeMode;
-          if (restoreBtn && restoreBtn.nextSibling) refBar.insertBefore(tBtn, restoreBtn.nextSibling);
-          else if (logoutBtn) refBar.insertBefore(tBtn, logoutBtn);
-          else refBar.appendChild(tBtn);
+          if (restoreBtn.nextSibling) topBarRow.insertBefore(tBtn, restoreBtn.nextSibling);
+          else if (logoutBtn) topBarRow.insertBefore(tBtn, logoutBtn);
+          else topBarRow.appendChild(tBtn);
         }
 
-        // 2. Hamisha KISANDUKU KIZIMA cha lugha (vipande vyake vyote 2) kwenye mstari mmoja mbele ya Restore (nyuma ya Logout)
-        if (transWrapper) {
-          // Kama vipande 2 vya lugha viko ndani ya parent container moja ndogo (yenye watoto <= 4 na siyo body), chukua parent yao!
-          const p = transWrapper.parentElement;
-          const fullLangBox = (p && p !== document.body && p !== refBar && p.children.length <= 4 && !p.classList.contains('topbar')) ? p : transWrapper;
+        // Panda kisanduku kizima cha lugha juu kwenye mstari huo huo (mbele ya Restore/Mwanga na nyuma ya Logout)
+        if (transEl) {
+          const p = transEl.parentElement;
+          const fullLangBox = (p && p !== document.body && p !== topBarRow && p.children.length <= 4 && !p.classList.contains('topbar')) ? p : transEl;
 
           fullLangBox.style.setProperty('display', 'inline-flex', 'important');
           fullLangBox.style.setProperty('flex-direction', 'row', 'important');
           fullLangBox.style.setProperty('align-items', 'center', 'important');
           fullLangBox.style.setProperty('gap', '4px', 'important');
           fullLangBox.style.setProperty('position', 'static', 'important');
-          fullLangBox.style.setProperty('margin', '0 4px', 'important');
+          fullLangBox.style.setProperty('margin', '0 3px', 'important');
           fullLangBox.style.setProperty('padding', '0', 'important');
           fullLangBox.style.setProperty('background', 'transparent', 'important');
           fullLangBox.style.setProperty('border', 'none', 'important');
 
           const anchor = document.getElementById('depCoreBarThemeBtn') || restoreBtn;
-          if (!refBar.contains(fullLangBox)) {
-            if (anchor && anchor.nextSibling) refBar.insertBefore(fullLangBox, anchor.nextSibling);
-            else if (logoutBtn) refBar.insertBefore(fullLangBox, logoutBtn);
-            else refBar.appendChild(fullLangBox);
+          if (!topBarRow.contains(fullLangBox)) {
+            if (anchor && anchor.nextSibling) topBarRow.insertBefore(fullLangBox, anchor.nextSibling);
+            else if (logoutBtn) topBarRow.insertBefore(fullLangBox, logoutBtn);
+            else topBarRow.appendChild(fullLangBox);
           }
           clearInterval(poller);
         }
       }
 
-      if (attempts >= 15) clearInterval(poller);
+      if (attempts >= 16) clearInterval(poller);
     }, 500);
   });
-
 
   window.goBackPrev = function() { if (window.history.length > 1) window.history.back(); else window.location.href = 'index.html'; };
 
