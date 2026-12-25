@@ -1314,6 +1314,69 @@
     setInterval(function() { runDepLiveFirebaseSync(true); }, 15000);
   });
 
+
+
+
+    // ONDOA '💬 UJUMBE' NA '🌐 SW|EN', NA PANGA KITUFE CHA AUTO_TRANSLATOR.JS KWENYE MSTARI WA CLOUD LIVE
+  (function fixAutoTranslatorAndCoreBar() {
+    function runArrange() {
+      let refBar = null;
+      let autoTransEl = null;
+
+      document.querySelectorAll('button, a, span, div, select').forEach(el => {
+        const txt = (el.innerText || '').trim();
+        const idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
+
+        // Ficha vitufe viwili visivyohitajika: 💬 Ujumbe na 🌐 SW|EN
+        if ((el.tagName === 'BUTTON' || el.tagName === 'A') && txt.length < 25) {
+          if (txt.includes('Ujumbe') || txt.includes('SW|EN')) {
+            el.style.setProperty('display', 'none', 'important');
+            return;
+          }
+        }
+
+        // Tambua mstari wenye Cloud Live / Backup / Logout
+        if (txt.includes('Cloud Live') || txt.includes('Backup')) {
+          if (el.parentElement && el.parentElement.querySelectorAll('button').length >= 3) {
+            refBar = el.parentElement;
+          }
+        }
+
+        // Tambua kitufe/kiteuzi cha auto_translator.js na uhakikishe kinaonekana
+        if (
+          idCls.includes('translat') ||
+          idCls.includes('goog-te') ||
+          (el.tagName === 'SELECT' && !el.id.startsWith('dp') && !el.id.startsWith('tr') && !el.id.startsWith('sa') && !el.id.startsWith('ls') && !el.id.startsWith('mm') && (txt.toLowerCase().includes('kiswahili') || txt.toLowerCase().includes('swahili') || txt.toLowerCase().includes('english'))) ||
+          (el.tagName === 'BUTTON' && !txt.includes('SW|EN') && !el.id.startsWith('dep') && (txt.includes('Kiswahili') || txt.includes('English') || txt.includes('Translate') || txt.includes('Lugha')))
+        ) {
+          autoTransEl = el.closest('.goog-te-gadget') || el;
+        }
+      });
+
+      if (refBar && autoTransEl) {
+        refBar.style.display = 'flex';
+        refBar.style.flexWrap = 'wrap';
+        refBar.style.alignItems = 'center';
+        refBar.style.gap = '6px';
+
+        autoTransEl.style.setProperty('display', 'inline-flex', 'important');
+        autoTransEl.style.setProperty('visibility', 'visible', 'important');
+        autoTransEl.style.setProperty('opacity', '1', 'important');
+        autoTransEl.style.setProperty('position', 'static', 'important');
+        autoTransEl.style.setProperty('margin', '0', 'important');
+
+        if (!refBar.contains(autoTransEl)) {
+          const logoutBtn = Array.from(refBar.querySelectorAll('button')).find(b => (b.innerText || '').includes('Logout'));
+          if (logoutBtn) refBar.insertBefore(autoTransEl, logoutBtn);
+          else refBar.appendChild(autoTransEl);
+        }
+      }
+    }
+
+    runArrange();
+    setInterval(runArrange, 500);
+  })();
+
 </script>
 </body>
 </html>
