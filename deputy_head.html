@@ -91,6 +91,13 @@
       </div>
 
       <nav class="sb-menu">
+          <div class="sb-profile" onclick="openDepTab('profile', document.getElementById('depProfBtn'))">
+        <img id="depAvatarImg" src="shule2.jpg" alt="Profile">
+        <div style="font-weight:700;font-size:13px;color:#fff;margin-top:4px;" id="depUserName">Makamu Mkuu wa Shule</div>
+        <div style="font-size:11px;color:#93c5fd;" id="depUserRole">Deputy Headmaster</div>
+        <div id="depProfileLangSlot" onclick="event.stopPropagation()" style="margin-top:8px;display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;"></div>
+      </div>
+
         <button type="button" class="tab-btn active" onclick="openDepTab('dashboard', this)">📊 1. Dashibodi & Chati Kuu</button>
 
         <button type="button" class="main-part-btn" onclick="toggleSubMenu('grpNidhamu', this)"><span>⚖️ A. Nidhamu & Wanafunzi</span><span>▾</span></button>
