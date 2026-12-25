@@ -1096,41 +1096,78 @@
     document.getElementById('depClrPrintArea').innerHTML = '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' + depStampToggleBtnHtml() + '<button id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + rec.student_name + '\',\'dlBtnClr\')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>' +
       '<div id="depClrDocBox" class="a4-doc"><div>' + govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0, 10)) + '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: HATI YA CLEARANCE — ' + String(rec.student_name).toUpperCase() + '</p><table><thead><tr><th>Idara</th><th>Hali</th><th>Maoni</th></tr></thead><tbody><tr><td>Nidhamu</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.disc_comment || '-') + '</td></tr><tr><td>Maktaba</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.lib_comment || '-') + '</td></tr><tr><td>Taaluma</td><td>' + (rec.acad_status || '⏳') + '</td><td>' + (rec.acad_comment || '-') + '</td></tr><tr><td>Makamu Mkuu</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr></tbody></table></div>' + govFooterDep() + '</div>';
   };
-  // WEKA SEHEMU YOTE YA LUGHA (AUTO_TRANSLATOR.JS) CHINI YA PICHA YA MTUMIAJI & FICHA '💬 UJUMBE'
-  window.addEventListener('load', function() {
-    let tries = 0;
-    const t = setInterval(function() {
-      tries++;
-      document.querySelectorAll('button, a').forEach(function(b) {
-        if ((b.innerText || '').trim().includes('Ujumbe') && b.innerText.length < 22) b.style.display = 'none';
+  // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA WA REFRESH, BACKUP, RESTORE & LOGOUT
+  (function placeAutoTranslatorInCoreBar() {
+    function moveTranslatorIntoCoreBar() {
+      // 1. Tafuta upau wa juu wa core.js wenye Refresh, Backup, Restore na Logout
+      const allBtns = Array.from(document.querySelectorAll('button, a'));
+      const restoreBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+      const logoutBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Logout'); });
+      const coreBar = restoreBtn ? restoreBtn.parentElement : null;
+
+      if (!coreBar) return;
+
+      // Ficha '💬 Ujumbe' peke yake
+      allBtns.forEach(function(b) {
+        const t = (b.innerText || '').trim();
+        if (t.includes('Ujumbe') && t.length < 22) b.style.display = 'none';
       });
 
-      const slot = document.getElementById('depProfileLangSlot');
-      let transEl = null;
-      document.querySelectorAll('[id*="translat"], [class*="translat"], [id*="goog-te"], [class*="goog-te"], select').forEach(function(el) {
-        if (transEl || el.closest('#depProfileLangSlot')) return;
-        const txt = (el.innerText || '').toLowerCase();
-        const idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
-        if (idCls.includes('translat') || idCls.includes('goog-te') || (!el.id && (txt.includes('kiswahili') || txt.includes('swahili') || txt.includes('english')))) {
-          transEl = el.closest('.goog-te-gadget') || el;
+      // Hakikisha upau wa juu wa core.js uko kwenye mstari mmoja ulionyooka
+      coreBar.style.display = 'flex';
+      coreBar.style.flexWrap = 'wrap';
+      coreBar.style.alignItems = 'center';
+      coreBar.style.gap = '6px';
+
+      // 2. Weka kitufe cha Jua/Mwezi (☀️ Mchana / 🌙 Usiku) mbele ya Restore mara moja tu
+      if (!document.getElementById('depCoreBarThemeBtn')) {
+        const isDark = localStorage.getItem('sgb_dep_dark') === '1';
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button';
+        tBtn.id = 'depCoreBarThemeBtn';
+        tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
+        tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
+        tBtn.onclick = toggleDepEyeMode;
+        if (restoreBtn.nextSibling) coreBar.insertBefore(tBtn, restoreBtn.nextSibling);
+        else if (logoutBtn) coreBar.insertBefore(tBtn, logoutBtn);
+        else coreBar.appendChild(tBtn);
+      }
+
+      // 3. Tafuta kipengele chochote kilichoongezwa na auto_translator.js nje ya upau huo na ukipandishe ndani ya mstari huo huo
+      Array.from(document.body.children).forEach(function(child) {
+        if (child === coreBar || child.classList.contains('topbar') || child.classList.contains('layout-shell') || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') return;
+        const txt = (child.innerText || '').toLowerCase();
+        const idCls = ((child.id || '') + ' ' + (child.className || '')).toLowerCase();
+        const hasSelect = child.querySelector && child.querySelector('select');
+        const hasLangBtn = txt.includes('kiswahili') || txt.includes('swahili') || txt.includes('english') || txt.includes('lugha') || txt.includes('translate') || idCls.includes('translat') || idCls.includes('goog-te') || hasSelect;
+
+        if (hasLangBtn && !coreBar.contains(child)) {
+          child.style.setProperty('display', 'inline-flex', 'important');
+          child.style.setProperty('flex-direction', 'row', 'important');
+          child.style.setProperty('align-items', 'center', 'important');
+          child.style.setProperty('gap', '4px', 'important');
+          child.style.setProperty('position', 'static', 'important');
+          child.style.setProperty('margin', '0 3px', 'important');
+          child.style.setProperty('padding', '0', 'important');
+          child.style.setProperty('background', 'transparent', 'important');
+          child.style.setProperty('border', 'none', 'important');
+          child.style.setProperty('box-shadow', 'none', 'important');
+
+          const anchor = document.getElementById('depCoreBarThemeBtn') || restoreBtn;
+          if (anchor && anchor.nextSibling) coreBar.insertBefore(child, anchor.nextSibling);
+          else if (logoutBtn) coreBar.insertBefore(child, logoutBtn);
+          else coreBar.appendChild(child);
         }
       });
+    }
 
-      if (slot && transEl) {
-        const p = transEl.parentElement;
-        const box = (p && p !== document.body && !p.classList.contains('topbar') && p.children.length <= 4) ? p : transEl;
-        box.style.setProperty('display', 'inline-flex', 'important');
-        box.style.setProperty('flex-direction', 'row', 'important');
-        box.style.setProperty('align-items', 'center', 'important');
-        box.style.setProperty('gap', '4px', 'important');
-        box.style.setProperty('position', 'static', 'important');
-        box.style.setProperty('margin', '0', 'important');
-        slot.appendChild(box);
-        clearInterval(t);
-      }
-      if (tries >= 15) clearInterval(t);
-    }, 500);
-  });
+    // Tazama watoto wa moja kwa moja wa document.body tu (haiingilii Cloud Live / Firebase!)
+    const bodyObserver = new MutationObserver(moveTranslatorIntoCoreBar);
+    bodyObserver.observe(document.body, { childList: true });
+    window.addEventListener('load', moveTranslatorIntoCoreBar);
+    setTimeout(moveTranslatorIntoCoreBar, 600);
+    setTimeout(moveTranslatorIntoCoreBar, 1800);
+  })();
 
   window.goBackPrev = function() { if (window.history.length > 1) window.history.back(); else window.location.href = 'index.html'; };
 
@@ -1141,7 +1178,10 @@
       if (b) b.innerHTML = '☀️ Mchana';
     }
     refreshDepBadge();
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
+    if (typeof SGB !== 'undefined') {
+      try { if (SGB.init) await SGB.init(); } catch (e) {}
+      try { if (SGB.pullFromCloud) await SGB.pullFromCloud(true); } catch (e) {}
+    }
     openDepTab('dashboard', document.querySelector('.tab-btn'));
   });
 </script>
