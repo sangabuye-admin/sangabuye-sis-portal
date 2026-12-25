@@ -1140,56 +1140,6 @@
     document.getElementById('depClrPrintArea').innerHTML = '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' + depStampToggleBtnHtml() + '<button id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + rec.student_name + '\',\'dlBtnClr\')">💾 Pakua PDF</button> <button class="btn b-green" onclick="window.print()">🖨️ Print A4</button></div>' +
       '<div id="depClrDocBox" class="a4-doc"><div>' + govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0, 10)) + '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: HATI YA CLEARANCE — ' + String(rec.student_name).toUpperCase() + '</p><table><thead><tr><th>Idara</th><th>Hali</th><th>Maoni</th></tr></thead><tbody><tr><td>Nidhamu</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.disc_comment || '-') + '</td></tr><tr><td>Maktaba</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.lib_comment || '-') + '</td></tr><tr><td>Taaluma</td><td>' + (rec.acad_status || '⏳') + '</td><td>' + (rec.acad_comment || '-') + '</td></tr><tr><td>Makamu Mkuu</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr></tbody></table></div>' + govFooterDep() + '</div>';
   };
-  // ONDOA '💬 UJUMBE' NA '🌐 SW|EN', NA PANGA KITUFE CHA AUTO_TRANSLATOR.JS MBELE YA RESTORE (NYUMA YA LOGOUT)
-  (function alignAutoTranslatorAfterRestore() {
-    function runArrange() {
-      let refBar = null, autoTransEl = null;
-      document.querySelectorAll('button, a, span, div, select').forEach(function(el) {
-        const txt = (el.innerText || '').trim(), idCls = ((el.id || '') + ' ' + (el.className || '')).toLowerCase();
-        if ((el.tagName === 'BUTTON' || el.tagName === 'A') && txt.length < 25 && (txt.includes('Ujumbe') || txt.includes('SW|EN'))) {
-          el.style.setProperty('display', 'none', 'important'); return;
-        }
-        if ((txt.includes('Cloud Live') || txt.includes('Restore')) && el.parentElement && el.parentElement.querySelectorAll('button').length >= 3) {
-          refBar = el.parentElement;
-        }
-        if (
-          idCls.includes('translat') ||
-          idCls.includes('goog-te') ||
-          (el.tagName === 'SELECT' && !el.id && (txt.toLowerCase().includes('kiswahili') || txt.toLowerCase().includes('swahili') || txt.toLowerCase().includes('english'))) ||
-          (el.tagName === 'BUTTON' && !txt.includes('SW|EN') && !el.id.startsWith('dep') && (txt.includes('Kiswahili') || txt.includes('English') || txt.includes('Translate')))
-        ) {
-          autoTransEl = el.closest('.goog-te-gadget') || el;
-        }
-      });
-
-      if (refBar && autoTransEl) {
-        refBar.style.display = 'flex';
-        refBar.style.flexWrap = 'wrap';
-        refBar.style.alignItems = 'center';
-        refBar.style.gap = '6px';
-
-        autoTransEl.style.setProperty('display', 'inline-flex', 'important');
-        autoTransEl.style.setProperty('visibility', 'visible', 'important');
-        autoTransEl.style.setProperty('opacity', '1', 'important');
-        autoTransEl.style.setProperty('position', 'static', 'important');
-        autoTransEl.style.setProperty('margin', '0', 'important');
-
-        const btns = Array.from(refBar.querySelectorAll('button'));
-        const restoreBtn = btns.find(function(b) { return (b.innerText || '').includes('Restore'); });
-        const logoutBtn = btns.find(function(b) { return (b.innerText || '').includes('Logout'); });
-
-        // Weka mbele ya Restore na nyuma ya Logout
-        if (restoreBtn && restoreBtn.nextSibling !== autoTransEl) {
-          if (restoreBtn.nextSibling) refBar.insertBefore(autoTransEl, restoreBtn.nextSibling);
-          else refBar.appendChild(autoTransEl);
-        } else if (!restoreBtn && logoutBtn && logoutBtn.previousSibling !== autoTransEl) {
-          refBar.insertBefore(autoTransEl, logoutBtn);
-        }
-      }
-    }
-    runArrange();
-    setInterval(runArrange, 500);
-  })();
 
   window.goBackPrev = function() { if (window.history.length > 1) window.history.back(); else window.location.href = 'index.html'; };
 
