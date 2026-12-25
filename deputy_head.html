@@ -367,11 +367,12 @@
       const sts = getDepAcademicStudents();
       const minors = safeReadDep('deputy_minor_punishments');
       area.innerHTML = '<div class="card" style="border-left:4px solid #d97706;"><h3>📝 3. Daftari la Adhabu Ndogondogo za Kila Siku</h3>' +
-        '<form onsubmit="saveDepMinorPunish(event)" class="grid-form-3">' +
-        '<input type="text" id="mpStName" list="mpStList" required placeholder="Jina la mwanafunzi..."><datalist id="mpStList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist>' +
-        '<input type="text" id="mpOffense" required placeholder="Kosa (mf. Kuchelewa paredi, Sare)">' +
-        '<input type="text" id="mpAction" required placeholder="Adhabu (mf. Kufyeka, Usafi wa bustani)">' +
-        '<button type="submit" class="btn b-amber" style="grid-column:1/-1;">💾 Rekodi Kwenye Daftari</button></form>' +
+        '<form onsubmit="saveDepMinorPunish(event)">' +
+          '<div style="margin-bottom:8px;"><label style="font-size:11px;font-weight:bold;">Chagua Mwanafunzi:</label><input type="text" id="mpStName" list="mpStList" required placeholder="Andika jina la mwanafunzi..."><datalist id="mpStList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist></div>' +
+          '<div style="margin-bottom:8px;"><label style="font-size:11px;font-weight:bold;">Kosa Lililofanyika (Word Features):</label>' + renderWordBox('mpOffenseWord', '<p>Kuchelewa paredi / kutokamilisha sare ya shule.</p>', 70) + '</div>' +
+          '<div style="margin-bottom:8px;"><label style="font-size:11px;font-weight:bold;">Adhabu Iliyotolewa (Word Features):</label>' + renderWordBox('mpActionWord', '<p>Usafi wa bustani na mazingira ya darasa.</p>', 70) + '</div>' +
+          '<button type="submit" class="btn b-amber" style="width:100%;">💾 Rekodi Kwenye Daftari</button>' +
+        '</form>' +
         '<table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Kosa</th><th>Adhabu Iliyotolewa</th></tr></thead><tbody>' +
         (minors.map(function(m) { return '<tr><td>' + (m.tx_date || '-') + '</td><td><b>' + m.student_name + '</b></td><td>' + (m.class_name || '-') + '</td><td>' + m.offense + '</td><td>' + m.action_taken + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna rekodi bado.</td></tr>') +
         '</tbody></table></div>';
@@ -382,16 +383,20 @@
       const sts = getDepAcademicStudents();
       const passes = safeReadDep('deputy_gate_passes');
       area.innerHTML = '<div class="card no-print" style="border-left:4px solid #0284c7;"><h3>🛂 4. Vibali vya Wanafunzi Kutoka Nje ya Shule (Gate Pass)</h3>' +
-        '<form onsubmit="saveDepGatePass(event)" class="grid-form-3">' +
-        '<input type="text" id="gpStName" list="gpStList" required placeholder="Chagua jina la mwanafunzi..."><datalist id="gpStList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist>' +
-        '<input type="text" id="gpReason" required placeholder="Sababu (mf. Hospitali, Msiba, Dharura)">' +
-        '<input type="text" id="gpReturnTime" required placeholder="Muda wa Kurudi (mf. Saa 10:00 Jioni)">' +
-        '<button type="submit" class="btn b-blue" style="grid-column:1/-1;">💾 Toa Kibali & Hifadhi</button></form></div>' +
+        '<form onsubmit="saveDepGatePass(event)">' +
+          '<div class="grid-form-3" style="margin-bottom:8px;">' +
+            '<div><label style="font-size:11px;font-weight:bold;">Chagua Mwanafunzi:</label><input type="text" id="gpStName" list="gpStList" required placeholder="Andika jina la mwanafunzi..."><datalist id="gpStList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">⏰ Seti Muda wa Kurudi (Saa):</label><input type="time" id="gpReturnTime" value="16:30" required></div>' +
+          '</div>' +
+          '<div style="margin-bottom:8px;"><label style="font-size:11px;font-weight:bold;">Sababu ya Kutoka Nje ya Shule (Word Features):</label>' + renderWordBox('gpReasonWord', '<p>Kuruhusiwa kwenda hospitali kwa matibabu / dharura ya kifamilia.</p>', 75) + '</div>' +
+          '<button type="submit" class="btn b-blue" style="width:100%;">💾 Toa Kibali & Hifadhi</button>' +
+        '</form></div>' +
         '<div class="card no-print"><table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Kidato</th><th>Sababu</th><th>Muda wa Kurudi</th><th>Hali</th><th>Vitendo</th></tr></thead><tbody>' +
-        (passes.map(function(p, i) { return '<tr><td>' + (p.tx_date || '-') + '</td><td><b>' + p.student_name + '</b></td><td>' + (p.class_name || '-') + '</td><td>' + p.reason + '</td><td>' + p.return_time + '</td><td><b>' + (p.status || 'Nje ya Shule') + '</b></td><td style="white-space:nowrap;"><button type="button" class="btn b-blue" onclick="printGatePassA4(' + i + ')">📄 Kibali A4</button> <button type="button" class="btn b-green" onclick="markGatePassReturned(\'' + p.id + '\')">✅ Amerudi</button></td></tr>'; }).join('') || '<tr><td colspan="7">Hakuna vibali vilivyotolewa bado.</td></tr>') +
+        (passes.map(function(p, i) { return '<tr><td>' + (p.tx_date || '-') + '</td><td><b>' + p.student_name + '</b></td><td>' + (p.class_name || '-') + '</td><td>' + p.reason + '</td><td><b>' + p.return_time + '</b></td><td><b>' + (p.status || 'Nje ya Shule') + '</b></td><td style="white-space:nowrap;"><button type="button" class="btn b-blue" onclick="printGatePassA4(' + i + ')">📄 Kibali A4</button> <button type="button" class="btn b-green" onclick="markGatePassReturned(\'' + p.id + '\')">✅ Amerudi</button></td></tr>'; }).join('') || '<tr><td colspan="7">Hakuna vibali vilivyotolewa bado.</td></tr>') +
         '</tbody></table></div><div id="gpPrintArea"></div>';
       return;
     }
+
 
     if (tab === 'dep_clearance') {
       const allSts = getDepAcademicStudents();
