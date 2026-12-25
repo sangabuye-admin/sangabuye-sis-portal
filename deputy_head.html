@@ -1253,6 +1253,21 @@
   injectDepSidebarControls();
   setInterval(injectDepSidebarControls, 800);
 
+  
+  // AUTO-SYNC YA FIREBASE CLOUD KWA MAKAMU MKUU WA SHULE
+  window.addEventListener('load', async function() {
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
+      try {
+        await SGB.pullFromCloud(true);
+        refreshDepBadge();
+        const activeBtn = document.querySelector('.tab-btn.active');
+        const oc = activeBtn ? (activeBtn.getAttribute('onclick') || '') : '';
+        const m = oc.match(/openDepTab\('([^']+)'/);
+        if (m && m[1]) openDepTab(m[1], activeBtn);
+      } catch (e) {}
+    }
+  });
+
 </script>
 </body>
 </html>
