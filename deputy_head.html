@@ -1184,6 +1184,24 @@
     }
     openDepTab('dashboard', document.querySelector('.tab-btn'));
   });
+    // UNGANISHA NA CLOUD LIVE YA CORE.JS?V=7.5 (FIREBASE REALTIME) BILA KUGUSA MUUNDO
+  window.addEventListener('sgb-cloud-updated', function() {
+    refreshDepBadge();
+    const activeTab = document.querySelector('.tab-btn.active');
+    if (activeTab) activeTab.click();
+  });
+
+  window.addEventListener('load', function() {
+    setTimeout(async function() {
+      if (typeof SGB !== 'undefined') {
+        try {
+          if (typeof SGB.renderTopBar === 'function') SGB.renderTopBar();
+          if (typeof SGB.pullFromCloud === 'function') await SGB.pullFromCloud(true);
+        } catch (e) {}
+      }
+    }, 400);
+  });
+
 </script>
 </body>
 </html>
