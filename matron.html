@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bweni, Hostel & Zahanati (Patron/Matron v12.0) | Sangabuye SIS</title>
+  <title>Bweni, Hostel & Zahanati (Patron/Matron v12.5) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
   <script src="backup_manager.js"></script>
   <script src="auto_translator.js"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     :root { --bg-main:#eef3f9; --bg-card:#ffffff; --bg-soft:#f8fafc; --text-main:#1e293b; --text-muted:#475569; --border-soft:#cbd5e1; --teal:#1b5e54; }
     body.dark-eye { --bg-main:#0b1120; --bg-card:#111827; --bg-soft:#1e293b; --text-main:#f1f5f9; --text-muted:#cbd5e1; --border-soft:#334155; }
@@ -138,13 +139,14 @@
 
   function getMtProfile() {
     const key = 'sgb_mt_profile_' + ((user && user.username) || 'matron');
-    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
     return {
-      full_name: saved?.full_name || (user && (user.full_name || user.username)) || 'Mlezi wa Hostel',
-      title: saved?.title || 'Mlezi wa Hostel (Patron / Matron)',
-      hostel: saved?.hostel || 'HOSTEL YA WASICHANA',
-      phone: saved?.phone || '',
-      photo: saved?.photo || 'shule2.jpg'
+      full_name: (saved && saved.full_name) || (user && (user.full_name || user.username)) || 'Mlezi wa Hostel',
+      title: (saved && saved.title) || 'Mlezi wa Hostel (Patron / Matron)',
+      hostel: (saved && saved.hostel) || 'HOSTEL YA WASICHANA',
+      phone: (saved && saved.phone) || '',
+      photo: (saved && saved.photo) || 'shule2.jpg'
     };
   }
 
@@ -179,8 +181,6 @@
     if (!Array.isArray(arr) || !arr.length) { try { arr = JSON.parse(localStorage.getItem('sgb_' + tbl) || '[]'); } catch (e) { arr = []; } }
     return Array.isArray(arr) ? arr : [];
   }
-
-  // VUTA WANAFUNZI WOTE WA HOSTEL KUTOKA KWA MTAALUMA (academic_students)
   function getAllUnifiedStudents() {
     const map = {};
     safeReadMt('academic_students').forEach(function(s) {
@@ -191,8 +191,7 @@
           gender: (s.gender || 'M').toUpperCase().startsWith('F') ? 'F' : 'M',
           class_name: s.class_name || s.form || 'Form 1A',
           prem_no: s.prem_no || '-',
-          parent_phone: s.parent_phone || '',
-          is_boarding: String(s.boarding || s.stream || s.category || 'Hostel').toLowerCase()
+          parent_phone: s.parent_phone || ''
         };
       }
     });
@@ -246,29 +245,19 @@
     const days = ['Jumapili', 'Jumatatu', 'Jumanne', 'Jumatano', 'Alhamisi', 'Ijumaa', 'Jumamosi'];
     const dayName = days[new Date().getDay()];
     const defaultDraft = {
-      tx_date: today,
-      day_name: dayName,
-      matron_name: prof.full_name,
-      hostel_name: prof.hostel,
+      tx_date: today, day_name: dayName, matron_name: prof.full_name, hostel_name: prof.hostel,
       submit_time: new Date().toTimeString().slice(0, 5),
       att_rows: ['I', 'II', 'III', 'IV', 'V', 'VI'].map(function(f) { return { form: f, boys: 0, girls: 0, total: 0, present: 0, absent: 0 }; }),
-      health_sick: 0, health_sick_note: '',
-      health_hospital: 0, health_hospital_note: '',
-      health_other: 0, health_other_note: '',
+      health_sick: 0, health_sick_note: '', health_hospital: 0, health_hospital_note: '', health_other: 0, health_other_note: '',
       discipline_notes: '', discipline_action: '',
-      clean_rooms: 'Safi na vimepangwa vizuri',
-      clean_toilets: 'Safi na vina maji ya kutosha',
-      food_water: 'Chakula kimetolewa kwa wakati na maji yapo',
-      hostel_security: 'Ulinzi na usalama ni shwari',
+      clean_rooms: 'Safi na vimepangwa vizuri', clean_toilets: 'Safi na vina maji ya kutosha',
+      food_water: 'Chakula kimetolewa kwa wakati na maji yapo', hostel_security: 'Ulinzi na usalama ni shwari',
       prepo_rows: ['I', 'II', 'III', 'IV', 'V', 'VI'].map(function(f) { return { form: f, required: 0, present: 0, absent: 0 }; }),
-      prepo_time: '19:30 - 22:00',
-      prepo_discipline: 'Utulivu mzuri muda wote wa kujisomea',
-      prepo_supervision: 'Umesimamiwa kikamilifu na mlezi',
-      prepo_absence_reason: '-',
+      prepo_time: '19:30 - 22:00', prepo_discipline: 'Utulivu mzuri muda wote wa kujisomea',
+      prepo_supervision: 'Umesimamiwa kikamilifu na mlezi', prepo_absence_reason: '-',
       key_events: 'Hakuna tukio la dharura lililojitokeza.',
       challenges: '', challenge_action: '', challenge_outcome: '',
-      followup_notes: '',
-      recommendations: '',
+      followup_notes: '', recommendations: '',
       conclusion: 'Hali ya hostel kwa ujumla ni shwari na wanafunzi wanaendelea vyema na masomo.'
     };
     try {
@@ -296,7 +285,6 @@
       const dorms = safeReadMt('dorm_allocations');
       const boysDorm = dorms.filter(function(d) { return d.gender === 'M'; }).length;
       const girlsDorm = dorms.filter(function(d) { return d.gender === 'F'; }).length;
-      const visits = safeReadMt('clinic_visits');
       const passes = safeReadMt('gate_passes');
       const outStudents = passes.filter(function(p) { return p.status === 'Ameruhusiwa (Nje)'; }).length;
       const myReps = safeReadMt('hostel_daily_reports');
@@ -329,17 +317,9 @@
     if (tab === 'daily_report_wizard') {
       const d = getDraftHostelReport();
       const stepNames = [
-        'Taarifa za Jumla',
-        '1. Mahudhurio Kidato',
-        '2. Hali ya Afya',
-        '3. Nidhamu & Tabia',
-        '4. Usafi & Usalama',
-        '5. Mahudhurio Prepo',
-        '6. Tathmini Prepo',
-        '7. Matukio Muhimu',
-        '8. Changamoto',
-        '9. Ufuatiliaji',
-        '10 & 11. Mapendekezo & Hakiki'
+        'Taarifa za Jumla', '1. Mahudhurio Kidato', '2. Hali ya Afya', '3. Nidhamu & Tabia',
+        '4. Usafi & Usalama', '5. Mahudhurio Prepo', '6. Tathmini Prepo', '7. Matukio Muhimu',
+        '8. Changamoto', '9. Ufuatiliaji', '10 & 11. Mapendekezo & Hakiki'
       ];
 
       const pillsHtml = '<div class="step-pills">' + stepNames.map(function(nm, i) {
@@ -481,7 +461,6 @@
         '</div><div id="sentReportPreviewArea"></div>';
       return;
     }
-
     if (tab === 'dorms') {
       const dorms = safeReadMt('dorm_allocations');
       area.innerHTML = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3 style="margin:0;">🛏️ 4. Panga Mabweni, Vitanda & Viongozi (Wanafunzi wa Mtaaluma)</h3>' + formToolsHtml('🔍 Tafuta mwanafunzi au bweni...') + '</div>' +
@@ -546,7 +525,6 @@
         '</tbody></table></div>';
       return;
     }
-
     if (tab === 'chronic') {
       const chronics = safeReadMt('chronic_health');
       area.innerHTML = '<div class="panel" style="border-left:4px solid #dc2626;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3 style="margin:0;">🧬 8. Faili la Afya ya Kudumu, Mzio & Kundi la Damu</h3>' + formToolsHtml('🔍 Tafuta mwanafunzi...') + '</div>' +
@@ -603,7 +581,6 @@
         '</tbody></table><div id="gpSlipBox" style="margin-top:12px;"></div></div>';
       return;
     }
-
     if (tab === 'gate_return') {
       const outList = safeReadMt('gate_passes').filter(function(p) { return p.status === 'Ameruhusiwa (Nje)'; });
       const returnedList = safeReadMt('gate_passes').filter(function(p) { return p.status === 'Amerudi Shuleni'; });
@@ -615,6 +592,7 @@
         '</tbody></table></div>';
       return;
     }
+
     if (tab === 'visitors') {
       const vis = safeReadMt('student_visitors');
       area.innerHTML = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3 style="margin:0;">👪 12. Wageni & Wazazi (Visiting Day Log)</h3>' + formToolsHtml('🔍 Tafuta mgeni...') + '</div>' +
@@ -630,7 +608,6 @@
         '</tbody></table></div>';
       return;
     }
-
     if (tab === 'hygiene') {
       const hygs = safeReadMt('dorm_hygiene');
       area.innerHTML = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3 style="margin:0;">🧹 13. Ukaguzi wa Usafi wa Mabweni & Mazingira</h3>' + formToolsHtml('🔍 Tafuta bweni...') + '</div>' +
@@ -662,7 +639,6 @@
         '</tbody></table></div>';
       return;
     }
-
     if (tab === 'discipline') {
       const discs = safeReadMt('discipline_logs');
       area.innerHTML = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3 style="margin:0;">🚨 15. Nidhamu ya Bweni (Inakwenda Kwa Makamu & Mkuu)</h3>' + formToolsHtml('🔍 Tafuta rekodi...') + '</div>' +
@@ -679,6 +655,7 @@
         '</tbody></table></div>';
       return;
     }
+
     if (tab === 'assets') {
       const assets = safeReadMt('dorm_assets');
       area.innerHTML = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3 style="margin:0;">📦 16. Mali za Bweni & Maombi ya Matengenezo</h3>' + formToolsHtml('🔍 Tafuta kifaa...') + '</div>' +
@@ -743,85 +720,41 @@
   function captureCurrentWizardStepData() {
     const d = getDraftHostelReport();
     if (currentWizardStep === 1) {
-      saveDraftHostelReport({
-        tx_date: document.getElementById('wzDate')?.value || d.tx_date,
-        day_name: document.getElementById('wzDay')?.value || d.day_name,
-        submit_time: document.getElementById('wzTime')?.value || d.submit_time,
-        matron_name: document.getElementById('wzMatron')?.value.trim() || d.matron_name,
-        hostel_name: document.getElementById('wzHostel')?.value || d.hostel_name
-      });
+      saveDraftHostelReport({ tx_date: document.getElementById('wzDate')?.value || d.tx_date, day_name: document.getElementById('wzDay')?.value || d.day_name, submit_time: document.getElementById('wzTime')?.value || d.submit_time, matron_name: document.getElementById('wzMatron')?.value.trim() || d.matron_name, hostel_name: document.getElementById('wzHostel')?.value || d.hostel_name });
     } else if (currentWizardStep === 2) {
       const rows = ['I', 'II', 'III', 'IV', 'V', 'VI'].map(function(f, idx) {
-        const b = Number(document.getElementById('attB_' + idx)?.value || 0);
-        const g = Number(document.getElementById('attG_' + idx)?.value || 0);
-        const tot = b + g;
-        const p = Number(document.getElementById('attP_' + idx)?.value || 0);
+        const b = Number(document.getElementById('attB_' + idx)?.value || 0), g = Number(document.getElementById('attG_' + idx)?.value || 0), tot = b + g, p = Number(document.getElementById('attP_' + idx)?.value || 0);
         return { form: f, boys: b, girls: g, total: tot, present: p, absent: Math.max(0, tot - p) };
       });
       saveDraftHostelReport({ att_rows: rows });
     } else if (currentWizardStep === 3) {
-      saveDraftHostelReport({
-        health_sick: Number(document.getElementById('wzSick')?.value || 0),
-        health_hospital: Number(document.getElementById('wzHosp')?.value || 0),
-        health_other: Number(document.getElementById('wzOther')?.value || 0),
-        health_sick_note: document.getElementById('wzHealthWord')?.innerHTML || ''
-      });
+      saveDraftHostelReport({ health_sick: Number(document.getElementById('wzSick')?.value || 0), health_hospital: Number(document.getElementById('wzHosp')?.value || 0), health_other: Number(document.getElementById('wzOther')?.value || 0), health_sick_note: document.getElementById('wzHealthWord')?.innerHTML || '' });
     } else if (currentWizardStep === 4) {
-      saveDraftHostelReport({
-        discipline_notes: document.getElementById('wzDiscNoteWord')?.innerHTML || '',
-        discipline_action: document.getElementById('wzDiscActWord')?.innerHTML || ''
-      });
+      saveDraftHostelReport({ discipline_notes: document.getElementById('wzDiscNoteWord')?.innerHTML || '', discipline_action: document.getElementById('wzDiscActWord')?.innerHTML || '' });
     } else if (currentWizardStep === 5) {
-      saveDraftHostelReport({
-        clean_rooms: document.getElementById('wzCleanRooms')?.value || '',
-        clean_toilets: document.getElementById('wzCleanToilets')?.value || '',
-        food_water: document.getElementById('wzFoodWater')?.value || '',
-        hostel_security: document.getElementById('wzSecurity')?.value || ''
-      });
+      saveDraftHostelReport({ clean_rooms: document.getElementById('wzCleanRooms')?.value || '', clean_toilets: document.getElementById('wzCleanToilets')?.value || '', food_water: document.getElementById('wzFoodWater')?.value || '', hostel_security: document.getElementById('wzSecurity')?.value || '' });
     } else if (currentWizardStep === 6) {
       const pRows = ['I', 'II', 'III', 'IV', 'V', 'VI'].map(function(f, idx) {
-        const rq = Number(document.getElementById('prReq_' + idx)?.value || 0);
-        const pr = Number(document.getElementById('prPres_' + idx)?.value || 0);
+        const rq = Number(document.getElementById('prReq_' + idx)?.value || 0), pr = Number(document.getElementById('prPres_' + idx)?.value || 0);
         return { form: f, required: rq, present: pr, absent: Math.max(0, rq - pr) };
       });
       saveDraftHostelReport({ prepo_rows: pRows });
     } else if (currentWizardStep === 7) {
-      saveDraftHostelReport({
-        prepo_time: document.getElementById('wzPrepoTime')?.value || '',
-        prepo_discipline: document.getElementById('wzPrepoDisc')?.value || '',
-        prepo_supervision: document.getElementById('wzPrepoSup')?.value || '',
-        prepo_absence_reason: document.getElementById('wzPrepoAbs')?.value || ''
-      });
+      saveDraftHostelReport({ prepo_time: document.getElementById('wzPrepoTime')?.value || '', prepo_discipline: document.getElementById('wzPrepoDisc')?.value || '', prepo_supervision: document.getElementById('wzPrepoSup')?.value || '', prepo_absence_reason: document.getElementById('wzPrepoAbs')?.value || '' });
     } else if (currentWizardStep === 8) {
       saveDraftHostelReport({ key_events: document.getElementById('wzKeyEventsWord')?.innerHTML || '' });
     } else if (currentWizardStep === 9) {
-      saveDraftHostelReport({
-        challenges: document.getElementById('wzChalWord')?.innerHTML || '',
-        challenge_action: document.getElementById('wzChalAct')?.value || '',
-        challenge_outcome: document.getElementById('wzChalOut')?.value || ''
-      });
+      saveDraftHostelReport({ challenges: document.getElementById('wzChalWord')?.innerHTML || '', challenge_action: document.getElementById('wzChalAct')?.value || '', challenge_outcome: document.getElementById('wzChalOut')?.value || '' });
     } else if (currentWizardStep === 10) {
       saveDraftHostelReport({ followup_notes: document.getElementById('wzFollowWord')?.innerHTML || '' });
     } else if (currentWizardStep === 11) {
-      saveDraftHostelReport({
-        recommendations: document.getElementById('wzRecWord')?.innerHTML || '',
-        conclusion: document.getElementById('wzConcWord')?.innerHTML || ''
-      });
+      saveDraftHostelReport({ recommendations: document.getElementById('wzRecWord')?.innerHTML || '', conclusion: document.getElementById('wzConcWord')?.innerHTML || '' });
     }
     return getDraftHostelReport();
   }
 
-  window.wizardSaveAndNextStep = function() {
-    captureCurrentWizardStepData();
-    if (currentWizardStep < 11) currentWizardStep++;
-    openTab('daily_report_wizard');
-  };
-
-  window.wizardPrevStep = function() {
-    captureCurrentWizardStepData();
-    if (currentWizardStep > 1) currentWizardStep--;
-    openTab('daily_report_wizard');
-  };
+  window.wizardSaveAndNextStep = function() { captureCurrentWizardStepData(); if (currentWizardStep < 11) currentWizardStep++; openTab('daily_report_wizard'); };
+  window.wizardPrevStep = function() { captureCurrentWizardStepData(); if (currentWizardStep > 1) currentWizardStep--; openTab('daily_report_wizard'); };
   function buildHostel3PagesA4Html(rep, isBlank) {
     const forms = ['I', 'II', 'III', 'IV', 'V', 'VI'];
     const attMap = {};
@@ -893,7 +826,6 @@
       '<table><thead><tr><th>Changamoto</th><th>Hatua iliyochukuliwa</th><th>Matokeo / hali</th></tr></thead><tbody>' +
       '<tr><td style="min-height:30px;">' + (isBlank ? '<br><br>' : (rep.challenges || '-')) + '</td><td>' + (isBlank ? '' : (rep.challenge_action || '-')) + '</td><td>' + (isBlank ? '' : (rep.challenge_outcome || '-')) + '</td></tr></tbody></table>' +
       '<div style="display:flex;justify-content:space-between;font-size:8.5pt;margin-top:10px;border-top:1px solid #cbd5e1;padding-top:4px;"><span>SHULE YA SEKONDARI SANGABUYE | HOSTEL</span><span>Ukurasa 2</span></div></div>';
-
     const page3 = '<div class="hostel-a4">' + hdr('MAPENDEKEZO NA MAELEKEZO YA UONGOZI') +
       '<table><tr><td><b>Tarehe:</b> ' + (isBlank ? '________________' : (rep.tx_date || '-')) + '</td><td><b>Jina la mlezi:</b> ' + (isBlank ? '________________' : (rep.matron_name || '-')) + '</td></tr></table>' +
       '<div class="hostel-sec-bar">9. MAMBO YANAYOHITAJI UFUATILIAJI</div>' +
@@ -911,6 +843,7 @@
 
     return page1 + page2 + page3;
   }
+
   window.previewWizardFullReportA4 = function() {
     const rep = captureCurrentWizardStepData();
     document.getElementById('wizardPreviewA4Area').innerHTML =
@@ -938,28 +871,15 @@
   window.submitFinalHostelReport = function() {
     const rep = captureCurrentWizardStepData();
     const totPres = (rep.att_rows || []).reduce(function(s, r) { return s + Number(r.present || 0); }, 0);
-    const payload = Object.assign({}, rep, {
-      total_present: totPres,
-      status: 'SUBMITTED',
-      locked: false,
-      submitted_at: new Date().toISOString()
-    });
+    const payload = Object.assign({}, rep, { total_present: totPres, status: 'SUBMITTED', locked: false, submitted_at: new Date().toISOString() });
 
-    if (editingReportId) {
-      SGB.update('hostel_daily_reports', editingReportId, payload);
-      editingReportId = null;
-    } else {
-      SGB.insert('hostel_daily_reports', payload);
-    }
+    if (editingReportId) { SGB.update('hostel_daily_reports', editingReportId, payload); editingReportId = null; }
+    else { SGB.insert('hostel_daily_reports', payload); }
 
-    // Tuma pia nakala moja kwa moja kwenye kikasha cha Mkuu wa Shule & Makamu Mkuu
     SGB.insert('headmaster_hostel_reports', {
-      tx_date: rep.tx_date,
-      title: 'Ripoti ya ' + rep.hostel_name + ' - ' + rep.tx_date,
-      submitted_by: rep.matron_name,
-      html_content: buildHostel3PagesA4Html(payload, false),
-      status: 'SENT_FROM_MATRON',
-      sent_at: new Date().toISOString()
+      tx_date: rep.tx_date, title: 'Ripoti ya ' + rep.hostel_name + ' - ' + rep.tx_date,
+      submitted_by: rep.matron_name, html_content: buildHostel3PagesA4Html(payload, false),
+      status: 'SENT_FROM_MATRON', sent_at: new Date().toISOString()
     });
 
     localStorage.removeItem('sgb_mt_report_draft');
@@ -967,7 +887,6 @@
     alert('📤 Ripoti ya ' + rep.hostel_name + ' imetumwa kikamilifu kwa Makamu Mkuu wa Shule na Mkuu wa Shule!');
     openTab('daily_report_history');
   };
-
   window.viewSentHostelReportA4 = function(id) {
     const r = safeReadMt('hostel_daily_reports').find(function(x) { return String(x.id) === String(id); });
     if (!r) return;
@@ -987,63 +906,48 @@
     currentWizardStep = 1;
     openTab('daily_report_wizard');
   };
+
   window.downloadMtA4DirectPdf = function(boxId, filePrefix, btnId) {
     const el = document.getElementById(boxId);
     if (!el) return;
+    if (typeof window.html2pdf === 'undefined') {
+      window.print();
+      return;
+    }
     const btn = btnId ? document.getElementById(btnId) : null;
     if (btn) btn.innerText = '⏳ Inapakua PDF...';
     const fName = String(filePrefix || 'Sangabuye_Hostel').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 42) + '.pdf';
-    const runHtml2Pdf = function() {
-      const host = document.createElement('div');
-      host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
-      const clone = el.cloneNode(true);
-      clone.style.margin = '0';
-      clone.style.width = '760px';
-      host.appendChild(clone);
-      document.body.appendChild(host);
-      window.html2pdf().set({
-        margin: 6,
-        filename: fName,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'] }
-      }).from(clone).save().then(function() {
-        host.remove();
-        if (btn) btn.innerText = '💾 Pakua PDF';
-      });
-    };
-    if (typeof window.html2pdf !== 'undefined') runHtml2Pdf();
-    else {
-      const s = document.createElement('script');
-      s.src = 'https://cloudflare.com';
-      s.onload = runHtml2Pdf;
-      document.head.appendChild(s);
-    }
-
-
-
-
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
+    const clone = el.cloneNode(true);
+    clone.style.margin = '0';
+    clone.style.width = '760px';
+    host.appendChild(clone);
+    document.body.appendChild(host);
+    window.html2pdf().set({
+      margin: 6, filename: fName, image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'] }
+    }).from(clone).save().then(function() {
+      host.remove();
+      if (btn) btn.innerText = '💾 Pakua PDF';
+    });
+  };
   window.uploadMtPhoto = function(input) {
-    const file = input.files && input.files[0];
-    if (!file) return;
+    const file = input.files && input.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = function(ev) {
       const img = new Image();
       img.onload = function() {
         const canvas = document.createElement('canvas');
         const scale = Math.min(1, 240 / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
+        canvas.width = img.width * scale; canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        const p = getMtProfile();
-        p.photo = dataUrl;
+        const p = getMtProfile(); p.photo = dataUrl;
         localStorage.setItem('sgb_mt_profile_' + ((user && user.username) || 'matron'), JSON.stringify(p));
-        const prev = document.getElementById('mtProfPrev');
-        if (prev) prev.src = dataUrl;
-        refreshMtBadge();
-        alert('✅ Picha yako imebadilishwa!');
+        const prev = document.getElementById('mtProfPrev'); if (prev) prev.src = dataUrl;
+        refreshMtBadge(); alert('✅ Picha yako imebadilishwa!');
       };
       img.src = ev.target.result;
     };
@@ -1051,16 +955,15 @@
   };
 
   window.saveMtProfile = function(e) {
-    e.preventDefault();
-    const p = getMtProfile();
+    e.preventDefault(); const p = getMtProfile();
     p.full_name = document.getElementById('mtFullName').value.trim();
     p.title = document.getElementById('mtTitle').value.trim();
     p.hostel = document.getElementById('mtHostelSel').value;
     p.phone = document.getElementById('mtPhone').value.trim();
     localStorage.setItem('sgb_mt_profile_' + ((user && user.username) || 'matron'), JSON.stringify(p));
-    refreshMtBadge();
-    alert('✅ Wasifu na picha vimehifadhiwa!');
+    refreshMtBadge(); alert('✅ Wasifu na picha vimehifadhiwa!');
   };
+
   window.filterMatronTables = function(query) {
     const q = (query || '').trim().toLowerCase();
     document.querySelectorAll('#viewArea table tbody tr').forEach(function(tr) {
@@ -1069,32 +972,18 @@
   };
 
   window.refreshMatronNow = async function() {
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      try { await SGB.pullFromCloud(true); } catch (e) {}
-    }
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
     openTab(currentMtTab);
     alert('✅ Taarifa zimesasishwa na Firebase!');
   };
 
   function findStudentMeta(name) {
-    return getAllUnifiedStudents().find(function(s) {
-      return (s.full_name || '').toLowerCase() === (name || '').trim().toLowerCase();
-    }) || { class_name: 'Form 1A', gender: 'M', parent_phone: '' };
+    return getAllUnifiedStudents().find(function(s) { return (s.full_name || '').toLowerCase() === (name || '').trim().toLowerCase(); }) || { class_name: 'Form 1A', gender: 'M', parent_phone: '' };
   }
 
   window.assignDormBed = function(e) {
-    e.preventDefault();
-    const stName = document.getElementById('dmStudent').value.trim();
-    const meta = findStudentMeta(stName);
-    SGB.insert('dorm_allocations', {
-      student_name: stName,
-      gender: meta.gender,
-      class_name: meta.class_name,
-      dorm_name: document.getElementById('dmName').value,
-      bed_no: document.getElementById('dmBed').value.trim(),
-      dorm_role: document.getElementById('dmRole').value,
-      bedding_status: document.getElementById('dmNet').value
-    });
+    e.preventDefault(); const stName = document.getElementById('dmStudent').value.trim(), meta = findStudentMeta(stName);
+    SGB.insert('dorm_allocations', { student_name: stName, gender: meta.gender, class_name: meta.class_name, dorm_name: document.getElementById('dmName').value, bed_no: document.getElementById('dmBed').value.trim(), dorm_role: document.getElementById('dmRole').value, bedding_status: document.getElementById('dmNet').value });
     openTab('dorms');
   };
 
@@ -1106,48 +995,20 @@
   };
 
   window.saveDormRollCall = function(e) {
-    e.preventDefault();
-    const stName = document.getElementById('rcStudent').value.trim();
-    const dormRec = safeReadMt('dorm_allocations').find(function(d) {
-      return (d.student_name || '').toLowerCase() === stName.toLowerCase();
-    });
-    SGB.insert('dorm_roll_calls', {
-      rc_date: document.getElementById('rcDate').value,
-      session: document.getElementById('rcSession').value,
-      student_name: stName,
-      dorm_name: dormRec ? dormRec.dorm_name : '-',
-      status: document.getElementById('rcStatus').value,
-      recorded_by: getMtProfile().full_name
-    });
+    e.preventDefault(); const stName = document.getElementById('rcStudent').value.trim();
+    const dormRec = safeReadMt('dorm_allocations').find(function(d) { return (d.student_name || '').toLowerCase() === stName.toLowerCase(); });
+    SGB.insert('dorm_roll_calls', { rc_date: document.getElementById('rcDate').value, session: document.getElementById('rcSession').value, student_name: stName, dorm_name: dormRec ? dormRec.dorm_name : '-', status: document.getElementById('rcStatus').value, recorded_by: getMtProfile().full_name });
     openTab('roll_call');
   };
   window.saveBoardingClearance = function(e) {
-    e.preventDefault();
-    const stName = document.getElementById('bcStudent').value.trim();
-    const meta = findStudentMeta(stName);
-    SGB.insert('boarding_clearance', {
-      student_name: stName,
-      class_name: meta.class_name,
-      check_type: document.getElementById('bcType').value,
-      note: document.getElementById('bcNoteWord').innerHTML,
-      recorded_by: getMtProfile().full_name
-    });
+    e.preventDefault(); const stName = document.getElementById('bcStudent').value.trim(), meta = findStudentMeta(stName);
+    SGB.insert('boarding_clearance', { student_name: stName, class_name: meta.class_name, check_type: document.getElementById('bcType').value, note: document.getElementById('bcNoteWord').innerHTML, recorded_by: getMtProfile().full_name });
     openTab('term_checkin');
   };
 
   window.saveClinicVisit = function(e) {
-    e.preventDefault();
-    const stName = document.getElementById('clStudent').value.trim();
-    const meta = findStudentMeta(stName);
-    SGB.insert('clinic_visits', {
-      student_name: stName,
-      class_name: meta.class_name,
-      diagnosis: document.getElementById('clDiag').value.trim(),
-      lab_test: document.getElementById('clTest').value.trim(),
-      medication: document.getElementById('clMed').value.trim(),
-      action_taken: document.getElementById('clAction').value,
-      treated_by: getMtProfile().full_name
-    });
+    e.preventDefault(); const stName = document.getElementById('clStudent').value.trim(), meta = findStudentMeta(stName);
+    SGB.insert('clinic_visits', { student_name: stName, class_name: meta.class_name, diagnosis: document.getElementById('clDiag').value.trim(), lab_test: document.getElementById('clTest').value.trim(), medication: document.getElementById('clMed').value.trim(), action_taken: document.getElementById('clAction').value, treated_by: getMtProfile().full_name });
     openTab('clinic');
   };
 
@@ -1156,35 +1017,21 @@
     let phone = meta.parent_phone || prompt('Ingiza namba ya simu ya mzazi wa ' + stName + ':', '');
     if (!phone || !phone.trim()) return;
     const msg = 'SHULE YA SEKONDARI SANGABUYE (ZAHANATI): Taarifa ya Afya ya ' + stName.toUpperCase() + ': Amepatiwa matibabu ya ' + diag + '. Hatua: ' + action + '.';
-    let intl = phone.replace(/\D/g, '');
-    if (intl.startsWith('0')) intl = '255' + intl.slice(1);
+    let intl = phone.replace(/\D/g, ''); if (intl.startsWith('0')) intl = '255' + intl.slice(1);
     SGB.insert('sms_outbox', { recipient_name: 'Mzazi wa ' + stName, phone: phone.trim(), message: msg, status: 'Imetumwa' });
     if (channel === 'WA') window.open('https://wa.me' + intl + '?text=' + encodeURIComponent(msg), '_blank');
     else window.open('sms:' + phone.trim() + '?body=' + encodeURIComponent(msg), '_self');
   };
 
   window.saveChronicHealth = function(e) {
-    e.preventDefault();
-    const stName = document.getElementById('chStudent').value.trim();
-    const meta = findStudentMeta(stName);
-    SGB.insert('chronic_health', {
-      student_name: stName,
-      class_name: meta.class_name,
-      condition_name: document.getElementById('chCond').value.trim(),
-      blood_group: document.getElementById('chBlood').value,
-      allergy_notes: document.getElementById('chAllergyWord').innerHTML
-    });
+    e.preventDefault(); const stName = document.getElementById('chStudent').value.trim(), meta = findStudentMeta(stName);
+    SGB.insert('chronic_health', { student_name: stName, class_name: meta.class_name, condition_name: document.getElementById('chCond').value.trim(), blood_group: document.getElementById('chBlood').value, allergy_notes: document.getElementById('chAllergyWord').innerHTML });
     openTab('chronic');
   };
 
   window.saveMedicineStock = function(e) {
     e.preventDefault();
-    SGB.insert('dispensary_medicines', {
-      med_name: document.getElementById('mdName').value.trim(),
-      unit: document.getElementById('mdUnit').value,
-      quantity: Number(document.getElementById('mdQty').value || 0),
-      expiry_date: document.getElementById('mdExpiry').value
-    });
+    SGB.insert('dispensary_medicines', { med_name: document.getElementById('mdName').value.trim(), unit: document.getElementById('mdUnit').value, quantity: Number(document.getElementById('mdQty').value || 0), expiry_date: document.getElementById('mdExpiry').value });
     openTab('medicines');
   };
   window.issueGatePass = function(e) {
@@ -1246,16 +1093,26 @@
         '</div>';
     }
   };
-
   window.saveStudentVisitor = function(e) {
     e.preventDefault();
-    SGB.insert('student_visitors', { visitor_name: document.getElementById('vsName').value.trim(), relation: document.getElementById('vsRelation').value.trim(), phone: document.getElementById('vsPhone').value.trim(), student_name: document.getElementById('vsStudent').value.trim(), logged_by: getMtProfile().full_name });
+    SGB.insert('student_visitors', {
+      visitor_name: document.getElementById('vsName').value.trim(),
+      relation: document.getElementById('vsRelation').value.trim(),
+      phone: document.getElementById('vsPhone').value.trim(),
+      student_name: document.getElementById('vsStudent').value.trim(),
+      logged_by: getMtProfile().full_name
+    });
     openTab('visitors');
   };
 
   window.saveDormHygiene = function(e) {
     e.preventDefault();
-    SGB.insert('dorm_hygiene', { dorm_name: document.getElementById('hgDorm').value, score: Number(document.getElementById('hgScore').value || 0), note: document.getElementById('hgNoteWord').innerHTML, inspected_by: getMtProfile().full_name });
+    SGB.insert('dorm_hygiene', {
+      dorm_name: document.getElementById('hgDorm').value,
+      score: Number(document.getElementById('hgScore').value || 0),
+      note: document.getElementById('hgNoteWord').innerHTML,
+      inspected_by: getMtProfile().full_name
+    });
     openTab('hygiene');
   };
 
@@ -1263,25 +1120,45 @@
     e.preventDefault();
     const stName = document.getElementById('sdStudent').value.trim();
     const meta = findStudentMeta(stName);
-    SGB.insert('special_diets', { student_name: stName, class_name: meta.class_name, diet_type: document.getElementById('sdType').value.trim(), approved_by: document.getElementById('sdApproved').value.trim() });
+    SGB.insert('special_diets', {
+      student_name: stName,
+      class_name: meta.class_name,
+      diet_type: document.getElementById('sdType').value.trim(),
+      approved_by: document.getElementById('sdApproved').value.trim()
+    });
     openTab('dining');
   };
 
   window.saveBoardingDiscipline = function(e) {
     e.preventDefault();
-    SGB.insert('discipline_logs', { student_name: document.getElementById('bdStudent').value.trim(), incident_type: document.getElementById('bdType').value, notes: document.getElementById('bdNoteWord').innerHTML, reported_by: getMtProfile().full_name });
+    SGB.insert('discipline_logs', {
+      student_name: document.getElementById('bdStudent').value.trim(),
+      incident_type: document.getElementById('bdType').value,
+      notes: document.getElementById('bdNoteWord').innerHTML,
+      reported_by: getMtProfile().full_name
+    });
     openTab('discipline');
   };
 
   window.saveDormAsset = function(e) {
     e.preventDefault();
-    SGB.insert('dorm_assets', { dorm_name: document.getElementById('asDorm').value, item_name: document.getElementById('asItem').value.trim(), quantity: Number(document.getElementById('asQty').value || 1), condition: document.getElementById('asCond').value });
+    SGB.insert('dorm_assets', {
+      dorm_name: document.getElementById('asDorm').value,
+      item_name: document.getElementById('asItem').value.trim(),
+      quantity: Number(document.getElementById('asQty').value || 1),
+      condition: document.getElementById('asCond').value
+    });
     openTab('assets');
   };
 
   window.sendMtDirectMsg = function(e) {
     e.preventDefault();
-    SGB.insert('direct_messages', { sender: getMtProfile().full_name, recipient: document.getElementById('mtMsgTo').value, subject: document.getElementById('mtMsgSubj').value.trim(), body: document.getElementById('mtMsgWord').innerHTML });
+    SGB.insert('direct_messages', {
+      sender: getMtProfile().full_name,
+      recipient: document.getElementById('mtMsgTo').value,
+      subject: document.getElementById('mtMsgSubj').value.trim(),
+      body: document.getElementById('mtMsgWord').innerHTML
+    });
     openTab('mt_messages');
   };
   // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA WA RESTORE & LOGOUT, NA FICHA '💬 UJUMBE'
