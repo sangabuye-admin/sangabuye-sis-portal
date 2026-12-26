@@ -1274,25 +1274,45 @@
     }
   };
 
-  window.printClearanceA4 = function(stName) {
-    const rec = safeReadDep('student_clearances').find(function(c) { return (c.student_name || '').toLowerCase() === stName.toLowerCase(); }) || { student_name: stName };
-    document.getElementById('depClrPrintArea').innerHTML =
-      '<div class="no-print" style="text-align:right;max-width:210mm;margin:8px auto;display:flex;gap:6px;justify-content:flex-end;">' +
+    window.printClearanceA4 = function(stName) {
+    const cleanName = String(stName || '').trim();
+    const allClr = safeReadDep('student_clearances');
+    const stObj = getDepAcademicStudents().find(function(s) {
+      return (s.full_name || '').toLowerCase() === cleanName.toLowerCase();
+    }) || {};
+    const rec = allClr.find(function(c) {
+      return (c.student_name || '').toLowerCase() === cleanName.toLowerCase();
+    }) || {
+      student_name: cleanName,
+      class_name: stObj.class_name || '-',
+      prem_no: stObj.prem_no || '-'
+    };
+
+    const area = document.getElementById('depClrPrintArea');
+    if (!area) return;
+
+    area.innerHTML =
+      '<div class="no-print" style="text-align:right;max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end;background:#eff6ff;padding:8px;border-radius:8px;border:1px solid #93c5fd;">' +
         depStampToggleBtnHtml() +
-        '<button id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + rec.student_name + '\',\'dlBtnClr\')">💾 Pakua PDF</button> ' +
-        '<button class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+        '<button type="button" id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + cleanName.replace(/[^a-zA-Z0-9]/g, '_') + '\',\'dlBtnClr\')">💾 Pakua PDF</button>' +
+        '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
       '</div>' +
       '<div id="depClrDocBox" class="a4-doc"><div>' +
         govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0, 10)) +
-        '<p style="font-weight:bold;text-decoration:underline;text-align:center;">YAH: HATI YA CLEARANCE — ' + String(rec.student_name).toUpperCase() + '</p>' +
-        '<table><thead><tr><th>Idara</th><th>Hali</th><th>Maoni</th></tr></thead><tbody>' +
-          '<tr><td>Nidhamu</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.disc_comment || '-') + '</td></tr>' +
-          '<tr><td>Maktaba</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.lib_comment || '-') + '</td></tr>' +
-          '<tr><td>Taaluma</td><td>' + (rec.acad_status || '⏳') + '</td><td>' + (rec.acad_comment || '-') + '</td></tr>' +
-          '<tr><td>Makamu Mkuu</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr>' +
+        '<p style="font-weight:bold;text-decoration:underline;text-align:center;margin:12px 0;">YAH: HATI YA KUKABIDHI MALI ZA SHULE (STUDENT CLEARANCE FORM)</p>' +
+        '<p><b>Jina la Mwanafunzi:</b> ' + cleanName.toUpperCase() + '<br>' +
+        '<b>Kidato / Darasa:</b> ' + (rec.class_name || stObj.class_name || '-') + ' &nbsp;&nbsp;|&nbsp;&nbsp; <b>Namba ya PREM:</b> ' + (rec.prem_no || stObj.prem_no || '-') + '</p>' +
+        '<table><thead><tr><th>Na.</th><th>Idara / Ofisi</th><th>Hali ya Uthibitisho</th><th>Maoni ya Mkuu wa Idara</th></tr></thead><tbody>' +
+          '<tr><td>1</td><td>Idara ya Nidhamu (Discipline)</td><td><b>' + (rec.disc_status || '⏳ Inasubiri') + '</b></td><td>' + (rec.disc_comment || '-') + '</td></tr>' +
+          '<tr><td>2</td><td>Maktaba ya Shule (Library)</td><td><b>' + (rec.lib_status || '⏳ Inasubiri') + '</b></td><td>' + (rec.lib_comment || '-') + '</td></tr>' +
+          '<tr><td>3</td><td>Ofisi ya Taaluma (Academic)</td><td><b>' + (rec.acad_status || '⏳ Inasubiri') + '</b></td><td>' + (rec.acad_comment || '-') + '</td></tr>' +
+          '<tr><td>4</td><td>Ofisi ya Makamu Mkuu wa Shule</td><td><b>' + (rec.dep_status || '⏳ Inasubiri') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr>' +
         '</tbody></table>' +
       '</div>' + govFooterDep() + '</div>';
+
+    area.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
   // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA WA RESTORE & LOGOUT, NA FICHA '💬 UJUMBE'
   (function placeAutoTranslatorInCoreBar() {
     function moveTranslatorIntoCoreBar() {
