@@ -1274,41 +1274,107 @@
     }
   };
 
-    window.printClearanceA4 = function(stName) {
+  window.printClearanceA4 = function(stName, isBlank) {
     const cleanName = String(stName || '').trim();
     const allClr = safeReadDep('student_clearances');
     const stObj = getDepAcademicStudents().find(function(s) {
       return (s.full_name || '').toLowerCase() === cleanName.toLowerCase();
     }) || {};
-    const rec = allClr.find(function(c) {
+    const rec = isBlank ? {} : (allClr.find(function(c) {
       return (c.student_name || '').toLowerCase() === cleanName.toLowerCase();
     }) || {
       student_name: cleanName,
       class_name: stObj.class_name || '-',
       prem_no: stObj.prem_no || '-'
-    };
+    });
 
     const area = document.getElementById('depClrPrintArea');
     if (!area) return;
 
+    const depProf = getDepProfile();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const clsRaw = String(rec.class_name || stObj.class_name || '');
+    const formPart = clsRaw ? clsRaw.replace(/[A-Za-z]+$/, '').trim() : '';
+    const streamPart = clsRaw ? clsRaw.replace(/^.*?\d+/, '').trim() : '';
+
+    const deptRows = [
+      { no: 1, name: 'Mwalimu wa darasa', st: rec.class_teacher_status, note: rec.class_teacher_comment, sign: rec.class_teacher_signed_by },
+      { no: 2, name: 'Taaluma', st: rec.acad_status, note: rec.acad_comment, sign: rec.acad_signed_by },
+      { no: 3, name: 'Nidhamu', st: rec.disc_status, note: rec.disc_comment, sign: rec.disc_signed_by },
+      { no: 4, name: 'Maktaba', st: rec.lib_status, note: rec.lib_comment, sign: rec.lib_signed_by },
+      { no: 5, name: 'Fedha', st: rec.acc_status || rec.finance_status, note: rec.acc_comment || rec.finance_comment, sign: rec.acc_signed_by },
+      { no: 6, name: 'Stoo', st: rec.store_status, note: rec.store_comment, sign: rec.store_signed_by },
+      { no: 7, name: 'Michezo', st: rec.sports_status, note: rec.sports_comment, sign: rec.sports_signed_by },
+      { no: 8, name: 'Malezi', st: rec.matron_status || rec.warden_status, note: rec.matron_comment || rec.warden_comment, sign: rec.matron_signed_by }
+    ].map(function(d) {
+      const isClean = !isBlank && (d.st === 'SIGNED' || d.st === 'CLEAN' || d.st === 'SAFI');
+      const hasDebt = !isBlank && (d.st === 'DEBT' || d.st === 'DENI');
+      return '<tr>' +
+        '<td style="text-align:center;">' + d.no + '</td>' +
+        '<td>' + d.name + '</td>' +
+        '<td style="text-align:center;font-weight:bold;">' + (isClean ? '✓' : '_____') + '</td>' +
+        '<td style="text-align:center;font-weight:bold;">' + (hasDebt ? '✓' : '_____') + '</td>' +
+        '<td>' + (isBlank ? '_______________' : (d.note || '_______________')) + '</td>' +
+        '<td>' + (isBlank ? '____________________' : (d.sign || '____________________')) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    const secBar = function(title) {
+      return '<div style="background:#dbeafe !important;border-left:4px solid #1d4ed8 !important;color:#1e3a8a !important;font-weight:800;padding:4px 8px;margin:8px 0 5px;font-size:9.5pt;text-transform:uppercase;">' + title + '</div>';
+    };
+
+    const fileTag = isBlank ? 'Fomu_Tupu_Clearance_Sangabuye' : ('Clearance_' + cleanName.replace(/[^a-zA-Z0-9]/g, '_'));
+
     area.innerHTML =
       '<div class="no-print" style="text-align:right;max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end;background:#eff6ff;padding:8px;border-radius:8px;border:1px solid #93c5fd;">' +
         depStampToggleBtnHtml() +
-        '<button type="button" id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'Clearance_' + cleanName.replace(/[^a-zA-Z0-9]/g, '_') + '\',\'dlBtnClr\')">💾 Pakua PDF</button>' +
+        '<button type="button" id="dlBtnClr" class="btn b-blue" onclick="downloadDepA4DirectPdf(\'depClrDocBox\',\'' + fileTag + '\',\'dlBtnClr\')">💾 Pakua PDF</button>' +
         '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
       '</div>' +
-      '<div id="depClrDocBox" class="a4-doc"><div>' +
-        govHeaderDep('SGB/DEP/CLR/' + Date.now().toString().slice(-4), new Date().toISOString().slice(0, 10)) +
-        '<p style="font-weight:bold;text-decoration:underline;text-align:center;margin:12px 0;">YAH: HATI YA KUKABIDHI MALI ZA SHULE (STUDENT CLEARANCE FORM)</p>' +
-        '<p><b>Jina la Mwanafunzi:</b> ' + cleanName.toUpperCase() + '<br>' +
-        '<b>Kidato / Darasa:</b> ' + (rec.class_name || stObj.class_name || '-') + ' &nbsp;&nbsp;|&nbsp;&nbsp; <b>Namba ya PREM:</b> ' + (rec.prem_no || stObj.prem_no || '-') + '</p>' +
-        '<table><thead><tr><th>Na.</th><th>Idara / Ofisi</th><th>Hali ya Uthibitisho</th><th>Maoni ya Mkuu wa Idara</th></tr></thead><tbody>' +
-          '<tr><td>1</td><td>Idara ya Nidhamu (Discipline)</td><td><b>' + (rec.disc_status || '⏳ Inasubiri') + '</b></td><td>' + (rec.disc_comment || '-') + '</td></tr>' +
-          '<tr><td>2</td><td>Maktaba ya Shule (Library)</td><td><b>' + (rec.lib_status || '⏳ Inasubiri') + '</b></td><td>' + (rec.lib_comment || '-') + '</td></tr>' +
-          '<tr><td>3</td><td>Ofisi ya Taaluma (Academic)</td><td><b>' + (rec.acad_status || '⏳ Inasubiri') + '</b></td><td>' + (rec.acad_comment || '-') + '</td></tr>' +
-          '<tr><td>4</td><td>Ofisi ya Makamu Mkuu wa Shule</td><td><b>' + (rec.dep_status || '⏳ Inasubiri') + '</b></td><td><b>' + (rec.dep_comment || '-') + '</b></td></tr>' +
+      '<div id="depClrDocBox" class="hostel-a4" style="border-top:5px solid #1d4ed8;font-size:9.5pt;line-height:1.35;">' +
+        '<div style="text-align:center;font-weight:800;line-height:1.25;margin-bottom:6px;">' +
+          '<div style="font-size:11pt;color:#1e3a8a !important;">JAMHURI YA MUUNGANO WA TANZANIA</div>' +
+          '<div style="font-size:10pt;color:#1e3a8a !important;">OFISI YA WAZIRI MKUU — TAMISEMI</div>' +
+          '<div style="font-size:12pt;color:#0f294a !important;">SHULE YA SEKONDARI SANGABUYE</div>' +
+          '<div style="font-size:10.5pt;color:#1e293b !important;">FOMU YA UKAMILISHAJI / UHAMISHO WA MWANAFUNZI<br>(STUDENT CLEARANCE FORM)</div>' +
+        '</div>' +
+
+        secBar('A. TAARIFA ZA MWANAFUNZI') +
+        '<div style="font-size:9.5pt;line-height:1.6;">' +
+          '<div><b>Jina kamili:</b> ' + (isBlank ? '________________________________________________________' : '<b>' + cleanName.toUpperCase() + '</b>') + '</div>' +
+          '<div><b>Kidato:</b> ' + (isBlank ? '_____________' : (formPart || clsRaw || '_____________')) + ' &nbsp;&nbsp; <b>Mkondo:</b> ' + (isBlank ? '_____________' : (streamPart || '_____________')) + ' &nbsp;&nbsp; <b>Namba ya usajili:</b> ' + (isBlank ? '____________________' : (rec.prem_no || stObj.prem_no || '____________________')) + '</div>' +
+          '<div><b>Jinsia:</b> ' + (isBlank ? '_____________' : (stObj.gender || '_____________')) + ' &nbsp;&nbsp; <b>Tarehe:</b> ' + (isBlank ? '____________________' : todayStr) + '</div>' +
+          '<div><b>Sababu:</b> ' + (isBlank ? '___________________________' : (rec.reason || '___________________________')) + ' <i>(Kuhitimu / Kuhama)</i></div>' +
+          '<div><b>Shule anakoenda (kwa anayehama):</b> ' + (isBlank ? '____________________________________________' : (rec.destination_school || '____________________________________________')) + '</div>' +
+        '</div>' +
+
+        secBar('B. UHAKIKI WA IDARA NA VIFAA VYA SHULE') +
+        '<div style="font-size:8.5pt;margin-bottom:3px;">Weka alama ya vema (✓) kwenye hali husika; andika maelezo ya deni au vifaa visivyorudishwa.</div>' +
+        '<table><thead><tr><th style="width:6%;">Na.</th><th style="width:24%;">Idara / Kitengo</th><th style="width:10%;">Safi</th><th style="width:10%;">Deni</th><th style="width:25%;">Maelezo</th><th style="width:25%;">Jina na Sahihi</th></tr></thead><tbody>' +
+          deptRows +
         '</tbody></table>' +
-      '</div>' + govFooterDep() + '</div>';
+
+        secBar('C. MUHTASARI WA MADENI') +
+        '<div style="font-size:9.5pt;line-height:1.6;">' +
+          '<div><b>Aina ya deni:</b> ' + (isBlank ? '____________________________' : (rec.debt_type || 'Hakuna')) + ' &nbsp;&nbsp; <b>Kiasi (TSh):</b> ' + (isBlank ? '____________________' : (rec.debt_amount || '0/=')) + '</div>' +
+          '<div><b>Hali:</b> ' + (isBlank ? '______________________' : (rec.debt_status || 'Hana deni')) + ' <i>(Hana deni / Limelipwa / Halijalipwa)</i></div>' +
+        '</div>' +
+
+        secBar('D. MAONI YA UONGOZI WA SHULE') +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;font-size:9.5pt;line-height:1.55;">' +
+          '<div style="flex:1;">' +
+            '<div><b>1. MAKAMU MKUU WA SHULE</b></div>' +
+            '<div><b>Maoni:</b> ' + (!isBlank && rec.dep_comment ? '<u>' + rec.dep_comment + '</u>' : '__________________________________________________________') + '</div>' +
+            '<div><b>Sahihi:</b> ' + (!isBlank && rec.dep_status === 'SIGNED' ? '<u>' + (rec.dep_signed_by || depProf.full_name) + '</u>' : '_________________________') + ' &nbsp;&nbsp; <b>Tarehe:</b> ' + (!isBlank && rec.dep_status === 'SIGNED' ? '<u>' + todayStr + '</u>' : '____________________') + '</div>' +
+            '<div style="margin-top:6px;"><b>2. MKUU WA SHULE</b></div>' +
+            '<div><b>Uamuzi:</b> ___________________________ <i>(Ameidhinishwa / Hajaidhinishwa)</i></div>' +
+            '<div><b>Maoni:</b> __________________________________________________________</div>' +
+            '<div><b>Sahihi:</b> _________________________ &nbsp;&nbsp; <b>Tarehe:</b> ____________________</div>' +
+            '<div><b>Muhuri wa shule:</b> _________________________________________________</div>' +
+          '</div>' +
+          '<div class="dep-stamp-slot dep-stamp-box" style="margin-bottom:6px;">DEPUTY HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P.O. BOX 11898, ILEMELA - MWANZA</div>' +
+        '</div>' +
+      '</div>';
 
     area.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
