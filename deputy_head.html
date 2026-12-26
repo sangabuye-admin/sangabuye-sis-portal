@@ -398,15 +398,32 @@
       return;
     }
 
-    if (tab === 'dep_clearance') {
+     if (tab === 'dep_clearance') {
       const sts = getDepAcademicStudents(), clrs = safeReadDep('student_clearances');
-      area.innerHTML = '<div class="card no-print" style="border-left:4px solid #1d4ed8;"><h3>🎓 5. Saini ya Clearance ya Mwanafunzi (Ofisi ya Makamu Mkuu - A4)</h3>' +
-        '<form onsubmit="signDeputyClearance(event)" class="grid-form-3" style="margin-bottom:10px;"><input type="text" id="dpClrName" list="dpClrList" required placeholder="Chagua Mwanafunzi..."><datalist id="dpClrList">' + sts.map(function(s) { return '<option value="' + s.full_name + '">' + s.class_name + '</option>'; }).join('') + '</datalist>' +
-        '<input type="text" id="dpClrComment" value="Hana deni wala kesi ya kinidhamu ofisini" required><button type="submit" class="btn b-blue">✍️ Saini Clearance</button></form>' +
-        '<table><thead><tr><th>Mwanafunzi</th><th>Kidato</th><th>Nidhamu</th><th>Maktaba</th><th>Taaluma</th><th>Makamu Mkuu</th><th>Hati A4</th></tr></thead><tbody>' +
-        (sts.map(function(s) { const rec = clrs.find(function(c) { return (c.student_name || '').toLowerCase() === s.full_name.toLowerCase(); }) || {}; return '<tr><td><b>' + s.full_name + '</b></td><td>' + s.class_name + '</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.acad_status || '⏳') + '</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><button class="btn b-green" onclick="printClearanceA4(\'' + s.full_name.replace(/'/g, '') + '\')">📄 Hati A4</button></td></tr>'; }).join('') || '<tr><td colspan="7">Hakuna wanafunzi.</td></tr>') + '</tbody></table></div><div id="depClrPrintArea"></div>';
+      area.innerHTML = '<div class="card no-print" style="border-left:4px solid #1d4ed8;"><h3>🎓 5. Saini ya Clearance ya Mwanafunzi (Ofisi ya Makamu Mkuu - A4 / PDF)</h3>' +
+        '<div style="background:var(--bg-soft);border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:10px;">' +
+          '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">🔍 Hatua 1: Andika Herufi za Jina la Mwanafunzi & Chagua Kwenye Orodha:</label>' +
+          '<input type="text" id="dpClrSearchInput" oninput="filterDepClearanceSuggestions(this.value)" placeholder="Andika jina la mwanafunzi hapa ili kumchagua..." autocomplete="off">' +
+          '<div id="dpClrSuggestBox" style="max-height:150px;overflow-y:auto;margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;"></div>' +
+        '</div>' +
+        '<form onsubmit="signDeputyClearance(event)" class="grid-form-3" style="margin-bottom:10px;">' +
+          '<div><label style="font-size:11px;font-weight:bold;">Mwanafunzi Aliyechaguliwa:</label><input type="text" id="dpClrName" readonly required placeholder="Chagua jina hapo juu kwanza..." style="font-weight:bold;background:#eff6ff;color:#1e3a8a;"></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;">Maoni ya Makamu Mkuu:</label><input type="text" id="dpClrComment" value="Hana deni wala kesi ya kinidhamu ofisini" required></div>' +
+          '<div style="display:flex;align-items:end;"><button type="submit" class="btn b-blue" style="width:100%;">✍️ Saini Clearance Sasa</button></div>' +
+        '</form>' +
+        '<table><thead><tr><th>Mwanafunzi</th><th>Kidato</th><th>Nidhamu</th><th>Maktaba</th><th>Taaluma</th><th>Makamu Mkuu</th><th>Hati A4 / PDF</th></tr></thead><tbody id="dpClrTbody">' +
+        (sts.map(function(s) {
+          const rec = clrs.find(function(c) { return (c.student_name || '').toLowerCase() === s.full_name.toLowerCase(); }) || {};
+          const safeName = s.full_name.replace(/'/g, '');
+          return '<tr><td><b>' + s.full_name + '</b></td><td>' + s.class_name + '</td><td>' + (rec.disc_status || '⏳') + '</td><td>' + (rec.lib_status || '⏳') + '</td><td>' + (rec.acad_status || '⏳') + '</td><td><b>' + (rec.dep_status || '⏳') + '</b></td>' +
+            '<td style="white-space:nowrap;">' +
+              '<button type="button" class="btn b-amber" style="padding:4px 8px;" onclick="selectStudentForClearance(\'' + safeName + '\')">👆 Chagua</button> ' +
+              '<button type="button" class="btn b-green" style="padding:4px 8px;" onclick="printClearanceA4(\'' + safeName + '\')">📄 Hati A4 / PDF</button>' +
+            '</td></tr>';
+        }).join('') || '<tr><td colspan="7">Hakuna wanafunzi.</td></tr>') + '</tbody></table></div><div id="depClrPrintArea"></div>';
       return;
     }
+
     if (tab === 'duty_roster') {
       const rosters = getSortedDutyRosters();
       const staffOpts = staff.map(function(s) { return '<option value="' + s.full_name + '">' + s.full_name + '</option>'; }).join('');
