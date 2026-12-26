@@ -911,29 +911,48 @@
   window.downloadMtA4DirectPdf = function(boxId, filePrefix, btnId) {
     const el = document.getElementById(boxId);
     if (!el) return;
-    if (typeof window.html2pdf === 'undefined') {
-      window.print();
-      return;
-    }
     const btn = btnId ? document.getElementById(btnId) : null;
     if (btn) btn.innerText = '⏳ Inapakua PDF...';
     const fName = String(filePrefix || 'Sangabuye_Hostel').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 42) + '.pdf';
-    const host = document.createElement('div');
-    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
-    const clone = el.cloneNode(true);
-    clone.style.margin = '0';
-    clone.style.width = '760px';
-    host.appendChild(clone);
-    document.body.appendChild(host);
-    window.html2pdf().set({
-      margin: 6, filename: fName, image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'] }
-    }).from(clone).save().then(function() {
-      host.remove();
-      if (btn) btn.innerText = '💾 Pakua PDF';
-    });
+
+    const executePdfSave = function() {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
+      const clone = el.cloneNode(true);
+      clone.style.margin = '0';
+      clone.style.width = '760px';
+      host.appendChild(clone);
+      document.body.appendChild(host);
+      window.html2pdf().set({
+        margin: 6,
+        filename: fName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      }).from(clone).save().then(function() {
+        host.remove();
+        if (btn) btn.innerText = '💾 Pakua PDF';
+      }).catch(function() {
+        host.remove();
+        if (btn) btn.innerText = '💾 Pakua PDF';
+      });
+    };
+
+    if (typeof window.html2pdf !== 'undefined') {
+      executePdfSave();
+    } else {
+      const s = document.createElement('script');
+      s.src = 'https://cloudflare.com';
+      s.onload = executePdfSave;
+      s.onerror = function() {
+        if (btn) btn.innerText = '💾 Pakua PDF';
+        alert('⚠️ Mtandao umechelewa kupakia injini ya PDF. Jaribu kubofya tena sekunde chache.');
+      };
+      document.head.appendChild(s);
+    }
   };
+
   window.uploadMtPhoto = function(input) {
     const file = input.files && input.files[0]; if (!file) return;
     const reader = new FileReader();
