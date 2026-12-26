@@ -1248,23 +1248,30 @@
       document.head.appendChild(s);
     }
   };
-  window.signDeputyClearance = function(e) {
-    e.preventDefault();
-    const name = document.getElementById('dpClrName').value.trim();
-    const st = getDepAcademicStudents().find(function(s) { return s.full_name.toLowerCase() === name.toLowerCase(); });
-    if (!st) return alert('⚠️ Jina halimo kwenye orodha ya Taaluma!');
-    const existing = safeReadDep('student_clearances').find(function(x) { return (x.student_name || '').toLowerCase() === st.full_name.toLowerCase(); });
-    const patch = {
-      student_name: st.full_name,
-      class_name: st.class_name,
-      prem_no: st.prem_no,
-      dep_status: 'SIGNED',
-      dep_comment: document.getElementById('dpClrComment').value.trim(),
-      dep_signed_by: getDepProfile().full_name
-    };
-    if (existing) SGB.update('student_clearances', existing.id, patch);
-    else SGB.insert('student_clearances', patch);
-    openDepTab('dep_clearance');
+  window.filterDepClearanceSuggestions = function(q) {
+    const query = (q || '').trim().toLowerCase();
+    const box = document.getElementById('dpClrSuggestBox');
+    document.querySelectorAll('#dpClrTbody tr').forEach(function(tr) {
+      tr.style.display = (!query || tr.innerText.toLowerCase().includes(query)) ? '' : 'none';
+    });
+    if (!box) return;
+    if (!query) { box.innerHTML = ''; return; }
+    const matches = getDepAcademicStudents().filter(function(s) {
+      return s.full_name.toLowerCase().includes(query) || String(s.class_name || '').toLowerCase().includes(query);
+    }).slice(0, 12);
+    box.innerHTML = matches.length
+      ? matches.map(function(s) {
+          return '<button type="button" class="btn b-teal" style="padding:4px 9px;font-size:11.5px;" onclick="selectStudentForClearance(\'' + s.full_name.replace(/'/g, '') + '\')">✅ ' + s.full_name + ' (' + s.class_name + ')</button>';
+        }).join('')
+      : '<span style="font-size:11.5px;color:#dc2626;">Hakuna jina linalofanana na "' + q + '"</span>';
+  };
+
+  window.selectStudentForClearance = function(stName) {
+    const inp = document.getElementById('dpClrName');
+    if (inp) {
+      inp.value = stName;
+      inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   };
 
   window.printClearanceA4 = function(stName) {
