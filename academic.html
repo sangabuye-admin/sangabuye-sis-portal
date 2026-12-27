@@ -231,10 +231,60 @@
     if (s >= 75) return 1; if (s >= 65) return 2; if (s >= 45) return 3; if (s >= 30) return 4; return 5;
   }
 
+  const DEFAULT_EXAM_TYPES = [
+    'Weekly Test 1 (Jaribio la Wiki 1)',
+    'Weekly Test 2 (Jaribio la Wiki 2)',
+    'Weekly Test 3 (Jaribio la Wiki 3)',
+    'Weekly Test 4 (Jaribio la Wiki 4)',
+    'Monthly Test — Januari',
+    'Monthly Test — Februari',
+    'Midterm March (Nusu Muhula I)',
+    'Monthly Test — Aprili',
+    'Monthly Test — Mei',
+    'Terminal Exam (Muhula I)',
+    'Holiday Package / Assignment',
+    'Monthly Test — Julai',
+    'Monthly Test — Agosti',
+    'Midterm September (Nusu Muhula II)',
+    'Monthly Test — Oktoba',
+    'Annual Exam (Mwaka)',
+    'Series 1 (Mtihani wa Mfululizo 1)',
+    'Series 2 (Mtihani wa Mfululizo 2)',
+    'Series 3 (Mtihani wa Mfululizo 3)',
+    'Series 4 (Mtihani wa Mfululizo 4)',
+    'Pre-Mock Exam',
+    'Mock Exam (District / Regional)',
+    'Pre-NECTA Exam',
+    'Joint / Inter-School Exam',
+    'Remedial / Special Test',
+    'Practical / Oral Exam',
+    'Continuous Assessment (CA)'
+  ];
+
   function getExamTypesList() {
-    const saved = JSON.parse(localStorage.getItem('sgb_exam_types') || 'null');
-    return (saved && saved.length) ? saved : ['Midterm March', 'Terminal', 'Midterm September', 'Annual', 'Mock / Pre-NECTA'];
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('sgb_exam_types') || 'null'); } catch (e) { saved = null; }
+    if (Array.isArray(saved) && saved.length) {
+      return Array.from(new Set(DEFAULT_EXAM_TYPES.concat(saved)));
+    }
+    return DEFAULT_EXAM_TYPES;
   }
+
+  window.addCustomExamType = function(e) {
+    e.preventDefault();
+    const inp = document.getElementById('newExamTypeInp');
+    const val = (inp?.value || '').trim();
+    if (!val) return;
+    const list = getExamTypesList();
+    if (!list.some(function(x) { return x.toLowerCase() === val.toLowerCase(); })) {
+      list.push(val);
+      localStorage.setItem('sgb_exam_types', JSON.stringify(list));
+      if (typeof SGB !== 'undefined' && SGB.pushToCloud) { try { SGB.pushToCloud('exam_types'); } catch (err) {} }
+    }
+    alert('✅ Aina mpya ya mtihani/zoezi "' + val + '" imeongezwa kwenye mfumo mzima!');
+    openTab('exam_publish');
+  };
+ 
   function examOptionsHtml(selected) {
     return getExamTypesList().map(function(ex) { return '<option value="' + ex + '" ' + (ex === selected ? 'selected' : '') + '>' + ex + '</option>'; }).join('');
   }
