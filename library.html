@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maktaba (School Library v10.5) | Sangabuye SIS</title>
+  <title>Maktaba (School Library v11.0) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
   <script src="backup_manager.js"></script>
   <script src="qr-lib.js"></script>
   <script src="auto_translator.js"></script>
   <script src="https://cloudflare.com"></script>
   <style>
-    :root { --bg-main:#eef3f9; --bg-card:#ffffff; --bg-soft:#f8fafc; --text-main:#1e293b; --text-muted:#475569; --border-soft:#cbd5e1; --navy:#0f172a; }
+    :root { --bg-main:#eef3f9; --bg-card:#ffffff; --bg-soft:#f8fafc; --text-main:#1e293b; --text-muted:#475569; --border-soft:#cbd5e1; }
     body.dark-eye { --bg-main:#0b1120; --bg-card:#111827; --bg-soft:#1e293b; --text-main:#f1f5f9; --text-muted:#cbd5e1; --border-soft:#334155; }
     * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
     body { margin:0; background:var(--bg-main); color:var(--text-main); display:flex; flex-direction:column; min-height:100vh; overflow-x:hidden; }
-    .topbar { background:linear-gradient(90deg,#0f172a,#1d4ed8); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; z-index:1000; flex-wrap:wrap; }
-    .burger-btn { background:rgba(255,255,255,0.18); border:1.5px solid rgba(255,255,255,0.4); color:#fff; font-size:20px; padding:4px 11px; border-radius:7px; cursor:pointer; font-weight:bold; }
-    .layout-shell { display:flex; flex:1; min-height:calc(100vh - 52px); position:relative; }
+    .topbar { background:linear-gradient(90deg,#0f172a,#1d4ed8); color:#fff; padding:9px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; z-index:1000; flex-wrap:wrap; }
+    .burger-btn { background:rgba(255,255,255,0.18); border:1.5px solid rgba(255,255,255,0.4); color:#fff; font-size:19px; padding:4px 10px; border-radius:7px; cursor:pointer; font-weight:bold; }
+    .layout-shell { display:flex; flex:1; min-height:calc(100vh - 50px); position:relative; }
     .sidebar { width:268px; background:linear-gradient(180deg,#0f172a,#1e3a8a); color:#f8fafc; display:flex; flex-direction:column; flex-shrink:0; transition:0.25s; }
     .sidebar.collapsed { width:0; overflow:hidden; }
     .sb-profile { padding:14px 12px; text-align:center; background:rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.12); cursor:pointer; }
@@ -43,7 +43,7 @@
     table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; min-width:480px; }
     th,td { border:1px solid var(--border-soft); padding:7px 8px; text-align:left; }
     th { background:#0f172a; color:#fff; }
-    .btn { padding:7.5px 11px; border:none; border-radius:8px; font-weight:700; font-size:11.8px; cursor:pointer; color:#fff; }
+    .btn { padding:7px 11px; border:none; border-radius:8px; font-weight:700; font-size:11.8px; cursor:pointer; color:#fff; }
     .btn-green,.b-green{background:#059669;} .btn-blue,.b-blue{background:#1d4ed8;} .btn-amber,.b-amber{background:#d97706;} .btn-red,.b-red{background:#dc2626;} .b-purple{background:#7c3aed;}
     .badge-ok { background:#dcfce7; color:#166534; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:bold; }
     .badge-late { background:#fee2e2; color:#991b1b; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:bold; }
@@ -58,33 +58,32 @@
     body.dark-eye input, body.dark-eye select, body.dark-eye textarea, body.dark-eye .word-editor { background:#1e293b !important; color:#f8fafc !important; border-color:#475569 !important; }
     body.dark-eye td { border-color:#334155 !important; color:#f1f5f9 !important; }
     @media (max-width:768px) {
-      .sidebar { position:fixed; top:52px; bottom:0; left:0; z-index:999; width:268px; box-shadow:4px 0 18px rgba(0,0,0,0.35); }
+      .sidebar { position:fixed; top:50px; bottom:0; left:0; z-index:999; width:268px; box-shadow:4px 0 18px rgba(0,0,0,0.35); }
       .sidebar.collapsed { transform:translateX(-100%); width:268px; }
       .main-content { padding:10px; }
       .dash-split { grid-template-columns:1fr !important; }
       .lib-a4-doc { padding:8mm; }
-      .btn { padding:8px 10px; font-size:12px; }
     }
     @media print { .topbar,.sidebar,.no-print{display:none !important;} body{background:#fff !important;display:block;} .lib-a4-doc{border:none;margin:0;padding:8mm 10mm;width:100%;} @page{size:A4 portrait;margin:6mm;} }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:10px;">
       <button type="button" class="burger-btn" onclick="toggleLibSidebar()">☰</button>
       <strong style="font-size:14px;">📚 MAKTABA — SANGABUYE SEKONDARI</strong>
-      <span id="syncTime" style="font-size:11.5px;color:#86efac;font-weight:700;"></span>
+      <span id="syncTime" style="font-size:11px;color:#86efac;font-weight:700;"></span>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <button type="button" id="libThemeBtn" class="btn" style="background:#334155;" onclick="toggleLibEyeMode()">🌙 Usiku</button>
-      <button type="button" class="btn b-green" onclick="refreshLibNow()">🔄 Sync Cloud</button>
+      <button type="button" class="btn b-green" onclick="refreshLibNow()">🔄 Sync</button>
       <button type="button" class="btn b-blue" onclick="goBackPrevLib()">⬅️ Rudi</button>
       <button type="button" class="btn b-amber" onclick="SGB.logout()">🚪 Logout</button>
     </div>
   </div>
 
   <div class="layout-shell">
-    <aside class="sidebar collapsed" id="libSidebar">
+    <aside class="sidebar" id="libSidebar">
       <div class="sb-profile" onclick="openTab('profile', document.getElementById('libProfBtn'))">
         <img id="libAvatarImg" src="shule2.jpg" alt="Profile">
         <div style="font-weight:700;font-size:13px;color:#38bdf8;margin-top:4px;" id="welcomeUser">Mkutubi (Librarian)</div>
@@ -269,12 +268,11 @@
       const books = safeReadLib('library_books');
       const loans = safeReadLib('library_loans');
       const ebooks = safeReadLib('library_ebooks');
-      const members = getUnifiedLibMembers();
       const freeSeats = Math.max(0, cfg.total_seats - cfg.occupied_seats);
       const totalCopies = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
       const activeLoans = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); });
       const todayIso = new Date().toISOString().slice(0, 10);
-      const dueToday = activeLoans.filter(function(l) { return l.due_date === todayIso).length;
+      const dueToday = activeLoans.filter(function(l) { return l.due_date === todayIso; }).length;
       const chartData = [{ m: 'Jan', h: 55 }, { m: 'Feb', h: 95 }, { m: 'Mar', h: 65 }, { m: 'Apr', h: 80 }, { m: 'May', h: 115 }, { m: 'Jun', h: 88 }];
 
       area.innerHTML =
@@ -295,7 +293,7 @@
           '<div class="panel"><h3 style="margin-top:0;">🕒 Uazimaji wa Hivi Karibuni</h3><table id="dashLoansTbl"><thead><tr><th>Kitabu</th><th>Aliyeazima</th><th>Tarehe Kurudisha</th><th>Hali</th></tr></thead><tbody>' +
             (activeLoans.slice(0, 6).map(function(l) {
               const isLate = l.due_date && l.due_date < todayIso;
-              return '<tr><td><b>' + l.book + '</b></td><td>${l.student_name}</td><td>${l.due_date || '-'}</td><td><span class="' + (isLate ? 'badge-late' : 'badge-ok') + '">' + (isLate ? 'Imechelewa' : 'Kwa Wakati') + '</span></td></tr>';
+              return '<tr><td><b>' + l.book + '</b></td><td>' + l.student_name + '</td><td>' + (l.due_date || '-') + '</td><td><span class="' + (isLate ? 'badge-late' : 'badge-ok') + '">' + (isLate ? 'Imechelewa' : 'Kwa Wakati') + '</span></td></tr>';
             }).join('') || '<tr><td colspan="4">Hakuna vitabu vilivyoazimwa sasa.</td></tr>') +
           '</tbody></table></div>' +
         '</div>';
@@ -465,6 +463,7 @@
         '</div><div id="libClrResult"></div>';
       return;
     }
+
     if (tab === 'id_cards') {
       const members = getUnifiedLibMembers();
       area.innerHTML = topSearchBarHtml('idSearch', 'idCardsHolder') + '<div class="panel"><h3>🪪 11. Vitambulisho vya Maktaba vyenye QR Code</h3>' +
@@ -563,6 +562,7 @@
     openTab(currentLibTab);
     alert('✅ Taarifa zimesasishwa na Firebase!');
   };
+
   window.addSingleBook = function(e) {
     e.preventDefault();
     const qty = Number(document.getElementById('bkQty').value || 1);
@@ -572,8 +572,7 @@
       author: document.getElementById('bkAuthor').value.trim() || '-',
       category: document.getElementById('bkCat').value.trim(),
       shelf: document.getElementById('bkShelf').value.trim(),
-      total_copies: qty,
-      available_copies: qty
+      total_copies: qty, available_copies: qty
     });
     openTab('catalog');
   };
@@ -613,8 +612,7 @@
     SGB.insert('library_members', {
       member_id: generateNextMemberId(role),
       full_name: document.getElementById('mFull').value.trim(),
-      role: role,
-      class_dept: document.getElementById('mClassDept').value.trim()
+      role: role, class_dept: document.getElementById('mClassDept').value.trim()
     });
     openTab('members');
   };
@@ -637,10 +635,7 @@
         const cols = line.split(',');
         if (cols.length >= 2 && cols[0].trim()) {
           const role = (cols[1] || 'Student').trim().toLowerCase().includes('teach') ? 'Teacher' : 'Student';
-          SGB.insert('library_members', {
-            member_id: generateNextMemberId(role), full_name: cols[0].trim(),
-            role: role, class_dept: (cols[2] || 'Form 1').trim()
-          });
+          SGB.insert('library_members', { member_id: generateNextMemberId(role), full_name: cols[0].trim(), role: role, class_dept: (cols[2] || 'Form 1').trim() });
         }
       });
       openTab('members');
@@ -665,11 +660,8 @@
     const due = new Date(); due.setDate(due.getDate() + days);
     SGB.insert('library_loans', {
       tx_id: 'TR-' + Math.floor(1000 + Math.random() * 9000),
-      book: foundBk ? foundBk.title : cleanBookTitle,
-      barcode: foundBk ? foundBk.barcode : '-',
-      student_name: cleanMemName,
-      due_date: due.toISOString().slice(0, 10),
-      status: 'Ameazima (Kwa Wakati)'
+      book: foundBk ? foundBk.title : cleanBookTitle, barcode: foundBk ? foundBk.barcode : '-',
+      student_name: cleanMemName, due_date: due.toISOString().slice(0, 10), status: 'Ameazima (Kwa Wakati)'
     });
     openTab('issue_return');
   };
@@ -694,41 +686,30 @@
     if (mem) { document.getElementById('lnMember').value = mem.full_name + ' (' + mem.member_id + ')'; return; }
     alert('⚠️ QR / Barcode haijapatikana.');
   };
+
   window.addBookReservation = function(e) {
     e.preventDefault();
     const raw = document.getElementById('resBookSel').value; if (!raw) return;
     const parts = raw.split('|');
-    SGB.insert('library_reservations', {
-      res_id: 'RES-' + Math.floor(1000 + Math.random() * 9000),
-      barcode: parts[0], book_title: parts[1],
-      requester: document.getElementById('resMember').value.trim(),
-      status: 'Inasubiri'
-    });
-    alert('✅ Oda ya kuhifadhi kitabu imewekwa!');
+    SGB.insert('library_reservations', { res_id: 'RES-' + Math.floor(1000 + Math.random() * 9000), barcode: parts[0], book_title: parts[1], requester: document.getElementById('resMember').value.trim(), status: 'Inasubiri' });
     openTab('reservations');
   };
 
   window.addEbookResource = function(e) {
     e.preventDefault();
-    const title = document.getElementById('ebTitle').value.trim();
-    const res_type = document.getElementById('ebType').value;
-    const link = document.getElementById('ebLink').value.trim();
-    const subject = document.getElementById('ebSubj').value.trim();
-    const fileInp = document.getElementById('ebPdfFile');
-    const file = fileInp && fileInp.files ? fileInp.files[0] : null;
+    const title = document.getElementById('ebTitle').value.trim(), res_type = document.getElementById('ebType').value, link = document.getElementById('ebLink').value.trim(), subject = document.getElementById('ebSubj').value.trim();
+    const file = document.getElementById('ebPdfFile')?.files?.[0];
     if (file) {
-      if (file.size > 2500000) return alert('⚠️ Faili la PDF ni kubwa sana (>2.5MB). Tumia kiungo cha Google Drive.');
+      if (file.size > 2500000) return alert('⚠️ Faili la PDF ni kubwa (>2.5MB). Tumia kiungo cha Google Drive.');
       const reader = new FileReader();
       reader.onload = function(ev) {
         SGB.insert('library_ebooks', { eb_id: 'EB-' + String(safeReadLib('library_ebooks').length + 1).padStart(2, '0'), title: title, res_type: 'PDF', subject: subject, pdf_data: ev.target.result, link: '' });
-        alert('✅ Faili la PDF limepakiwa!');
         openTab('ebooks');
       };
       reader.readAsDataURL(file);
     } else {
       if (!link) return alert('⚠️ Weka kiungo au chagua faili la PDF.');
       SGB.insert('library_ebooks', { eb_id: 'EB-' + String(safeReadLib('library_ebooks').length + 1).padStart(2, '0'), title: title, res_type: res_type, subject: subject, link: link, pdf_data: '' });
-      alert('✅ Nyenzo imepakiwa!');
       openTab('ebooks');
     }
   };
@@ -742,9 +723,7 @@
 
   window.submitBookSuggestion = function(e) {
     e.preventDefault();
-    const book_title = document.getElementById('sgBook').value.trim();
-    const author_subject = document.getElementById('sgAuthorSubj').value.trim();
-    const senderName = getLibProfile().full_name + ' (Librarian)';
+    const book_title = document.getElementById('sgBook').value.trim(), author_subject = document.getElementById('sgAuthorSubj').value.trim(), senderName = getLibProfile().full_name + ' (Librarian)';
     SGB.insert('library_suggestions', { book_title: book_title, author_subject: author_subject, suggested_by: senderName, status: 'Imetumwa Kwa Mkuu wa Shule' });
     SGB.insert('direct_messages', { sender: senderName, recipient: 'Mkuu wa Shule', subject: 'PENDEKEZO LA KITABU MAKTABA: ' + book_title, body: 'Kitabu kinachopendekezwa: ' + book_title + ' (' + author_subject + ').' });
     alert('✅ Pendekezo limetumwa kwa Mkuu wa Shule!');
@@ -785,12 +764,8 @@
     const allClr = safeReadLib('student_clearances');
     const idx = allClr.findIndex(function(c) { return (c.student_name || '').toLowerCase() === name.toLowerCase(); });
     const patch = Object.assign({}, idx >= 0 ? allClr[idx] : { id: Date.now() }, {
-      student_name: mem ? mem.full_name : name,
-      class_name: mem ? mem.class_dept : '-',
-      prem_no: mem ? mem.member_id : '-',
-      lib_status: isClear ? 'SIGNED' : 'DEBT',
-      lib_comment: noteHtml,
-      lib_signed_by: prof.full_name + ' (' + todayStr + ')'
+      student_name: mem ? mem.full_name : name, class_name: mem ? mem.class_dept : '-', prem_no: mem ? mem.member_id : '-',
+      lib_status: isClear ? 'SIGNED' : 'DEBT', lib_comment: noteHtml, lib_signed_by: prof.full_name + ' (' + todayStr + ')'
     });
     if (idx >= 0) allClr[idx] = patch; else allClr.unshift(patch);
     localStorage.setItem('sgb_student_clearances', JSON.stringify(allClr));
@@ -1120,7 +1095,7 @@
       const b = document.getElementById('libThemeBtn');
       if (b) b.innerHTML = '☀️ Mchana';
     }
-    if (window.innerWidth > 768) document.getElementById('libSidebar')?.classList.remove('collapsed');
+    if (window.innerWidth <= 768) document.getElementById('libSidebar')?.classList.add('collapsed');
     refreshLibBadge();
     if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
     openTab('dash', document.querySelector('.menu-btn'));
@@ -1135,7 +1110,6 @@
     }
   }, 15000);
 </script>
-<script src="library_pro.js?v=10"></script>
 <script src="qr_master_fix.js?v=3"></script>
 </body>
 </html>
