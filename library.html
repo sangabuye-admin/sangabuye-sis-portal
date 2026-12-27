@@ -3,906 +3,1008 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maktaba (School Library v8.0) | Sangabuye SIS</title>
+  <title>Maktaba (School Library v10.0) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
+  <script src="backup_manager.js"></script>
   <script src="qr-lib.js"></script>
+  <script src="auto_translator.js"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { margin: 0; background: #f1f5f9; display: flex; min-height: 100vh; color: #1e293b; }
-    .sidebar { width: 255px; background: #0f172a; color: white; display: flex; flex-direction: column; padding: 14px 10px; overflow-y: auto; }
-    .sidebar h2 { font-size: 16px; margin: 0 0 2px; color: #38bdf8; text-align: center; }
-    .sidebar p { font-size: 11px; text-align: center; color: #94a3b8; margin: 0 0 12px; }
-    .menu-btn { background: transparent; border: none; color: #cbd5e1; text-align: left; padding: 7.5px 11px; border-radius: 7px; cursor: pointer; font-size: 12.5px; margin-bottom: 3px; }
-    .menu-btn:hover, .menu-btn.active { background: #1d4ed8; color: white; font-weight: bold; }
-    .main { flex: 1; display: flex; flex-direction: column; }
-    .topbar { background: white; padding: 11px 18px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    .content { padding: 18px; }
-    .cards-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #1d4ed8; }
-    .card h4 { margin: 0 0 5px; font-size: 11px; color: #64748b; }
-    .card .val { font-size: 20px; font-weight: bold; color: #0f172a; }
-    .panel { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 16px; }
-    input, select, textarea { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; width: 100%; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-    th, td { padding: 7px 8px; border: 1px solid #e2e8f0; text-align: left; }
-    th { background: #f8fafc; color: #0f172a; }
-    .btn { padding: 7px 11px; border: none; border-radius: 6px; cursor: pointer; font-size: 11.5px; font-weight: bold; }
-    .btn-green { background: #059669; color: white; }
-    .btn-blue { background: #1d4ed8; color: white; }
-    .btn-amber { background: #d97706; color: white; }
-    .btn-red { background: #dc2626; color: white; }
-    .badge-ok { background: #dcfce7; color: #166534; padding: 3px 7px; border-radius: 5px; font-size: 11px; font-weight: bold; }
-    .badge-late { background: #fee2e2; color: #991b1b; padding: 3px 7px; border-radius: 5px; font-size: 11px; font-weight: bold; }
+    :root { --bg-main:#eef3f9; --bg-card:#ffffff; --bg-soft:#f8fafc; --text-main:#1e293b; --text-muted:#475569; --border-soft:#cbd5e1; --navy:#0f172a; }
+    body.dark-eye { --bg-main:#0b1120; --bg-card:#111827; --bg-soft:#1e293b; --text-main:#f1f5f9; --text-muted:#cbd5e1; --border-soft:#334155; }
+    * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+    body { margin:0; background:var(--bg-main); color:var(--text-main); display:flex; flex-direction:column; min-height:100vh; overflow-x:hidden; }
+    .topbar { background:linear-gradient(90deg,#0f172a,#1d4ed8); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; z-index:1000; flex-wrap:wrap; }
+    .burger-btn { background:rgba(255,255,255,0.18); border:1.5px solid rgba(255,255,255,0.4); color:#fff; font-size:20px; padding:4px 11px; border-radius:7px; cursor:pointer; font-weight:bold; }
+    .layout-shell { display:flex; flex:1; min-height:calc(100vh - 52px); position:relative; }
+    .sidebar { width:268px; background:linear-gradient(180deg,#0f172a,#1e3a8a); color:#f8fafc; display:flex; flex-direction:column; flex-shrink:0; transition:0.25s; }
+    .sidebar.collapsed { width:0; overflow:hidden; }
+    .sb-profile { padding:14px 12px; text-align:center; background:rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.12); cursor:pointer; }
+    .sb-profile img { width:62px; height:62px; border-radius:50%; object-fit:cover; border:3px solid #38bdf8; background:#fff; }
+    .sb-menu { padding:8px; display:flex; flex-direction:column; gap:5px; overflow-y:auto; }
+    .main-part-btn { width:100%; text-align:left; padding:9px 11px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.08); border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+    .main-part-btn:hover { background:rgba(255,255,255,0.16); }
+    .sub-part-group { display:none; flex-direction:column; gap:2px; padding-left:10px; border-left:2px solid #38bdf8; margin:2px 0 4px 6px; }
+    .sub-part-group.open { display:flex; }
+    .menu-btn { width:100%; text-align:left; padding:8px 10px; border:none; background:transparent; border-radius:7px; font-weight:600; font-size:12px; cursor:pointer; color:#e2e8f0; }
+    .menu-btn:hover { background:rgba(255,255,255,0.12); }
+    .menu-btn.active { background:linear-gradient(90deg,#2563eb,#0284c7); color:#fff; }
+    .main-content { flex:1; padding:14px; overflow-x:hidden; width:100%; min-width:0; }
+    .wrap { max-width:1160px; margin:0 auto; }
+    .panel, .card { background:var(--bg-card); border:1px solid var(--border-soft); padding:14px; border-radius:12px; margin-bottom:14px; overflow-x:auto; max-width:100%; }
+    .panel h3, .card h3 { margin:0 0 10px; color:#0f172a; font-size:15px; }
+    body.dark-eye .panel h3, body.dark-eye .card h3 { color:#38bdf8; }
+    .cards-5 { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-bottom:14px; }
+    .kpi { background:var(--bg-card); border:1px solid var(--border-soft); padding:12px; border-radius:11px; border-left:5px solid #1d4ed8; }
+    .kpi small { color:var(--text-muted); font-weight:700; font-size:10.5px; text-transform:uppercase; }
+    .kpi .val { margin:4px 0 0; font-size:19px; font-weight:800; }
+    .grid-form-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(195px,1fr)); gap:9px; }
+    input,select,textarea { width:100%; padding:8.5px 10px; border:1.5px solid var(--border-soft); border-radius:8px; font-size:13px; background:var(--bg-soft); color:var(--text-main); }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; min-width:480px; }
+    th,td { border:1px solid var(--border-soft); padding:7px 8px; text-align:left; }
+    th { background:#0f172a; color:#fff; }
+    .btn { padding:7.5px 11px; border:none; border-radius:8px; font-weight:700; font-size:11.8px; cursor:pointer; color:#fff; }
+    .btn-green,.b-green{background:#059669;} .btn-blue,.b-blue{background:#1d4ed8;} .btn-amber,.b-amber{background:#d97706;} .btn-red,.b-red{background:#dc2626;} .b-purple{background:#7c3aed;}
+    .badge-ok { background:#dcfce7; color:#166534; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:bold; }
+    .badge-late { background:#fee2e2; color:#991b1b; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:bold; }
+    .word-toolbar { display:flex; gap:4px; flex-wrap:wrap; background:var(--bg-soft); border:1.5px solid var(--border-soft); border-bottom:none; padding:6px; border-radius:8px 8px 0 0; }
+    .word-toolbar button { background:var(--bg-card); border:1px solid var(--border-soft); padding:4px 7px; border-radius:5px; cursor:pointer; font-size:11.5px; color:var(--text-main); font-weight:700; }
+    .word-editor { min-height:80px; border:1.5px solid var(--border-soft); padding:9px; border-radius:0 0 8px 8px; background:var(--bg-card); color:var(--text-main); font-size:13px; outline:none; }
+    .lib-a4-doc { background:#fff !important; border:1px solid #94a3b8; border-top:6px solid #1d4ed8; padding:12mm 14mm; max-width:210mm; margin:12px auto; font-family:'Segoe UI',Arial,sans-serif !important; color:#1e293b !important; font-size:10.5pt; line-height:1.45; }
+    .lib-a4-doc * { color:#1e293b !important; font-family:'Segoe UI',Arial,sans-serif !important; }
+    .lib-a4-doc table th { background:#dbeafe !important; color:#1e3a8a !important; border:1px solid #cbd5e1 !important; }
+    .lib-a4-doc table td { border:1px solid #cbd5e1 !important; background:#fff !important; }
+    body.dark-eye .panel, body.dark-eye .card, body.dark-eye .kpi { background:#111827 !important; color:#f1f5f9 !important; border-color:#334155 !important; }
+    body.dark-eye input, body.dark-eye select, body.dark-eye textarea, body.dark-eye .word-editor { background:#1e293b !important; color:#f8fafc !important; border-color:#475569 !important; }
+    body.dark-eye td { border-color:#334155 !important; color:#f1f5f9 !important; }
+    @media (max-width:768px) {
+      .sidebar { position:fixed; top:52px; bottom:0; left:0; z-index:999; width:268px; box-shadow:4px 0 18px rgba(0,0,0,0.35); }
+      .sidebar.collapsed { transform:translateX(-100%); width:268px; }
+      .main-content { padding:10px; }
+      .dash-split { grid-template-columns:1fr !important; }
+      .lib-a4-doc { padding:8mm; }
+      .btn { padding:8px 10px; font-size:12px; }
+    }
+    @media print { .topbar,.sidebar,.no-print{display:none !important;} body{background:#fff !important;display:block;} .lib-a4-doc{border:none;margin:0;padding:8mm 10mm;width:100%;} @page{size:A4 portrait;margin:6mm;} }
   </style>
 </head>
- <script src="clearance_widget.js"></script>
- <script src="auto_translator.js"></script>
-
-
 <body>
-<div class="sidebar">
-  <h2>📚 Maktaba</h2>
-  <p>School Library | Sangabuye Sec</p>
-  <button class="menu-btn active" onclick="openTab('dash', this)">🏠 Dashibodi</button>
-  <button class="menu-btn" onclick="openTab('catalog', this)">📖 Katalogi ya Vitabu</button>
-  <button class="menu-btn" onclick="openTab('members', this)">👥 Wanafunzi & Walimu</button>
-  <button class="menu-btn" onclick="openTab('issue_return', this)">🔄 Azima & Rudisha</button>
-  <button class="menu-btn" onclick="openTab('attendance', this)">📋 Mahudhurio Maktaba</button>
-  <button class="menu-btn" onclick="openTab('reservations', this)">🔖 Uhifadhi (Reservations)</button>
-  <button class="menu-btn" onclick="openTab('fines', this)">💰 Faini</button>
-  <button class="menu-btn" onclick="openTab('ebooks', this)">💻 Maktaba Mtandao</button>
-  <button class="menu-btn" onclick="openTab('ict', this)">🖥️ Vifaa vya TEHAMA</button>
-  <button class="menu-btn" onclick="openTab('clearance', this)">🎓 Kibali / Clearance</button>
-  <button class="menu-btn" onclick="openTab('id_cards', this)">🪪 Vitambulisho (QR)</button>
-  <button class="menu-btn" onclick="openTab('book_labels', this)">🏷️ Stika za Vitabu (QR)</button>
-  <button class="menu-btn" onclick="openTab('suggestions', this)">💡 Mapendekezo</button>
-
-
-</div>
-
-<div class="main">
   <div class="topbar">
-    <div><strong id="welcomeUser">Karibu, Librarian!</strong> <span id="syncTime" style="font-size:11px; color:#059669;"></span></div>
-    <div></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="burger-btn" onclick="toggleLibSidebar()">☰</button>
+      <strong style="font-size:14px;">📚 MAKTABA — SANGABUYE SEKONDARI</strong>
+      <span id="syncTime" style="font-size:11.5px;color:#86efac;font-weight:700;"></span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <button type="button" id="libThemeBtn" class="btn" style="background:#334155;" onclick="toggleLibEyeMode()">🌙 Usiku</button>
+      <button type="button" class="btn b-green" onclick="refreshLibNow()">🔄 Sync Cloud</button>
+      <button type="button" class="btn b-blue" onclick="goBackPrevLib()">⬅️ Rudi</button>
+      <button type="button" class="btn b-amber" onclick="SGB.logout()">🚪 Logout</button>
+    </div>
   </div>
-  <div class="content" id="viewArea"></div>
-  <datalist id="libMemberList"></datalist>
-  <datalist id="libBookList"></datalist>
-</div>
+
+  <div class="layout-shell">
+    <aside class="sidebar collapsed" id="libSidebar">
+      <div class="sb-profile" onclick="openTab('profile', document.getElementById('libProfBtn'))">
+        <img id="libAvatarImg" src="shule2.jpg" alt="Profile">
+        <div style="font-weight:700;font-size:13px;color:#38bdf8;margin-top:4px;" id="welcomeUser">Mkutubi (Librarian)</div>
+        <div style="font-size:11px;color:#cbd5e1;" id="libUserRole">School Library | Sangabuye Sec</div>
+      </div>
+
+      <nav class="sb-menu">
+        <button type="button" class="menu-btn active" onclick="openTab('dash', this)">🏠 1. Dashibodi & Takwimu</button>
+
+        <button type="button" class="main-part-btn" onclick="toggleLibSubMenu('grpCat', this)"><span>📖 A. Vitabu, Wanachama & Azima</span><span>▾</span></button>
+        <div id="grpCat" class="sub-part-group open">
+          <button type="button" class="menu-btn" onclick="openTab('catalog', this)">📖 2. Katalogi ya Vitabu (CSV)</button>
+          <button type="button" class="menu-btn" onclick="openTab('members', this)">👥 3. Wanafunzi & Walimu</button>
+          <button type="button" class="menu-btn" onclick="openTab('issue_return', this)">🔄 4. Azima & Rudisha (QR)</button>
+          <button type="button" class="menu-btn" onclick="openTab('reservations', this)">🔖 5. Uhifadhi (Reservations)</button>
+        </div>
+
+        <button type="button" class="main-part-btn" onclick="toggleLibSubMenu('grpOpsLib', this)"><span>💻 B. Mahudhurio, Faini & E-Books</span><span>▸</span></button>
+        <div id="grpOpsLib" class="sub-part-group">
+          <button type="button" class="menu-btn" onclick="openTab('attendance', this)">📋 6. Mahudhurio Maktaba</button>
+          <button type="button" class="menu-btn" onclick="openTab('fines', this)">💰 7. Faini za Kuchelewesha</button>
+          <button type="button" class="menu-btn" onclick="openTab('ebooks', this)">💻 8. Maktaba Mtandao (E-Books)</button>
+          <button type="button" class="menu-btn" onclick="openTab('ict', this)">🖥️ 9. Vifaa vya TEHAMA</button>
+        </div>
+
+        <button type="button" class="main-part-btn" onclick="toggleLibSubMenu('grpClrLib', this)"><span>🎓 C. Clearance, QR & Ripoti</span><span>▸</span></button>
+        <div id="grpClrLib" class="sub-part-group">
+          <button type="button" class="menu-btn" onclick="openTab('clearance', this)">🎓 10. Saini ya Clearance (A4/PDF)</button>
+          <button type="button" class="menu-btn" onclick="openTab('id_cards', this)">🪪 11. Vitambulisho (QR Code)</button>
+          <button type="button" class="menu-btn" onclick="openTab('book_labels', this)">🏷️ 12. Stika za Vitabu (QR)</button>
+          <button type="button" class="menu-btn" onclick="openTab('reports', this)">📊 13. Ripoti Kuu ya Maktaba (PDF)</button>
+          <button type="button" class="menu-btn" onclick="openTab('suggestions', this)">💡 14. Mapendekezo Kwa Mkuu</button>
+        </div>
+
+        <button type="button" id="libProfBtn" class="menu-btn" onclick="openTab('profile', this)">👤 15. Wasifu & Picha Yangu</button>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <div class="wrap" id="viewArea"></div>
+      <datalist id="libMemberList"></datalist>
+      <datalist id="libBookList"></datalist>
+    </main>
+  </div>
 <script>
-  const user = SGB.requireRole(['librarian', 'super_admin', 'academic', 'headmaster']);
-  SGB.startSessionTimer();
-  if (user && user.full_name) {
-    document.getElementById('welcomeUser').innerText = `Karibu, ${user.full_name}!`;
+  const user = (typeof SGB !== 'undefined' && SGB.requireRole) ? SGB.requireRole(['librarian', 'super_admin', 'academic', 'headmaster']) : { username:'librarian', full_name:'Mkutubi wa Shule' };
+  if (typeof SGB !== 'undefined' && SGB.startSessionTimer) SGB.startSessionTimer();
+
+  let currentLibTab = 'dash';
+
+  function getLibProfile() {
+    const key = 'sgb_lib_profile_' + ((user && user.username) || 'librarian');
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+    return {
+      full_name: (saved && saved.full_name) || (user && (user.full_name || user.username)) || 'Mkutubi wa Shule',
+      title: (saved && saved.title) || 'Mkutubi (School Librarian)',
+      phone: (saved && saved.phone) || '',
+      photo: (saved && saved.photo) || 'shule2.jpg'
+    };
   }
 
+  function refreshLibBadge() {
+    const p = getLibProfile();
+    if (document.getElementById('libAvatarImg')) document.getElementById('libAvatarImg').src = p.photo || 'shule2.jpg';
+    if (document.getElementById('welcomeUser')) document.getElementById('welcomeUser').innerText = p.full_name;
+    if (document.getElementById('libUserRole')) document.getElementById('libUserRole').innerText = p.title + ' | Sangabuye Sec';
+  }
+
+  window.toggleLibSidebar = function() { document.getElementById('libSidebar')?.classList.toggle('collapsed'); };
+  window.toggleLibSubMenu = function(grpId, btn) {
+    const el = document.getElementById(grpId);
+    if (!el) return;
+    const isOpen = el.classList.toggle('open');
+    const arrow = btn.querySelector('span:last-child');
+    if (arrow) arrow.innerText = isOpen ? '▾' : '▸';
+  };
+
+  window.toggleLibEyeMode = function() {
+    const next = !(localStorage.getItem('sgb_lib_dark') === '1');
+    localStorage.setItem('sgb_lib_dark', next ? '1' : '0');
+    document.body.classList.toggle('dark-eye', next);
+    const b1 = document.getElementById('libThemeBtn');
+    const b2 = document.getElementById('libCoreBarThemeBtn');
+    if (b1) b1.innerHTML = next ? '☀️ Mchana' : '🌙 Usiku';
+    if (b2) b2.innerHTML = next ? '☀️ Mchana' : '🌙 Usiku';
+  };
+
+  function safeReadLib(tbl) {
+    let arr = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select(tbl) : [];
+    if (!Array.isArray(arr) || !arr.length) { try { arr = JSON.parse(localStorage.getItem('sgb_' + tbl) || '[]'); } catch (e) { arr = []; } }
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function getUnifiedLibMembers() {
+    const map = {};
+    safeReadLib('library_members').forEach(function(m) {
+      const k = (m.full_name || '').trim().toLowerCase();
+      if (k) map[k] = { member_id: m.member_id || 'LIB-01', full_name: m.full_name.trim(), role: m.role || 'Student', class_dept: m.class_dept || '-' };
+    });
+    safeReadLib('academic_students').forEach(function(s, i) {
+      const k = (s.full_name || '').trim().toLowerCase();
+      if (k && !map[k]) map[k] = { member_id: s.prem_no || ('S-2026-' + String(i + 1).padStart(3, '0')), full_name: s.full_name.trim(), role: 'Student', class_dept: s.class_name || 'Form 1A' };
+    });
+    return Object.values(map).sort(function(a, b) { return a.full_name.localeCompare(b.full_name); });
+  }
+
+  function renderLibWordBox(editorId, defaultHtml, minH) {
+    return '<div><div class="word-toolbar no-print">' +
+      '<button type="button" onclick="libWordCmd(\'' + editorId + '\',\'undo\')">↩️</button><button type="button" onclick="libWordCmd(\'' + editorId + '\',\'redo\')">↪️</button>' +
+      '<button type="button" onclick="libWordCmd(\'' + editorId + '\',\'bold\')"><b>B</b></button><button type="button" onclick="libWordCmd(\'' + editorId + '\',\'italic\')"><i>I</i></button><button type="button" onclick="libWordCmd(\'' + editorId + '\',\'underline\')"><u>U</u></button>' +
+      '<button type="button" onclick="libWordCmd(\'' + editorId + '\',\'insertOrderedList\')">1. Orodha</button><button type="button" onclick="libWordCmd(\'' + editorId + '\',\'insertUnorderedList\')">• Vitone</button>' +
+      '<button type="button" onclick="libWordCmd(\'' + editorId + '\',\'removeFormat\')">🧹</button>' +
+      '</div><div id="' + editorId + '" class="word-editor" style="min-height:' + (minH || 75) + 'px;" contenteditable="true">' + (defaultHtml || '') + '</div></div>';
+  }
+  window.libWordCmd = function(id, cmd) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, null); } };
   function getLibSettings() {
-    const raw = JSON.parse(localStorage.getItem('sgb_library_settings') || '{"fine_per_day":500,"max_books_student":5,"days_student":7,"days_teacher":14,"occupied_seats":2,"total_seats":50}');
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem('sgb_library_settings') || '{}'); } catch (e) { raw = {}; }
     return {
       fine_per_day: Number(raw.fine_per_day || 500),
       max_books_student: Number(raw.max_books_student || 5),
       days_student: Number(raw.days_student || 7),
       days_teacher: Number(raw.days_teacher || 14),
-      occupied_seats: Number(raw.occupied_seats || 0),
+      occupied_seats: Number(raw.occupied_seats || 2),
       total_seats: Number(raw.total_seats || 50)
     };
   }
 
-  function changeSeats(delta) {
+  window.changeSeats = function(delta) {
     const s = getLibSettings();
     s.occupied_seats = Math.min(s.total_seats, Math.max(0, s.occupied_seats + delta));
     localStorage.setItem('sgb_library_settings', JSON.stringify(s));
-    SGB.pushToCloud('library_settings');
+    if (typeof SGB !== 'undefined' && SGB.pushToCloud) SGB.pushToCloud('library_settings');
     openTab('dash');
-  }
+  };
 
   function syncDatalists() {
-    const members = SGB.select('library_members');
-    const books = SGB.select('library_books');
-    document.getElementById('libMemberList').innerHTML = members.map(m => `<option value="${m.full_name} (${m.member_id})">`).join('');
-    document.getElementById('libBookList').innerHTML = books.map(b => `<option value="${b.title} (${b.barcode})">`).join('');
+    const members = getUnifiedLibMembers();
+    const books = safeReadLib('library_books');
+    const mEl = document.getElementById('libMemberList');
+    const bEl = document.getElementById('libBookList');
+    if (mEl) mEl.innerHTML = members.map(function(m) { return '<option value="' + m.full_name + ' (' + m.member_id + ')">'; }).join('');
+    if (bEl) bEl.innerHTML = books.map(function(b) { return '<option value="' + b.title + ' (' + b.barcode + ')">'; }).join('');
   }
 
   function generateNextMemberId(role) {
-    const list = SGB.select('library_members');
+    const list = safeReadLib('library_members');
     const prefix = role === 'Teacher' ? 'T-2026-' : 'S-2026-';
-    const count = list.filter(x => (x.member_id || '').startsWith(prefix)).length + 1;
+    const count = list.filter(function(x) { return String(x.member_id || '').startsWith(prefix); }).length + 1;
     return prefix + String(count).padStart(3, '0');
   }
 
-  function filterTableRows(inputId, tableId) {
+  window.filterTableRows = function(inputId, tableId) {
     const q = (document.getElementById(inputId)?.value || '').toLowerCase();
-    const rows = document.querySelectorAll(`#${tableId} tbody tr`);
-    rows.forEach(r => {
-      r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+    document.querySelectorAll('#' + tableId + ' tbody tr').forEach(function(r) {
+      r.style.display = (!q || r.innerText.toLowerCase().includes(q)) ? '' : 'none';
     });
-  }
+  };
 
   function topSearchBarHtml(inputId, targetTableId) {
-    return `<div class="panel" style="padding:10px 14px; margin-bottom:14px;">
-      <input type="text" id="${inputId}" onkeyup="filterTableRows('${inputId}','${targetTableId}')" placeholder="🔍 Tafuta kitabu au jina...">
-    </div>`;
+    return '<div class="panel" style="padding:10px 14px;margin-bottom:14px;">' +
+      '<input type="text" id="' + inputId + '" onkeyup="filterTableRows(\'' + inputId + '\',\'' + targetTableId + '\')" placeholder="🔍 Tafuta kitabu, mwanafunzi au taarifa yoyote...">' +
+    '</div>';
   }
-  function openTab(tab, btn) {
-    document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+
+  window.openTab = function(tab, btn) {
+    currentLibTab = tab;
+    document.querySelectorAll('.menu-btn').forEach(function(b) { b.classList.remove('active'); });
     if (btn) btn.classList.add('active');
+    if (window.innerWidth <= 768) document.getElementById('libSidebar')?.classList.add('collapsed');
     syncDatalists();
+
     const area = document.getElementById('viewArea');
     const cfg = getLibSettings();
 
     if (tab === 'dash') {
-      const books = SGB.select('library_books');
-      const loans = SGB.select('library_loans');
-      const ebooks = SGB.select('library_ebooks');
-      const members = SGB.select('library_members');
+      const books = safeReadLib('library_books');
+      const loans = safeReadLib('library_loans');
+      const ebooks = safeReadLib('library_ebooks');
+      const members = getUnifiedLibMembers();
       const freeSeats = Math.max(0, cfg.total_seats - cfg.occupied_seats);
-
-      const totalCopies = books.reduce((s, b) => s + Number(b.total_copies || 1), 0);
-      const activeLoans = loans.filter(l => !(l.status || '').includes('Amerudisha'));
+      const totalCopies = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
+      const activeLoans = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); });
       const todayIso = new Date().toISOString().slice(0, 10);
-      const dueToday = activeLoans.filter(l => l.due_date === todayIso).length;
+      const dueToday = activeLoans.filter(function(l) { return l.due_date === todayIso; }).length;
+      const chartData = [{ m: 'Jan', h: 55 }, { m: 'Feb', h: 95 }, { m: 'Mar', h: 65 }, { m: 'Apr', h: 80 }, { m: 'May', h: 115 }, { m: 'Jun', h: 88 }];
 
-      const bookCounts = {}, readerCounts = {}, classCounts = {};
-      loans.forEach(l => {
-        if (l.book) bookCounts[l.book] = (bookCounts[l.book] || 0) + 1;
-        if (l.student_name) {
-          readerCounts[l.student_name] = (readerCounts[l.student_name] || 0) + 1;
-          const mObj = members.find(m => (m.full_name || '').toLowerCase() === l.student_name.toLowerCase());
-          const cls = mObj ? mObj.class_dept : 'Form 4';
-          classCounts[cls] = (classCounts[cls] || 0) + 1;
-        }
-      });
-
-      const topBooks = Object.entries(bookCounts).sort((a, b) => b.at(1) - a.at(1)).slice(0, 3);
-      const topReaders = Object.entries(readerCounts).sort((a, b) => b.at(1) - a.at(1)).slice(0, 3);
-      const topClasses = Object.entries(classCounts).sort((a, b) => b.at(1) - a.at(1)).slice(0, 3);
-
-      const chartData = new Array({ m: 'Jan', h: 55 }, { m: 'Feb', h: 95 }, { m: 'Mar', h: 65 }, { m: 'Apr', h: 80 }, { m: 'May', h: 115 }, { m: 'Jun', h: 88 });
-
-      area.innerHTML = `
-        ${topSearchBarHtml('globalLibSearch', 'dashLoansTbl')}
-        <div class="cards-5">
-          <div class="card"><h4>📚 Jumla ya Vitabu</h4><div class="val">${totalCopies.toLocaleString()}</div></div>
-          <div class="card" style="border-color:#d97706;"><h4>👥 Walioazima</h4><div class="val">${activeLoans.length}</div></div>
-          <div class="card" style="border-color:#059669;"><h4>📅 Vinavyorejeshwa Leo</h4><div class="val">${dueToday}</div></div>
-          <div class="card" style="border-color:#7c3aed;"><h4>💻 E-Books</h4><div class="val">${ebooks.length}</div></div>
-          <div class="card" style="border-color:#0284c7;">
-            <h4>🪑 Viti Vilivyo Wazi</h4>
-            <div class="val">${freeSeats}/${cfg.total_seats}</div>
-            <div style="display:flex; gap:5px; margin-top:6px;">
-              <button class="btn btn-green" style="padding:3px 7px; font-size:10px;" onclick="changeSeats(1)">+1 Ingia</button>
-              <button class="btn btn-red" style="padding:3px 7px; font-size:10px;" onclick="changeSeats(-1)">-1 Toka</button>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns: 1fr 1.6fr; gap:14px; margin-bottom:14px;">
-          <div class="panel">
-            <h3 style="margin-top:0;">📈 Mwenendo wa Uazimaji</h3>
-            <div style="display:flex; align-items:flex-end; justify-content:space-around; height:145px; padding-top:15px; border-bottom:1px solid #cbd5e1;">
-              ${chartData.map(item => `<div style="text-align:center; width:14%;">
-                <div style="background:#2563eb; height:${item.h}px; border-radius:4px 4px 0 0;"></div>
-                <small style="font-size:11px; color:#64748b;">${item.m}</small>
-              </div>`).join('')}
-            </div>
-          </div>
-
-          <div class="panel">
-            <h3 style="margin-top:0;">🕒 Uazimaji wa Hivi Karibuni</h3>
-            <table id="dashLoansTbl">
-              <thead><tr><th>Kitabu</th><th>Aliyeazima</th><th>Tarehe Kurudisha</th><th>Hali</th></tr></thead>
-              <tbody>
-              ${activeLoans.slice(0, 6).map(l => {
-                const isLate = l.due_date && l.due_date < todayIso;
-                return `<tr>
-                  <td><b>${l.book}</b></td><td>${l.student_name}</td><td>${l.due_date || '-'}</td>
-                  <td><span class="${isLate ? 'badge-late' : 'badge-ok'}">${isLate ? 'Imechelewa' : 'Kwa Wakati'}</span></td>
-                </tr>`;
-              }).join('') || '<tr><td colspan="4">Hakuna vitabu vilivyoazimwa sasa.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
-          <div class="panel"><h4 style="margin-top:0;">⭐ Vitabu Vinavyopendwa</h4>${topBooks.map((x, i) => `<div style="font-size:12px; padding:4px 0;">${i+1}. <b>${x.at(0)}</b> (${x.at(1)})</div>`).join('') || '<small>Hakuna takwimu bado.</small>'}</div>
-          <div class="panel"><h4 style="margin-top:0;">🏆 Wasomaji Bora</h4>${topReaders.map((x, i) => `<div style="font-size:12px; padding:4px 0;">${i+1}. <b>${x.at(0)}</b> (${x.at(1)})</div>`).join('') || '<small>Hakuna takwimu bado.</small>'}</div>
-          <div class="panel"><h4 style="margin-top:0;">🎓 Madarasa Yanayoongoza</h4>${topClasses.map((x, i) => `<div style="font-size:12px; padding:4px 0;">${i+1}. <b>${x.at(0)}</b> (${x.at(1)})</div>`).join('') || '<small>Hakuna takwimu bado.</small>'}</div>
-        </div>`;
+      area.innerHTML =
+        topSearchBarHtml('globalLibSearch', 'dashLoansTbl') +
+        '<div class="cards-5">' +
+          '<div class="kpi"><small>📚 Jumla ya Vitabu</small><div class="val">' + totalCopies.toLocaleString() + '</div></div>' +
+          '<div class="kpi" style="border-color:#d97706;"><small>👥 Walioazima</small><div class="val">' + activeLoans.length + '</div></div>' +
+          '<div class="kpi" style="border-color:#059669;"><small>📅 Vinavyorejeshwa Leo</small><div class="val">' + dueToday + '</div></div>' +
+          '<div class="kpi" style="border-color:#7c3aed;"><small>💻 E-Books</small><div class="val">' + ebooks.length + '</div></div>' +
+          '<div class="kpi" style="border-color:#0284c7;"><small>🪑 Viti Vilivyo Wazi</small><div class="val">' + freeSeats + '/' + cfg.total_seats + '</div>' +
+            '<div style="display:flex;gap:5px;margin-top:6px;"><button class="btn btn-green" style="padding:3px 7px;font-size:10px;" onclick="changeSeats(1)">+1 Ingia</button><button class="btn btn-red" style="padding:3px 7px;font-size:10px;" onclick="changeSeats(-1)">-1 Toka</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dash-split" style="display:grid;grid-template-columns:1fr 1.6fr;gap:14px;margin-bottom:14px;">' +
+          '<div class="panel"><h3 style="margin-top:0;">📈 Mwenendo wa Uazimaji</h3><div style="display:flex;align-items:flex-end;justify-content:space-around;height:145px;padding-top:15px;border-bottom:1px solid #cbd5e1;">' +
+            chartData.map(function(item) { return '<div style="text-align:center;width:14%;"><div style="background:#2563eb;height:' + item.h + 'px;border-radius:4px 4px 0 0;"></div><small style="font-size:11px;color:#64748b;">' + item.m + '</small></div>'; }).join('') +
+          '</div></div>' +
+          '<div class="panel"><h3 style="margin-top:0;">🕒 Uazimaji wa Hivi Karibuni</h3><table id="dashLoansTbl"><thead><tr><th>Kitabu</th><th>Aliyeazima</th><th>Tarehe Kurudisha</th><th>Hali</th></tr></thead><tbody>' +
+            (activeLoans.slice(0, 6).map(function(l) {
+              const isLate = l.due_date && l.due_date < todayIso;
+              return '<tr><td><b>' + l.book + '</b></td><td>' + l.student_name + '</td><td>' + (l.due_date || '-') + '</td><td><span class="' + (isLate ? 'badge-late' : 'badge-ok') + '">' + (isLate ? 'Imechelewa' : 'Kwa Wakati') + '</span></td></tr>';
+            }).join('') || '<tr><td colspan="4">Hakuna vitabu vilivyoazimwa sasa.</td></tr>') +
+          '</tbody></table></div>' +
+        '</div>';
       return;
     }
     if (tab === 'catalog') {
-      const books = SGB.select('library_books');
-      area.innerHTML = `
-        ${topSearchBarHtml('catSearch', 'booksTbl')}
-        <div class="panel">
-          <h3>➕ Sajili Kitabu Kimoja Kimoja</h3>
-          <form onsubmit="addSingleBook(event)" style="display:grid; grid-template-columns:1fr 2fr 1.5fr 1fr 1fr 0.8fr auto; gap:8px; margin-bottom:14px;">
-            <input type="text" id="bkCode" required placeholder="Barcode (mf. BK-1006)">
-            <input type="text" id="bkTitle" required placeholder="Jina la Kitabu">
-            <input type="text" id="bkAuthor" placeholder="Mwandishi">
-            <input type="text" id="bkCat" required placeholder="Kategoria (mf. Sayansi)">
-            <input type="text" id="bkShelf" required placeholder="Rafu (mf. R-03)">
-            <input type="number" id="bkQty" value="1" min="1" required placeholder="Jumla">
-            <button type="submit" class="btn btn-green">✅ Sajili Kitabu</button>
-          </form>
-
-          <div style="background:#f8fafc; padding:12px; border:1px dashed #94a3b8; border-radius:8px; margin-bottom:14px;">
-            <b>📥 Usajili wa Vitabu Vingi (Bulk Upload)</b>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;">
-              <button type="button" class="btn btn-blue" onclick="downloadBooksTemplate()">⬇️ Pakua Template ya Vitabu (CSV)</button>
-              <input type="file" id="bkCsvFile" accept=".csv" style="max-width:250px;">
-              <button type="button" class="btn btn-amber" onclick="uploadBooksCsv()">⬆️ Pakia Vitabu</button>
-            </div>
-          </div>
-
-          <h3>📚 Orodha ya Vitabu Maktaba</h3>
-          <table id="booksTbl">
-            <thead><tr><th>Barcode</th><th>Jina la Kitabu</th><th>Mwandishi</th><th>Kategoria</th><th>Rafu</th><th>Jumla</th><th>Zilizopo</th></tr></thead>
-            <tbody>
-            ${books.map(b => `<tr>
-              <td><b>${b.barcode}</b></td><td><b>${b.title}</b></td><td>${b.author || '-'}</td><td>${b.category}</td>
-              <td>${b.shelf}</td><td><b>${b.total_copies}</b></td><td style="color:#059669;"><b>${b.available_copies}</b></td>
-            </tr>`).join('') || '<tr><td colspan="7">Hakuna vitabu vilivyosajiliwa bado.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
+      const books = safeReadLib('library_books');
+      area.innerHTML =
+        topSearchBarHtml('catSearch', 'booksTbl') +
+        '<div class="panel"><h3>➕ Sajili Kitabu Kimoja Kimoja</h3>' +
+        '<form onsubmit="addSingleBook(event)" class="grid-form-3" style="margin-bottom:14px;">' +
+          '<input type="text" id="bkCode" required placeholder="Barcode (mf. BK-1006)">' +
+          '<input type="text" id="bkTitle" required placeholder="Jina la Kitabu">' +
+          '<input type="text" id="bkAuthor" placeholder="Mwandishi">' +
+          '<input type="text" id="bkCat" required placeholder="Kategoria (mf. Sayansi)">' +
+          '<input type="text" id="bkShelf" required placeholder="Rafu (mf. R-03)">' +
+          '<input type="number" id="bkQty" value="1" min="1" required placeholder="Jumla">' +
+          '<button type="submit" class="btn btn-green" style="grid-column:1/-1;">✅ Sajili Kitabu</button>' +
+        '</form>' +
+        '<div style="background:var(--bg-soft);padding:12px;border:1px dashed #94a3b8;border-radius:8px;margin-bottom:14px;"><b>📥 Usajili wa Vitabu Vingi (Bulk Upload)</b>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;"><button type="button" class="btn btn-blue" onclick="downloadBooksTemplate()">⬇️ Pakua Template (CSV)</button><input type="file" id="bkCsvFile" accept=".csv" style="max-width:250px;"><button type="button" class="btn btn-amber" onclick="uploadBooksCsv()">⬆️ Pakia Vitabu</button></div></div>' +
+        '<h3>📚 Orodha ya Vitabu Maktaba (' + books.length + ')</h3><table id="booksTbl"><thead><tr><th>Barcode</th><th>Jina la Kitabu</th><th>Mwandishi</th><th>Kategoria</th><th>Rafu</th><th>Jumla</th><th>Zilizopo</th></tr></thead><tbody>' +
+        (books.map(function(b) { return '<tr><td><b>' + b.barcode + '</b></td><td><b>' + b.title + '</b></td><td>' + (b.author || '-') + '</td><td>' + b.category + '</td><td>' + b.shelf + '</td><td><b>' + b.total_copies + '</b></td><td style="color:#059669;"><b>' + b.available_copies + '</b></td></tr>'; }).join('') || '<tr><td colspan="7">Hakuna vitabu bado.</td></tr>') +
+        '</tbody></table></div>';
       return;
     }
+
     if (tab === 'members') {
-      const members = SGB.select('library_members');
-      area.innerHTML = `
-        ${topSearchBarHtml('memSearch', 'membersTbl')}
-        <div class="panel">
-          <h3>➕ Sajili Mwanafunzi au Mwalimu (ID Inatokea Otomatiki)</h3>
-          <form onsubmit="addSingleMember(event)" style="display:grid; grid-template-columns:2fr 1.2fr 1.5fr auto; gap:8px; margin-bottom:14px;">
-            <input type="text" id="mFull" required placeholder="Jina Kamili la Mwanafunzi au Mwalimu">
-            <select id="mRole"><option value="Student">Mwanafunzi (Student)</option><option value="Teacher">Mwalimu (Teacher)</option></select>
-            <input type="text" id="mClassDept" required placeholder="Darasa au Idara (mf. Form 4A)">
-            <button type="submit" class="btn btn-green">✅ Sajili Mmoja</button>
-          </form>
-
-          <div style="background:#f8fafc; padding:12px; border:1px dashed #94a3b8; border-radius:8px; margin-bottom:14px;">
-            <b>📥 Au Pakia Wanafunzi/Walimu Wengi kwa Pamoja (Bulk Upload)</b>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;">
-              <button type="button" class="btn btn-blue" onclick="downloadMembersTemplate()">⬇️ Pakua Template ya Wanafunzi (CSV)</button>
-              <input type="file" id="memCsvFile" accept=".csv" style="max-width:250px;">
-              <button type="button" class="btn btn-amber" onclick="uploadMembersCsv()">⬆️ Pakia Wote</button>
-            </div>
-          </div>
-
-          <h3>👥 Orodha ya Wanafunzi na Walimu Waliosajiliwa</h3>
-          <table id="membersTbl">
-            <thead><tr><th>ID (Auto)</th><th>Jina Kamili</th><th>Nafasi</th><th>Darasa / Idara</th></tr></thead>
-            <tbody>
-            ${members.map(m => `<tr><td><b>${m.member_id}</b></td><td><b>${m.full_name}</b></td><td>${m.role}</td><td>${m.class_dept}</td></tr>`).join('') || '<tr><td colspan="4">Hakuna wanafunzi au walimu waliosajiliwa bado.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
+      const members = getUnifiedLibMembers();
+      area.innerHTML =
+        topSearchBarHtml('memSearch', 'membersTbl') +
+        '<div class="panel"><h3>➕ Sajili Mwanafunzi au Mwalimu (Pia Inavuta Kutoka Taaluma)</h3>' +
+        '<form onsubmit="addSingleMember(event)" class="grid-form-3" style="margin-bottom:14px;">' +
+          '<input type="text" id="mFull" required placeholder="Jina Kamili la Mwanafunzi au Mwalimu">' +
+          '<select id="mRole"><option value="Student">Mwanafunzi (Student)</option><option value="Teacher">Mwalimu (Teacher)</option></select>' +
+          '<input type="text" id="mClassDept" required placeholder="Darasa au Idara (mf. Form 4A)">' +
+          '<button type="submit" class="btn btn-green" style="grid-column:1/-1;">✅ Sajili Mwanachama</button>' +
+        '</form>' +
+        '<div style="background:var(--bg-soft);padding:12px;border:1px dashed #94a3b8;border-radius:8px;margin-bottom:14px;"><b>📥 Au Pakia Wengi Kwa Pamoja (CSV)</b>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;"><button type="button" class="btn btn-blue" onclick="downloadMembersTemplate()">⬇️ Pakua Template (CSV)</button><input type="file" id="memCsvFile" accept=".csv" style="max-width:250px;"><button type="button" class="btn btn-amber" onclick="uploadMembersCsv()">⬆️ Pakia Wote</button></div></div>' +
+        '<h3>👥 Orodha ya Wanachama (' + members.length + ')</h3><table id="membersTbl"><thead><tr><th>ID (Auto)</th><th>Jina Kamili</th><th>Nafasi</th><th>Darasa / Idara</th></tr></thead><tbody>' +
+        (members.map(function(m) { return '<tr><td><b>' + m.member_id + '</b></td><td><b>' + m.full_name + '</b></td><td>' + m.role + '</td><td>' + m.class_dept + '</td></tr>'; }).join('') || '<tr><td colspan="4">Hakuna wanachama bado.</td></tr>') +
+        '</tbody></table></div>';
       return;
     }
     if (tab === 'issue_return') {
-      const loans = SGB.select('library_loans');
+      const loans = safeReadLib('library_loans');
       const todayIso = new Date().toISOString().slice(0, 10);
-      area.innerHTML = `
-        ${topSearchBarHtml('loanSearch', 'loansTbl')}
-        <div class="panel">
-          <h3>🔄 Azimisha Kitabu (Andika Jina au Mulika QR Code)</h3>
-          <form onsubmit="issueBookLoan(event)" style="display:grid; grid-template-columns:2fr 2fr 0.8fr auto auto; gap:8px; margin-bottom:14px;">
-            <input type="text" id="lnBook" list="libBookList" required placeholder="Andika jina, barcode au somo la kitabu...">
-            <input type="text" id="lnMember" list="libMemberList" required placeholder="Andika jina la mwanafunzi/mwalimu...">
-            <input type="number" id="lnDays" value="${cfg.days_student}" min="1" required title="Siku za Kuazima">
-            <button type="submit" class="btn btn-green">✅ Azimisha</button>
-            <button type="button" class="btn btn-blue" onclick="scanQrPrompt()">📷 Scan QR</button>
-          </form>
-
-          <h3>Vitabu Vilivyoazimwa Sasa</h3>
-          <table id="loansTbl">
-            <thead><tr><th>ID</th><th>Kitabu</th><th>Aliyeazima</th><th>Tarehe Kurudisha</th><th>Hali</th><th>Faini</th><th>Kitendo</th></tr></thead>
-            <tbody>
-            ${loans.filter(l => !(l.status || '').includes('Amerudisha')).map(l => {
-              const isLate = l.due_date && l.due_date < todayIso;
-              const daysLate = isLate ? Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) : 0;
-              const fine = daysLate * cfg.fine_per_day;
-              return `<tr>
-                <td><b>${l.tx_id || 'TR-' + String(l.id).slice(-4)}</b></td>
-                <td><b>${l.book}</b></td>
-                <td>${l.student_name}</td>
-                <td>${l.due_date}</td>
-                <td><span class="${isLate ? 'badge-late' : 'badge-ok'}">${isLate ? 'Imechelewa' : 'Kwa Wakati'}</span></td>
-                <td><b>${fine.toLocaleString()}</b></td>
-                <td><button class="btn btn-amber" onclick="returnBookLoan('${l.id}', ${fine})">Rudisha</button></td>
-              </tr>`;
-            }).join('') || '<tr><td colspan="7">Hakuna vitabu vilivyoazimwa sasa.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
+      area.innerHTML =
+        topSearchBarHtml('loanSearch', 'loansTbl') +
+        '<div class="panel"><h3>🔄 Azimisha Kitabu (Andika Jina au Mulika QR Code)</h3>' +
+        '<form onsubmit="issueBookLoan(event)" class="grid-form-3" style="margin-bottom:14px;">' +
+          '<input type="text" id="lnBook" list="libBookList" required placeholder="Andika jina au barcode ya kitabu...">' +
+          '<input type="text" id="lnMember" list="libMemberList" required placeholder="Andika jina la mwanafunzi/mwalimu...">' +
+          '<input type="number" id="lnDays" value="' + cfg.days_student + '" min="1" required title="Siku za Kuazima">' +
+          '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;"><button type="submit" class="btn btn-green">✅ Azimisha Kitabu</button><button type="button" class="btn btn-blue" onclick="scanQrPrompt()">📷 Scan QR</button></div>' +
+        '</form>' +
+        '<h3>Vitabu Vilivyoazimwa Sasa</h3><table id="loansTbl"><thead><tr><th>ID</th><th>Kitabu</th><th>Aliyeazima</th><th>Tarehe Kurudisha</th><th>Hali</th><th>Faini</th><th>Kitendo</th></tr></thead><tbody>' +
+        (loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); }).map(function(l) {
+          const isLate = l.due_date && l.due_date < todayIso;
+          const daysLate = isLate ? Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) : 0;
+          const fine = daysLate * cfg.fine_per_day;
+          return '<tr><td><b>' + (l.tx_id || 'TR-' + String(l.id).slice(-4)) + '</b></td><td><b>' + l.book + '</b></td><td>' + l.student_name + '</td><td>' + l.due_date + '</td>' +
+            '<td><span class="' + (isLate ? 'badge-late' : 'badge-ok') + '">' + (isLate ? 'Imechelewa' : 'Kwa Wakati') + '</span></td><td><b>' + fine.toLocaleString() + '</b></td>' +
+            '<td><button class="btn btn-amber" onclick="returnBookLoan(\'' + l.id + '\',' + fine + ')">Rudisha</button></td></tr>';
+        }).join('') || '<tr><td colspan="7">Hakuna vitabu vilivyoazimwa sasa.</td></tr>') +
+        '</tbody></table></div>';
       return;
     }
+
     if (tab === 'reservations') {
-      const books = SGB.select('library_books');
-      const resList = SGB.select('library_reservations');
-      area.innerHTML = `
-        ${topSearchBarHtml('resSearch', 'resTbl')}
-        <div class="panel">
-          <h3>📅 Weka Oda ya Kuhifadhi Kitabu</h3>
-          <form onsubmit="addBookReservation(event)" style="display:grid; grid-template-columns:2fr 1.5fr auto; gap:8px; margin-bottom:14px;">
-            <select id="resBookSel" required>
-              <option value="">-- Chagua Kitabu cha Kuhifadhi --</option>
-              ${books.map(b => `<option value="${b.barcode}|${b.title}">${b.title} (${b.barcode}) — Zilizopo: ${b.available_copies}</option>`).join('')}
-            </select>
-            <input type="text" id="resMember" list="libMemberList" value="${user ? user.full_name : ''}" required placeholder="Jina la Aliyeomba">
-            <button type="submit" class="btn btn-blue">Weka Oda</button>
-          </form>
-
-          <h3>Orodha ya Maombi ya Uhifadhi</h3>
-          <table id="resTbl">
-            <thead><tr><th>ID</th><th>Barcode</th><th>Kitabu</th><th>Aliyeomba</th><th>Tarehe</th><th>Hali</th><th>Kitendo</th></tr></thead>
-            <tbody>
-            ${resList.map(r => `<tr>
-              <td><b>${r.res_id || 'RES-' + String(r.id).slice(-4)}</b></td>
-              <td>${r.barcode || '-'}</td>
-              <td><b>${r.book_title}</b></td>
-              <td>${r.requester}</td>
-              <td>${r.created_at}</td>
-              <td><b>${r.status}</b></td>
-              <td>
-                ${r.status === 'Inasubiri' ? `<button class="btn btn-green" onclick="SGB.update('library_reservations','${r.id}',{status:'Imeidhinishwa'}); openTab('reservations')">✅ Idhinisha</button> <button class="btn btn-red" onclick="SGB.update('library_reservations','${r.id}',{status:'Imekataliwa'}); openTab('reservations')">✕ Kataa</button>` : '✓ Tayari'}
-              </td>
-            </tr>`).join('') || '<tr><td colspan="7">Hakuna maombi ya uhifadhi bado.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
-      return;
-    }
-
-    if (tab === 'ebooks') {
-      const ebooks = SGB.select('library_ebooks');
-      area.innerHTML = `
-        ${topSearchBarHtml('ebSearch', 'ebTbl')}
-        <div class="panel">
-          <h3>➕ Pakia Nyenzo Mpya Kwenye Maktaba Mtandao</h3>
-          <form onsubmit="addEbookResource(event)" style="display:grid; grid-template-columns:1.5fr 1fr 1.5fr 1fr auto; gap:8px; margin-bottom:14px;">
-            <input type="text" id="ebTitle" required placeholder="Jina la Kitabu/Notes">
-            <select id="ebType">
-              <option value="PDF">PDF Document</option>
-              <option value="Video">Video Lesson</option>
-              <option value="Link">Google Drive / Web Link</option>
-            </select>
-            <input type="text" id="ebLink" placeholder="Kiungo (Google Drive Link) au chagua PDF chini">
-            <input type="text" id="ebSubj" required placeholder="Somo (mf. Physics)">
-            <button type="submit" class="btn btn-green">✅ Pakia Nyenzo</button>
-            <div style="grid-column: span 5; background:#f8fafc; padding:8px; border:1px dashed #94a3b8; border-radius:6px;">
-              <small><b>Au Pakia Faili la PDF Moja kwa Moja (Mtumiaji Yeyote Anaweza Kufungua):</b></small>
-              <input type="file" id="ebPdfFile" accept=".pdf" style="margin-top:4px;">
-            </div>
-          </form>
-
-          <h3>💻 Maktaba Mtandao (E-Books & Video)</h3>
-          <table id="ebTbl">
-            <thead><tr><th>ID</th><th>Jina la Nyenzo</th><th>Aina</th><th>Somo</th><th>Fungua</th></tr></thead>
-            <tbody>
-            ${ebooks.map((e, idx) => `<tr>
-              <td><b>${e.eb_id || 'EB-' + String(idx + 1).padStart(2, '0')}</b></td>
-              <td><b>${e.title}</b></td>
-              <td>${e.res_type || 'PDF'}</td>
-              <td>${e.subject}</td>
-              <td><button class="btn btn-blue" onclick="openEbookItem('${e.id}')">📂 Fungua</button></td>
-            </tr>`).join('') || '<tr><td colspan="5">Hakuna nyenzo za mtandao bado.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
-      return;
-    }
-    if (tab === 'suggestions') {
-      const sugs = SGB.select('library_suggestions');
-      area.innerHTML = `
-        ${topSearchBarHtml('sugSearch', 'sugTbl')}
-        <div class="panel">
-          <h3>💡 Pendekeza Kitabu Kipya cha Kununuliwa</h3>
-          <form onsubmit="submitBookSuggestion(event)" style="display:grid; grid-template-columns:2fr 1.5fr auto; gap:8px; margin-bottom:14px;">
-            <input type="text" id="sgBook" required placeholder="Jina la Kitabu Unachopendekeza">
-            <input type="text" id="sgAuthorSubj" required placeholder="Mwandishi au Somo (mf. Biology)">
-            <button type="submit" class="btn btn-blue">📩 Tuma Pendekezo (Kwa Mkuu wa Shule)</button>
-          </form>
-          <table id="sugTbl">
-            <thead><tr><th>Tarehe</th><th>Kitabu Kilichopendekezwa</th><th>Mwandishi / Somo</th><th>Aliyependekeza</th><th>Hali</th></tr></thead>
-            <tbody>
-            ${sugs.map(s => `<tr><td>${s.created_at}</td><td><b>${s.book_title}</b></td><td>${s.author_subject}</td><td>${s.suggested_by}</td><td><b>${s.status}</b></td></tr>`).join('') || '<tr><td colspan="5">Hakuna mapendekezo yaliyotumwa bado.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
-      return;
-    }
-
-    if (tab === 'fines') {
-      const loans = SGB.select('library_loans');
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const lateOrFined = loans.filter(l => (l.due_date && l.due_date < todayIso && !(l.status || '').includes('Amerudisha')) || Number(l.fine_paid || 0) > 0);
-      area.innerHTML = `
-        ${topSearchBarHtml('fineSearch', 'finesTbl')}
-        <div class="panel">
-          <h3>💰 Usimamizi wa Faini za Maktaba (Kiwango cha Mkuu wa Shule: TZS ${cfg.fine_per_day}/siku)</h3>
-          <table id="finesTbl">
-            <thead><tr><th>ID</th><th>Mwanafunzi / Mwalimu</th><th>Kitabu</th><th>Tarehe Kurudisha</th><th>Faini (TZS)</th><th>Hali</th></tr></thead>
-            <tbody>
-            ${lateOrFined.map(l => {
-              const isLate = l.due_date && l.due_date < todayIso && !(l.status || '').includes('Amerudisha');
-              const daysLate = isLate ? Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) : 0;
-              const fine = isLate ? daysLate * cfg.fine_per_day : Number(l.fine_paid || 0);
-              return `<tr><td>${l.tx_id || l.id}</td><td><b>${l.student_name}</b></td><td>${l.book}</td><td>${l.due_date}</td><td style="color:#dc2626;"><b>TZS ${fine.toLocaleString()}</b></td><td>${l.status}</td></tr>`;
-            }).join('') || '<tr><td colspan="6">Hakuna madeni ya faini sasa.</td></tr>'}
-            </tbody>
-          </table>
-        </div>`;
-      return;
-    }
-    if (tab === 'id_cards') {
-      const members = SGB.select('library_members');
-      area.innerHTML = `
-        ${topSearchBarHtml('idSearch', 'idCardsHolder')}
-        <div class="panel">
-          <h3>🪪 Vitambulisho vya Maktaba vyenye QR Code</h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
-            <select id="idMemberPick" onchange="renderLibraryIdCards()" style="max-width:360px;">
-              <option value="ALL">-- Chagua Mwanafunzi/Mwalimu au Onyesha Wote --</option>
-              ${members.map(m => `<option value="${m.member_id}">${m.full_name} (${m.member_id} — ${m.class_dept})</option>`).join('')}
-            </select>
-            <button class="btn btn-blue" onclick="document.getElementById('idMemberPick').value='ALL'; renderLibraryIdCards();">👥 Onyesha Kadi Zote</button>
-            <button class="btn btn-green" onclick="printDiv('idCardsHolder')">🖨️ Chapisha Kadi</button>
-          </div>
-          <div id="idCardsHolder" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
-        </div>`;
-      renderLibraryIdCards();
-      return;
-    }
-
-    if (tab === 'reports') {
-      const books = SGB.select('library_books');
-      const loans = SGB.select('library_loans');
-      const members = SGB.select('library_members');
-      const todayIso = new Date().toISOString().slice(0, 10);
-
-      const totalBooks = books.reduce((s, b) => s + Number(b.total_copies || 1), 0);
-      const activeLoans = loans.filter(l => !(l.status || '').includes('Amerudisha'));
-      const overdueLoans = activeLoans.filter(l => l.due_date && l.due_date < todayIso);
-      const totalFinesDue = overdueLoans.reduce((s, l) => {
-        const d = Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000));
-        return s + (d * cfg.fine_per_day);
-      }, 0);
-
-      area.innerHTML = `
-        ${topSearchBarHtml('repSearch', 'repBooksTbl')}
-        <div class="panel">
-          <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <button class="btn btn-green" onclick="downloadLibraryReportCsv()">⬇️ Pakua Ripoti (CSV)</button>
-            <button class="btn btn-blue" onclick="printDiv('libMainReportPrint')">🖨️ Chapisha Ripoti (PDF)</button>
-          </div>
-
-          <div id="libMainReportPrint" style="border:2px solid #0f172a; padding:18px; background:#fff;">
-            <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:12px;">
-              <h3 style="margin:0; color:#0f172a;">📊 Ripoti Kuu ya Maktaba — Shule ya Sekondari Sangabuye</h3>
-              <small>Kaulimbiu: “Elimu Kwa Ukombozi” | S.L.P 11898, Ilemela - Mwanza</small>
-            </div>
-
-            <div class="cards-5">
-              <div class="card"><h4>Jumla ya Vitabu:</h4><div class="val">${totalBooks}</div></div>
-              <div class="card" style="border-color:#d97706;"><h4>Vilivyoazimwa Sasa:</h4><div class="val">${activeLoans.length}</div></div>
-              <div class="card" style="border-color:#dc2626;"><h4>Faini Zinazodaiwa:</h4><div class="val">TZS ${totalFinesDue.toLocaleString()}</div></div>
-              <div class="card" style="border-color:#059669;"><h4>Wanachama:</h4><div class="val">${members.length}</div></div>
-            </div>
-
-            <h4>⚠️ Orodha ya Vitabu Vilivyocheleweshwa & Madeni ya Faini</h4>
-            <table>
-              <thead><tr><th>ID</th><th>Mwanafunzi/Mwalimu</th><th>Kitabu</th><th>Tarehe Kurudisha</th><th>Faini (TZS)</th></tr></thead>
-              <tbody>
-              ${overdueLoans.map(l => {
-                const d = Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000));
-                return `<tr><td>${l.tx_id || l.id}</td><td><b>${l.student_name}</b></td><td>${l.book}</td><td>${l.due_date}</td><td style="color:#dc2626;"><b>${(d * cfg.fine_per_day).toLocaleString()}</b></td></tr>`;
-              }).join('') || '<tr><td colspan="5">Hakuna vitabu vilivyocheleweshwa.</td></tr>'}
-              </tbody>
-            </table>
-
-            <h4 style="margin-top:16px;">📚 Muhtasari wa Katalogi ya Vitabu Vyote</h4>
-            <table id="repBooksTbl">
-              <thead><tr><th>Barcode</th><th>Jina la Kitabu</th><th>Kategoria</th><th>Rafu</th><th>Jumla</th><th>Zilizopo</th></tr></thead>
-              <tbody>
-              ${books.map(b => `<tr><td>${b.barcode}</td><td><b>${b.title}</b></td><td>${b.category}</td><td>${b.shelf}</td><td>${b.total_copies}</td><td><b>${b.available_copies}</b></td></tr>`).join('') || '<tr><td colspan="6">Hakuna vitabu vilivyosajiliwa.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>`;
-      return;
-    }
-    if (tab === 'clearance') {
-      area.innerHTML = `
-        <div class="panel">
-          <h3>🎓 Kibali cha Kumaliza Shule / Kuhama (Library Clearance)</h3>
-          <div style="display:grid; grid-template-columns:2fr auto auto auto auto; gap:8px; margin-bottom:14px;">
-            <input type="text" id="libClrName" list="libMemberList" placeholder="Andika jina la mwanafunzi au mwalimu...">
-            <button class="btn btn-blue" onclick="verifyLibraryClearance()">🔍 Hakiki Kibali</button>
-            <button class="btn btn-amber" onclick="printLibClearance('58MM')">🧾 Printa Ndogo (58mm)</button>
-            <button class="btn btn-green" onclick="printLibClearance('A4')">🖨️ Karatasi ya A4</button>
-            <button class="btn btn-red" onclick="printLibClearance('PDF')">⬇️ Pakua PDF</button>
-          </div>
-          <div id="libClrResult"></div>
-        </div>`;
+      const books = safeReadLib('library_books'), resList = safeReadLib('library_reservations');
+      area.innerHTML =
+        topSearchBarHtml('resSearch', 'resTbl') +
+        '<div class="panel"><h3>🔖 Weka Oda ya Kuhifadhi Kitabu</h3>' +
+        '<form onsubmit="addBookReservation(event)" class="grid-form-3" style="margin-bottom:14px;">' +
+          '<select id="resBookSel" required><option value="">-- Chagua Kitabu --</option>' + books.map(function(b) { return '<option value="' + b.barcode + '|' + b.title + '">' + b.title + ' (' + b.barcode + ') — Zilizopo: ' + b.available_copies + '</option>'; }).join('') + '</select>' +
+          '<input type="text" id="resMember" list="libMemberList" value="' + getLibProfile().full_name + '" required placeholder="Jina la Aliyeomba">' +
+          '<button type="submit" class="btn btn-blue">Weka Oda</button>' +
+        '</form>' +
+        '<table id="resTbl"><thead><tr><th>ID</th><th>Barcode</th><th>Kitabu</th><th>Aliyeomba</th><th>Tarehe</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody>' +
+        (resList.map(function(r) {
+          return '<tr><td><b>' + (r.res_id || 'RES-' + String(r.id).slice(-4)) + '</b></td><td>' + (r.barcode || '-') + '</td><td><b>' + r.book_title + '</b></td><td>' + r.requester + '</td><td>' + (r.created_at || '-') + '</td><td><b>' + r.status + '</b></td>' +
+            '<td style="white-space:nowrap;">' + (r.status === 'Inasubiri' ? '<button class="btn btn-green" onclick="SGB.update(\'library_reservations\',\'' + r.id + '\',{status:\'Imeidhinishwa\'});openTab(\'reservations\')">✅</button> <button class="btn btn-red" onclick="SGB.update(\'library_reservations\',\'' + r.id + '\',{status:\'Imekataliwa\'});openTab(\'reservations\')">✕</button>' : '✓ Tayari') + '</td></tr>';
+        }).join('') || '<tr><td colspan="7">Hakuna maombi bado.</td></tr>') +
+        '</tbody></table></div>';
       return;
     }
 
     if (tab === 'attendance') {
-      const logs = SGB.select('library_attendance');
-      area.innerHTML = `
-        <div class="panel">
-          <h3>📋 Mahudhurio ya Wasomaji Maktaba</h3>
-          <form onsubmit="addLibAttendance(event)" style="display:grid; grid-template-columns:2fr 1fr auto; gap:8px; margin-bottom:12px;">
-            <input type="text" id="attName" list="libMemberList" required placeholder="Jina la Mwanafunzi / Mwalimu">
-            <input type="text" id="attPurpose" value="Kujisomea" placeholder="Sababu">
-            <button type="submit" class="btn btn-green">✅ Rekodi Kuingia</button>
-          </form>
-          <table><tr><th>Muda</th><th>Jina</th><th>Sababu</th></tr>
-          ${logs.map(a => `<tr><td>${a.created_at}</td><td><b>${a.name}</b></td><td>${a.purpose}</td></tr>`).join('') || '<tr><td colspan="3">Hakuna mahudhurio bado.</td></tr>'}
-          </table>
-        </div>`;
+      const logs = safeReadLib('library_attendance');
+      area.innerHTML = '<div class="panel"><h3>📋 6. Mahudhurio ya Wasomaji Maktaba</h3>' +
+        '<form onsubmit="addLibAttendance(event)" class="grid-form-3" style="margin-bottom:12px;">' +
+          '<input type="text" id="attName" list="libMemberList" required placeholder="Jina la Mwanafunzi / Mwalimu">' +
+          '<input type="text" id="attPurpose" value="Kujisomea" placeholder="Sababu">' +
+          '<button type="submit" class="btn btn-green">✅ Rekodi Kuingia</button>' +
+        '</form>' +
+        '<table><thead><tr><th>Muda</th><th>Jina</th><th>Sababu</th></tr></thead><tbody>' +
+        (logs.map(function(a) { return '<tr><td>' + a.created_at + '</td><td><b>' + a.name + '</b></td><td>' + a.purpose + '</td></tr>'; }).join('') || '<tr><td colspan="3">Hakuna mahudhurio bado.</td></tr>') +
+        '</tbody></table></div>';
+      return;
+    }
+
+    if (tab === 'fines') {
+      const loans = safeReadLib('library_loans'), todayIso = new Date().toISOString().slice(0, 10);
+      const lateOrFined = loans.filter(function(l) { return (l.due_date && l.due_date < todayIso && !String(l.status || '').includes('Amerudisha')) || Number(l.fine_paid || 0) > 0; });
+      area.innerHTML = topSearchBarHtml('fineSearch', 'finesTbl') + '<div class="panel"><h3>💰 7. Faini za Kuchelewesha (TZS ' + cfg.fine_per_day + '/siku)</h3>' +
+        '<table id="finesTbl"><thead><tr><th>ID</th><th>Mwanafunzi / Mwalimu</th><th>Kitabu</th><th>Tarehe Kurudisha</th><th>Faini (TZS)</th><th>Hali</th></tr></thead><tbody>' +
+        (lateOrFined.map(function(l) {
+          const isLate = l.due_date && l.due_date < todayIso && !String(l.status || '').includes('Amerudisha');
+          const daysLate = isLate ? Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) : 0;
+          const fine = isLate ? daysLate * cfg.fine_per_day : Number(l.fine_paid || 0);
+          return '<tr><td>' + (l.tx_id || l.id) + '</td><td><b>' + l.student_name + '</b></td><td>' + l.book + '</td><td>' + l.due_date + '</td><td style="color:#dc2626;"><b>TZS ' + fine.toLocaleString() + '</b></td><td>' + l.status + '</td></tr>';
+        }).join('') || '<tr><td colspan="6">Hakuna madeni ya faini sasa.</td></tr>') +
+        '</tbody></table></div>';
+      return;
+    }
+    if (tab === 'ebooks') {
+      const ebooks = safeReadLib('library_ebooks');
+      area.innerHTML = topSearchBarHtml('ebSearch', 'ebTbl') + '<div class="panel"><h3>💻 8. Maktaba Mtandao (E-Books & Video)</h3>' +
+        '<form onsubmit="addEbookResource(event)" class="grid-form-3" style="margin-bottom:14px;">' +
+          '<input type="text" id="ebTitle" required placeholder="Jina la Kitabu/Notes">' +
+          '<select id="ebType"><option value="PDF">PDF Document</option><option value="Video">Video Lesson</option><option value="Link">Google Drive / Web Link</option></select>' +
+          '<input type="text" id="ebLink" placeholder="Kiungo (Google Drive) au chagua PDF chini">' +
+          '<input type="text" id="ebSubj" required placeholder="Somo (mf. Physics)">' +
+          '<input type="file" id="ebPdfFile" accept=".pdf">' +
+          '<button type="submit" class="btn btn-green">✅ Pakia Nyenzo</button>' +
+        '</form>' +
+        '<table id="ebTbl"><thead><tr><th>ID</th><th>Jina la Nyenzo</th><th>Aina</th><th>Somo</th><th>Fungua</th></tr></thead><tbody>' +
+        (ebooks.map(function(e, idx) { return '<tr><td><b>' + (e.eb_id || 'EB-' + String(idx + 1).padStart(2, '0')) + '</b></td><td><b>' + e.title + '</b></td><td>' + (e.res_type || 'PDF') + '</td><td>' + e.subject + '</td><td><button class="btn btn-blue" onclick="openEbookItem(\'' + e.id + '\')">📂 Fungua</button></td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna nyenzo bado.</td></tr>') +
+        '</tbody></table></div>';
       return;
     }
 
     if (tab === 'ict') {
-      const ict = SGB.select('library_ict');
-      area.innerHTML = `
-        <div class="panel">
-          <h3>🖥️ Vifaa vya TEHAMA Maktaba</h3>
-          <form onsubmit="addIctDevice(event)" style="display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:8px; margin-bottom:12px;">
-            <input type="text" id="icName" required placeholder="Kifaa (mf. Kompyuta HP #01)">
-            <input type="text" id="icCode" required placeholder="Namba / Serial">
-            <select id="icStatus"><option value="Nzima">Nzima</option><option value="Matengenezo">Inahitaji Matengenezo</option></select>
-            <button type="submit" class="btn btn-green">➕ Hifadhi</button>
-          </form>
-          <table><tr><th>Kifaa</th><th>Namba</th><th>Hali</th></tr>
-          ${ict.map(x => `<tr><td><b>${x.name}</b></td><td>${x.code}</td><td>${x.status}</td></tr>`).join('') || '<tr><td colspan="3">Hakuna vifaa bado.</td></tr>'}
-          </table>
-        </div>`;
+      const ict = safeReadLib('library_ict');
+      area.innerHTML = '<div class="panel"><h3>🖥️ 9. Vifaa vya TEHAMA Maktaba</h3>' +
+        '<form onsubmit="addIctDevice(event)" class="grid-form-3" style="margin-bottom:12px;">' +
+          '<input type="text" id="icName" required placeholder="Kifaa (mf. Kompyuta HP #01)">' +
+          '<input type="text" id="icCode" required placeholder="Namba / Serial">' +
+          '<select id="icStatus"><option value="Nzima">Nzima</option><option value="Matengenezo">Inahitaji Matengenezo</option></select>' +
+          '<button type="submit" class="btn btn-green">➕ Hifadhi</button>' +
+        '</form>' +
+        '<table><thead><tr><th>Kifaa</th><th>Namba</th><th>Hali</th></tr></thead><tbody>' +
+        (ict.map(function(x) { return '<tr><td><b>' + x.name + '</b></td><td>' + x.code + '</td><td>' + x.status + '</td></tr>'; }).join('') || '<tr><td colspan="3">Hakuna vifaa bado.</td></tr>') +
+        '</tbody></table></div>';
       return;
     }
 
-    const bList = SGB.select('library_books');
-    area.innerHTML = `
-      <div class="panel">
-        <h3>🏷️ Stika za Vitabu (Barcode & QR Labels)</h3>
-        <button class="btn btn-blue" onclick="printDiv('bkLabelsBox')">🖨️ Chapisha Stika Zote</button>
-        <div id="bkLabelsBox" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-top:12px;">
-          ${bList.map(x => `<div style="border:1.5px solid #0f172a; padding:10px; border-radius:8px; text-align:center; background:#fff;">
-            <b style="font-size:11px;">SANGABUYE SEC LIBRARY</b><br>
-            <img src="${SGB.qrImg(x.barcode + '|' + x.title)}" style="margin:6px 0;"><br>
-            <b>${x.title}</b><br><small>${x.barcode} | Rafu: ${x.shelf}</small>
-          </div>`).join('') || '<p>Hakuna vitabu vilivyosajiliwa bado.</p>'}
-        </div>
-      </div>`;
-  }
-  function submitBookSuggestion(e) {
-    e.preventDefault();
-    const book_title = document.getElementById('sgBook').value.trim();
-    const author_subject = document.getElementById('sgAuthorSubj').value.trim();
-    const senderName = user ? `${user.full_name} (${user.role})` : 'Mtumiaji wa Maktaba';
+    if (tab === 'clearance') {
+      area.innerHTML =
+        '<div class="panel no-print" style="border-left:5px solid #1d4ed8;">' +
+          '<h3>🎓 10. Kibali & Saini ya Maktaba Kwenye Clearance (A4 / Pakua PDF)</h3>' +
+          '<div style="background:var(--bg-soft);border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:10px;">' +
+            '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">🔍 Tafuta & Chagua Jina la Mwanafunzi / Mwalimu:</label>' +
+            '<input type="text" id="libClrName" list="libMemberList" oninput="filterLibClearanceSuggestions(this.value)" placeholder="Andika herufi za jina hapa..." autocomplete="off">' +
+            '<div id="libClrSuggestBox" style="max-height:130px;overflow-y:auto;margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;"></div>' +
+          '</div>' +
+          '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">✍️ Maoni ya Mkutubi (Word Features):</label>' +
+          renderLibWordBox('libClrNoteWord', '<p>Hana kitabu wala faini ya maktaba. Ameruhusiwa kuendelea na hatua inayofuata.</p>', 70) +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
+            '<button type="button" class="btn btn-blue" onclick="verifyAndSignLibraryClearance()">✅ Hakiki & Saini Clearance (Inakwenda Kwa Makamu & Mkuu)</button>' +
+            '<button type="button" class="btn btn-amber" onclick="printLibClearance(\'58MM\')">🧾 Printa Ndogo (58mm)</button>' +
+            '<button type="button" class="btn btn-green" onclick="printLibClearance(\'A4\')">🖨️ Print A4</button>' +
+            '<button type="button" id="dlBtnLibClr" class="btn b-purple" onclick="downloadLibDirectPdf(\'libClrPrintBox\',\'Clearance_Maktaba\',\'dlBtnLibClr\')">💾 Pakua PDF</button>' +
+          '</div>' +
+        '</div><div id="libClrResult"></div>';
+      return;
+    }
+    if (tab === 'id_cards') {
+      const members = getUnifiedLibMembers();
+      area.innerHTML = topSearchBarHtml('idSearch', 'idCardsHolder') + '<div class="panel"><h3>🪪 11. Vitambulisho vya Maktaba vyenye QR Code</h3>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">' +
+          '<select id="idMemberPick" onchange="renderLibraryIdCards()" style="max-width:340px;"><option value="ALL">-- Onyesha Wote (' + members.length + ') --</option>' + members.map(function(m) { return '<option value="' + m.member_id + '">' + m.full_name + ' (' + m.member_id + ')</option>'; }).join('') + '</select>' +
+          '<button type="button" class="btn btn-green" onclick="printDiv(\'idCardsHolder\')">🖨️ Chapisha Kadi</button>' +
+        '</div><div id="idCardsHolder" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;"></div></div>';
+      renderLibraryIdCards();
+      return;
+    }
 
-    SGB.insert('library_suggestions', {
-      book_title,
-      author_subject,
-      suggested_by: senderName,
-      status: 'Imetumwa Kwa Mkuu wa Shule'
-    });
+    if (tab === 'book_labels') {
+      const bList = safeReadLib('library_books');
+      area.innerHTML = '<div class="panel"><h3>🏷️ 12. Stika za Vitabu (Barcode & QR Labels)</h3><button type="button" class="btn btn-blue" onclick="printDiv(\'bkLabelsBox\')">🖨️ Chapisha Stika Zote</button>' +
+        '<div id="bkLabelsBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;">' +
+        (bList.map(function(x) { return '<div style="border:1.5px solid #0f172a;padding:10px;border-radius:8px;text-align:center;background:#fff;color:#000;"><b style="font-size:11px;">SANGABUYE SEC LIBRARY</b><br><img src="' + SGB.qrImg(x.barcode + '|' + x.title) + '" style="margin:6px 0;"><br><b>' + x.title + '</b><br><small>' + x.barcode + ' | Rafu: ' + x.shelf + '</small></div>'; }).join('') || '<p>Hakuna vitabu bado.</p>') +
+        '</div></div>';
+      return;
+    }
 
-    SGB.insert('direct_messages', {
-      sender: senderName,
-      recipient: 'Mkuu wa Shule',
-      subject: `PENDEKEZO LA KITABU MAKTABA: ${book_title}`,
-      body: `Kitabu kinachopendekezwa kununuliwa: ${book_title} (${author_subject}).`
-    });
+    if (tab === 'reports') {
+      const books = safeReadLib('library_books'), loans = safeReadLib('library_loans'), members = getUnifiedLibMembers(), todayIso = new Date().toISOString().slice(0, 10);
+      const totalBooks = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
+      const activeLoans = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); });
+      const overdueLoans = activeLoans.filter(function(l) { return l.due_date && l.due_date < todayIso; });
+      const totalFinesDue = overdueLoans.reduce(function(s, l) { return s + (Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) * cfg.fine_per_day); }, 0);
 
-    alert('✅ Pendekezo limetumwa kwa Mkuu wa Shule!');
-    openTab('suggestions');
-  }
+      area.innerHTML =
+        '<div class="panel no-print"><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-green" onclick="downloadLibraryReportCsv()">⬇️ Pakua CSV</button>' +
+          '<button type="button" id="dlBtnLibRep" class="btn b-purple" onclick="downloadLibDirectPdf(\'libMainReportPrint\',\'Ripoti_Kuu_Maktaba\',\'dlBtnLibRep\')">💾 Pakua PDF</button>' +
+          '<button type="button" class="btn btn-blue" onclick="printDiv(\'libMainReportPrint\')">🖨️ Print A4</button>' +
+        '</div></div>' +
+        '<div id="libMainReportPrint" class="lib-a4-doc">' +
+          '<div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;"><h3 style="margin:0;">📊 Ripoti Kuu ya Maktaba — Shule ya Sekondari Sangabuye</h3><small>Kaulimbiu: “Elimu Kwa Ukombozi” | S.L.P 11898, Ilemela - Mwanza</small></div>' +
+          '<p><b>Jumla ya Vitabu:</b> ' + totalBooks + ' &nbsp;|&nbsp; <b>Vilivyoazimwa:</b> ' + activeLoans.length + ' &nbsp;|&nbsp; <b>Faini Zinazodaiwa:</b> TZS ' + totalFinesDue.toLocaleString() + ' &nbsp;|&nbsp; <b>Wanachama:</b> ' + members.length + '</p>' +
+          '<h4>⚠️ Orodha ya Vitabu Vilivyocheleweshwa</h4><table><thead><tr><th>ID</th><th>Msomaji</th><th>Kitabu</th><th>Tarehe Kurudisha</th><th>Faini (TZS)</th></tr></thead><tbody>' +
+          (overdueLoans.map(function(l) { const d = Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)); return '<tr><td>' + (l.tx_id || l.id) + '</td><td><b>' + l.student_name + '</b></td><td>' + l.book + '</td><td>' + l.due_date + '</td><td><b>' + (d * cfg.fine_per_day).toLocaleString() + '</b></td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna vitabu vilivyocheleweshwa.</td></tr>') +
+          '</tbody></table><h4 style="margin-top:14px;">📚 Muhtasari wa Katalogi ya Vitabu</h4><table><thead><tr><th>Barcode</th><th>Jina la Kitabu</th><th>Kategoria</th><th>Rafu</th><th>Jumla</th><th>Zilizopo</th></tr></thead><tbody>' +
+          (books.map(function(b) { return '<tr><td>' + b.barcode + '</td><td><b>' + b.title + '</b></td><td>' + b.category + '</td><td>' + b.shelf + '</td><td>' + b.total_copies + '</td><td><b>' + b.available_copies + '</b></td></tr>'; }).join('') || '<tr><td colspan="6">Hakuna vitabu bado.</td></tr>') +
+          '</tbody></table></div>';
+      return;
+    }
 
-  function addBookReservation(e) {
-    e.preventDefault();
-    const raw = document.getElementById('resBookSel').value;
-    if (!raw) return;
-    const parts = raw.split('|');
-    const requester = document.getElementById('resMember').value.trim();
-    SGB.insert('library_reservations', {
-      res_id: 'RES-' + Math.floor(1000 + Math.random() * 9000),
-      barcode: parts.at(0),
-      book_title: parts.at(1),
-      requester,
-      status: 'Inasubiri'
-    });
-    alert('✅ Oda ya kuhifadhi kitabu imewekwa!');
-    openTab('reservations');
-  }
+    if (tab === 'suggestions') {
+      const sugs = safeReadLib('library_suggestions');
+      area.innerHTML = topSearchBarHtml('sugSearch', 'sugTbl') + '<div class="panel"><h3>💡 14. Pendekeza Kitabu Kipya Kwa Mkuu wa Shule</h3>' +
+        '<form onsubmit="submitBookSuggestion(event)" class="grid-form-3" style="margin-bottom:14px;">' +
+          '<input type="text" id="sgBook" required placeholder="Jina la Kitabu Unachopendekeza">' +
+          '<input type="text" id="sgAuthorSubj" required placeholder="Mwandishi au Somo (mf. Biology)">' +
+          '<button type="submit" class="btn btn-blue">📩 Tuma Pendekezo</button>' +
+        '</form>' +
+        '<table id="sugTbl"><thead><tr><th>Tarehe</th><th>Kitabu</th><th>Mwandishi / Somo</th><th>Aliyependekeza</th><th>Hali</th></tr></thead><tbody>' +
+        (sugs.map(function(s) { return '<tr><td>' + s.created_at + '</td><td><b>' + s.book_title + '</b></td><td>' + s.author_subject + '</td><td>' + s.suggested_by + '</td><td><b>' + s.status + '</b></td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna mapendekezo bado.</td></tr>') +
+        '</tbody></table></div>';
+      return;
+    }
 
-  function addEbookResource(e) {
-    e.preventDefault();
-    const title = document.getElementById('ebTitle').value.trim();
-    const res_type = document.getElementById('ebType').value;
-    const link = document.getElementById('ebLink').value.trim();
-    const subject = document.getElementById('ebSubj').value.trim();
-    const fileInp = document.getElementById('ebPdfFile');
-    const file = fileInp && fileInp.files ? fileInp.files.item(0) : null;
-
-    if (file) {
-      if (file.size > 2500000) {
-        alert('⚠️ Faili la PDF ni kubwa sana (>2.5MB). Tumia kiungo cha Google Drive kwa mafaili makubwa.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        SGB.insert('library_ebooks', {
-          eb_id: 'EB-' + String(SGB.select('library_ebooks').length + 1).padStart(2, '0'),
-          title, res_type: 'PDF', subject, pdf_data: ev.target.result, link: ''
-        });
-        alert('✅ Faili la PDF limepakiwa kwenye Maktaba Mtandao!');
-        openTab('ebooks');
+    const prof = getLibProfile();
+    area.innerHTML = '<div class="panel" style="border-left:4px solid #1d4ed8;max-width:740px;margin:0 auto;"><h3>👤 15. Wasifu Wangu & Picha ya Mkutubi</h3>' +
+      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--bg-soft);padding:12px;border-radius:10px;border:1px solid var(--border-soft);">' +
+      '<img id="libProfPrev" src="' + prof.photo + '" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #1d4ed8;background:#fff;">' +
+      '<div style="flex:1;min-width:210px;"><div style="font-size:15.5px;font-weight:bold;">' + prof.full_name + '</div><div style="font-size:12px;color:#1d4ed8;font-weight:bold;">' + prof.title + '</div>' +
+      '<div style="margin-top:8px;"><label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">📸 Chagua / Badili Picha Yako:</label><input type="file" accept="image/*" onchange="uploadLibPhoto(this)"></div></div></div>' +
+      '<form onsubmit="saveLibProfile(event)" class="grid-form-3">' +
+      '<div><small><b>Jina Kamili:</b></small><input type="text" id="lbFullName" value="' + prof.full_name + '" required></div>' +
+      '<div><small><b>Cheo:</b></small><input type="text" id="lbTitle" value="' + prof.title + '" required></div>' +
+      '<div><small><b>Simu:</b></small><input type="text" id="lbPhone" value="' + prof.phone + '"></div>' +
+      '<button type="submit" class="btn b-green" style="grid-column:1/-1;">💾 Hifadhi Wasifu & Picha</button></form></div>';
+  };
+  window.uploadLibPhoto = function(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 240 / img.width);
+        canvas.width = img.width * scale; canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const p = getLibProfile(); p.photo = dataUrl;
+        localStorage.setItem('sgb_lib_profile_' + ((user && user.username) || 'librarian'), JSON.stringify(p));
+        const prev = document.getElementById('libProfPrev'); if (prev) prev.src = dataUrl;
+        refreshLibBadge(); alert('✅ Picha ya Mkutubi imebadilishwa!');
       };
-      reader.readAsDataURL(file);
-    } else {
-      if (!link) { alert('⚠️ Weka kiungo (Link) au chagua faili la PDF.'); return; }
-      SGB.insert('library_ebooks', {
-        eb_id: 'EB-' + String(SGB.select('library_ebooks').length + 1).padStart(2, '0'),
-        title, res_type, subject, link, pdf_data: ''
-      });
-      alert('✅ Nyenzo imepakiwa kwenye Maktaba Mtandao!');
-      openTab('ebooks');
-    }
-  }
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
 
-  function openEbookItem(id) {
-    const item = SGB.select('library_ebooks').find(x => String(x.id) === String(id));
-    if (!item) return;
-    if (item.pdf_data) {
-      const w = window.open('', '_blank');
-      w.document.write(`<iframe src="${item.pdf_data}" style="width:100%;height:100%;border:none;"></iframe>`);
-    } else if (item.link) {
-      window.open(item.link, '_blank');
-    }
-  }
-  function renderLibraryIdCards() {
-    const pick = document.getElementById('idMemberPick')?.value || 'ALL';
-    let members = SGB.select('library_members');
-    if (pick !== 'ALL') members = members.filter(m => m.member_id === pick);
+  window.saveLibProfile = function(e) {
+    e.preventDefault(); const p = getLibProfile();
+    p.full_name = document.getElementById('lbFullName').value.trim();
+    p.title = document.getElementById('lbTitle').value.trim();
+    p.phone = document.getElementById('lbPhone').value.trim();
+    localStorage.setItem('sgb_lib_profile_' + ((user && user.username) || 'librarian'), JSON.stringify(p));
+    refreshLibBadge(); alert('✅ Wasifu na picha vimehifadhiwa!');
+  };
 
-    document.getElementById('idCardsHolder').innerHTML = members.map(m => `
-      <div style="border:2px solid #0f172a; border-radius:10px; padding:14px; background:#fff; text-align:center; line-height:1.5;">
-        <b style="font-size:12px; color:#0f172a;">SHULE YA SEKONDARI SANGABUYE</b><br>
-        <span style="background:#1d4ed8; color:#fff; padding:2px 8px; border-radius:4px; font-size:10.5px; font-weight:bold;">KITAMBULISHO CHA MAKTABA</span>
-        <div style="text-align:left; font-size:12px; margin:10px 0; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; padding:6px 0;">
-          <b>Jina:</b> ${m.full_name}<br>
-          <b>Namba:</b> ${m.member_id}<br>
-          <b>Nafasi:</b> ${m.role}<br>
-          <b>Darasa/Idara:</b> ${m.class_dept}
-        </div>
-        <img src="${SGB.qrImg(m.member_id + '|' + m.full_name)}" style="height:68px;"><br>
-        <small style="font-size:10.5px; color:#475569;">“Elimu Kwa Ukombozi” | Ilemela - Mwanza</small>
-      </div>
-    `).join('') || '<p>Hakuna wanachama waliosajiliwa bado.</p>';
-  }
-
-  function downloadLibraryReportCsv() {
-    const books = SGB.select('library_books');
-    let csv = "Barcode,Jina la Kitabu,Mwandishi,Kategoria,Rafu,Jumla,Zilizopo\n";
-    books.forEach(b => { csv += `"${b.barcode}","${b.title}","${b.author}","${b.category}","${b.shelf}",${b.total_copies},${b.available_copies}\n`; });
-    const a = document.createElement('a');
-    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = 'Ripoti_Kuu_Maktaba_Sangabuye.csv';
-    a.click();
-  }
-
-  function addSingleBook(e) {
+  window.refreshLibNow = async function() {
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
+    openTab(currentLibTab);
+    alert('✅ Taarifa zimesasishwa na Firebase!');
+  };
+  window.addSingleBook = function(e) {
     e.preventDefault();
     const qty = Number(document.getElementById('bkQty').value || 1);
-    SGB.insert('library_books', { barcode: document.getElementById('bkCode').value.trim(), title: document.getElementById('bkTitle').value.trim(), author: document.getElementById('bkAuthor').value.trim() || '-', category: document.getElementById('bkCat').value.trim(), shelf: document.getElementById('bkShelf').value.trim(), total_copies: qty, available_copies: qty });
+    SGB.insert('library_books', {
+      barcode: document.getElementById('bkCode').value.trim(),
+      title: document.getElementById('bkTitle').value.trim(),
+      author: document.getElementById('bkAuthor').value.trim() || '-',
+      category: document.getElementById('bkCat').value.trim(),
+      shelf: document.getElementById('bkShelf').value.trim(),
+      total_copies: qty,
+      available_copies: qty
+    });
     openTab('catalog');
-  }
+  };
 
-  function downloadBooksTemplate() {
-    const csv = "Barcode,Jina la Kitabu,Mwandishi,Kategoria,Rafu,Jumla\nBK-1006,Biology For Secondary School Book Two,TIE,Sayansi,R-01,15";
-    const a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv); a.download = 'Template_Vitabu_Maktaba.csv'; a.click();
-  }
+  window.downloadBooksTemplate = function() {
+    const csv = "Barcode,Jina la Kitabu,Mwandishi,Kategoria,Rafu,Jumla\nBK-1006,Biology For Secondary School Book Two,TIE,Sayansi,R-01,15\n";
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'Template_Vitabu_Maktaba.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 800);
+  };
 
-  function uploadBooksCsv() {
+  window.uploadBooksCsv = function() {
     const inp = document.getElementById('bkCsvFile');
-    const file = inp && inp.files ? inp.files.item(0) : null;
-    if (!file) { alert('⚠️ Chagua faili la CSV kwanza.'); return; }
+    const file = inp && inp.files ? inp.files[0] : null;
+    if (!file) return alert('⚠️ Chagua faili la CSV kwanza.');
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const lines = ev.target.result.split(/\r?\n/).slice(1);
-      lines.forEach(line => {
+    reader.onload = function(ev) {
+      String(ev.target.result || '').split(/\r?\n/).slice(1).forEach(function(line) {
         const cols = line.split(',');
-        if (cols.length >= 2 && cols.at(0).trim()) {
-          const qty = Number(cols.at(5) || 1);
-          SGB.insert('library_books', { barcode: cols.at(0).trim(), title: cols.at(1).trim(), author: (cols.at(2) || '-').trim(), category: (cols.at(3) || 'Jumla').trim(), shelf: (cols.at(4) || 'R-01').trim(), total_copies: qty, available_copies: qty });
+        if (cols.length >= 2 && cols[0].trim()) {
+          const qty = Number(cols[5] || 1);
+          SGB.insert('library_books', {
+            barcode: cols[0].trim(), title: cols[1].trim(),
+            author: (cols[2] || '-').trim(), category: (cols[3] || 'Jumla').trim(),
+            shelf: (cols[4] || 'R-01').trim(), total_copies: qty, available_copies: qty
+          });
         }
       });
       openTab('catalog');
     };
     reader.readAsText(file);
-  }
-  function addSingleMember(e) {
+  };
+  window.addSingleMember = function(e) {
     e.preventDefault();
     const role = document.getElementById('mRole').value;
-    SGB.insert('library_members', { member_id: generateNextMemberId(role), full_name: document.getElementById('mFull').value.trim(), role, class_dept: document.getElementById('mClassDept').value.trim() });
+    SGB.insert('library_members', {
+      member_id: generateNextMemberId(role),
+      full_name: document.getElementById('mFull').value.trim(),
+      role: role,
+      class_dept: document.getElementById('mClassDept').value.trim()
+    });
     openTab('members');
-  }
+  };
 
-  function downloadMembersTemplate() {
-    const csv = "Jina Kamili,Nafasi (Student/Teacher),Darasa au Idara\nAmina Juma Ally,Student,Form 4A";
-    const a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv); a.download = 'Template_Wanafunzi_Walimu.csv'; a.click();
-  }
+  window.downloadMembersTemplate = function() {
+    const csv = "Jina Kamili,Nafasi (Student/Teacher),Darasa au Idara\nAmina Juma Ally,Student,Form 4A\n";
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'Template_Wanafunzi_Walimu.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 800);
+  };
 
-  function uploadMembersCsv() {
+  window.uploadMembersCsv = function() {
     const inp = document.getElementById('memCsvFile');
-    const file = inp && inp.files ? inp.files.item(0) : null;
-    if (!file) { alert('⚠️ Chagua faili la CSV kwanza.'); return; }
+    const file = inp && inp.files ? inp.files[0] : null;
+    if (!file) return alert('⚠️ Chagua faili la CSV kwanza.');
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const lines = ev.target.result.split(/\r?\n/).slice(1);
-      lines.forEach(line => {
+    reader.onload = function(ev) {
+      String(ev.target.result || '').split(/\r?\n/).slice(1).forEach(function(line) {
         const cols = line.split(',');
-        if (cols.length >= 2 && cols.at(0).trim()) {
-          const role = (cols.at(1) || 'Student').trim().toLowerCase().includes('teach') ? 'Teacher' : 'Student';
-          SGB.insert('library_members', { member_id: generateNextMemberId(role), full_name: cols.at(0).trim(), role, class_dept: (cols.at(2) || 'Form 1').trim() });
+        if (cols.length >= 2 && cols[0].trim()) {
+          const role = (cols[1] || 'Student').trim().toLowerCase().includes('teach') ? 'Teacher' : 'Student';
+          SGB.insert('library_members', {
+            member_id: generateNextMemberId(role), full_name: cols[0].trim(),
+            role: role, class_dept: (cols[2] || 'Form 1').trim()
+          });
         }
       });
       openTab('members');
     };
     reader.readAsText(file);
-  }
+  };
 
-  function issueBookLoan(e) {
+  window.issueBookLoan = function(e) {
     e.preventDefault();
     const rawBook = document.getElementById('lnBook').value.trim();
     const rawMem = document.getElementById('lnMember').value.trim();
     const days = Number(document.getElementById('lnDays').value || 7);
     const cleanBookTitle = rawBook.replace(/\s*\(.*?\)\s*$/, '').trim();
     const cleanMemName = rawMem.replace(/\s*\(.*?\)\s*$/, '').trim();
-    const foundBk = SGB.select('library_books').find(b => b.title.toLowerCase() === cleanBookTitle.toLowerCase() || b.barcode.toLowerCase() === rawBook.toLowerCase());
+    const foundBk = safeReadLib('library_books').find(function(b) {
+      return b.title.toLowerCase() === cleanBookTitle.toLowerCase() || b.barcode.toLowerCase() === rawBook.toLowerCase();
+    });
     if (foundBk) {
-      if (Number(foundBk.available_copies) <= 0) { alert('⚠️ Nakala zote za kitabu hiki zimeazimwa!'); return; }
+      if (Number(foundBk.available_copies) <= 0) return alert('⚠️ Nakala zote za kitabu hiki zimeazimwa!');
       SGB.update('library_books', foundBk.id, { available_copies: Number(foundBk.available_copies) - 1 });
     }
     const due = new Date(); due.setDate(due.getDate() + days);
-    SGB.insert('library_loans', { tx_id: 'TR-' + Math.floor(1000 + Math.random() * 9000), book: foundBk ? foundBk.title : cleanBookTitle, barcode: foundBk ? foundBk.barcode : '-', student_name: cleanMemName, due_date: due.toISOString().slice(0, 10), status: 'Ameazima (Kwa Wakati)' });
+    SGB.insert('library_loans', {
+      tx_id: 'TR-' + Math.floor(1000 + Math.random() * 9000),
+      book: foundBk ? foundBk.title : cleanBookTitle,
+      barcode: foundBk ? foundBk.barcode : '-',
+      student_name: cleanMemName,
+      due_date: due.toISOString().slice(0, 10),
+      status: 'Ameazima (Kwa Wakati)'
+    });
     openTab('issue_return');
-  }
+  };
 
-  function returnBookLoan(id, fine) {
-    const ln = SGB.select('library_loans').find(x => String(x.id) === String(id));
+  window.returnBookLoan = function(id, fine) {
+    const ln = safeReadLib('library_loans').find(function(x) { return String(x.id) === String(id); });
     if (ln) {
-      const bk = SGB.select('library_books').find(b => b.title.toLowerCase() === (ln.book || '').toLowerCase());
+      const bk = safeReadLib('library_books').find(function(b) { return b.title.toLowerCase() === (ln.book || '').toLowerCase(); });
       if (bk) SGB.update('library_books', bk.id, { available_copies: Number(bk.available_copies) + 1 });
     }
     SGB.update('library_loans', id, { status: 'Amerudisha', fine_paid: fine, returned_at: new Date().toLocaleDateString('sw-TZ') });
-    alert('✅ Kitabu kimerejeshwa maktaba!'); openTab('issue_return');
-  }
+    alert('✅ Kitabu kimerejeshwa maktaba!');
+    openTab('issue_return');
+  };
 
-  function scanQrPrompt() {
+  window.scanQrPrompt = function() {
     const code = prompt('Mulika QR Code au andika Barcode ya Kitabu / ID ya Mwanafunzi:');
     if (!code) return;
-    const bk = SGB.select('library_books').find(b => b.barcode.toLowerCase() === code.trim().toLowerCase());
-    if (bk) { document.getElementById('lnBook').value = `${bk.title} (${bk.barcode})`; return; }
-    const mem = SGB.select('library_members').find(m => m.member_id.toLowerCase() === code.trim().toLowerCase());
-    if (mem) { document.getElementById('lnMember').value = `${mem.full_name} (${mem.member_id})`; return; }
+    const bk = safeReadLib('library_books').find(function(b) { return b.barcode.toLowerCase() === code.trim().toLowerCase(); });
+    if (bk) { document.getElementById('lnBook').value = bk.title + ' (' + bk.barcode + ')'; return; }
+    const mem = getUnifiedLibMembers().find(function(m) { return m.member_id.toLowerCase() === code.trim().toLowerCase(); });
+    if (mem) { document.getElementById('lnMember').value = mem.full_name + ' (' + mem.member_id + ')'; return; }
     alert('⚠️ QR / Barcode haijapatikana.');
-  }
-  function verifyLibraryClearance() {
-    const rawName = (document.getElementById('libClrName').value || '').trim();
+  };
+  window.addBookReservation = function(e) {
+    e.preventDefault();
+    const raw = document.getElementById('resBookSel').value; if (!raw) return;
+    const parts = raw.split('|');
+    SGB.insert('library_reservations', {
+      res_id: 'RES-' + Math.floor(1000 + Math.random() * 9000),
+      barcode: parts[0], book_title: parts[1],
+      requester: document.getElementById('resMember').value.trim(),
+      status: 'Inasubiri'
+    });
+    alert('✅ Oda ya kuhifadhi kitabu imewekwa!');
+    openTab('reservations');
+  };
+
+  window.addEbookResource = function(e) {
+    e.preventDefault();
+    const title = document.getElementById('ebTitle').value.trim();
+    const res_type = document.getElementById('ebType').value;
+    const link = document.getElementById('ebLink').value.trim();
+    const subject = document.getElementById('ebSubj').value.trim();
+    const fileInp = document.getElementById('ebPdfFile');
+    const file = fileInp && fileInp.files ? fileInp.files[0] : null;
+    if (file) {
+      if (file.size > 2500000) return alert('⚠️ Faili la PDF ni kubwa sana (>2.5MB). Tumia kiungo cha Google Drive.');
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        SGB.insert('library_ebooks', { eb_id: 'EB-' + String(safeReadLib('library_ebooks').length + 1).padStart(2, '0'), title: title, res_type: 'PDF', subject: subject, pdf_data: ev.target.result, link: '' });
+        alert('✅ Faili la PDF limepakiwa!');
+        openTab('ebooks');
+      };
+      reader.readAsDataURL(file);
+    } else {
+      if (!link) return alert('⚠️ Weka kiungo au chagua faili la PDF.');
+      SGB.insert('library_ebooks', { eb_id: 'EB-' + String(safeReadLib('library_ebooks').length + 1).padStart(2, '0'), title: title, res_type: res_type, subject: subject, link: link, pdf_data: '' });
+      alert('✅ Nyenzo imepakiwa!');
+      openTab('ebooks');
+    }
+  };
+
+  window.openEbookItem = function(id) {
+    const item = safeReadLib('library_ebooks').find(function(x) { return String(x.id) === String(id); });
+    if (!item) return;
+    if (item.pdf_data) { const w = window.open('', '_blank'); w.document.write('<iframe src="' + item.pdf_data + '" style="width:100%;height:100%;border:none;"></iframe>'); }
+    else if (item.link) window.open(item.link, '_blank');
+  };
+
+  window.submitBookSuggestion = function(e) {
+    e.preventDefault();
+    const book_title = document.getElementById('sgBook').value.trim();
+    const author_subject = document.getElementById('sgAuthorSubj').value.trim();
+    const senderName = getLibProfile().full_name + ' (Librarian)';
+    SGB.insert('library_suggestions', { book_title: book_title, author_subject: author_subject, suggested_by: senderName, status: 'Imetumwa Kwa Mkuu wa Shule' });
+    SGB.insert('direct_messages', { sender: senderName, recipient: 'Mkuu wa Shule', subject: 'PENDEKEZO LA KITABU MAKTABA: ' + book_title, body: 'Kitabu kinachopendekezwa: ' + book_title + ' (' + author_subject + ').' });
+    alert('✅ Pendekezo limetumwa kwa Mkuu wa Shule!');
+    openTab('suggestions');
+  };
+
+  window.addLibAttendance = function(e) { e.preventDefault(); SGB.insert('library_attendance', { name: document.getElementById('attName').value.trim(), purpose: document.getElementById('attPurpose').value.trim() }); openTab('attendance'); };
+  window.addIctDevice = function(e) { e.preventDefault(); SGB.insert('library_ict', { name: document.getElementById('icName').value.trim(), code: document.getElementById('icCode').value.trim(), status: document.getElementById('icStatus').value }); openTab('ict'); };
+  window.filterLibClearanceSuggestions = function(q) {
+    const query = (q || '').trim().toLowerCase();
+    const box = document.getElementById('libClrSuggestBox');
+    if (!box) return;
+    if (!query) { box.innerHTML = ''; return; }
+    const matches = getUnifiedLibMembers().filter(function(m) {
+      return m.full_name.toLowerCase().includes(query) || String(m.member_id || '').toLowerCase().includes(query);
+    }).slice(0, 10);
+    box.innerHTML = matches.length
+      ? matches.map(function(m) {
+          return '<button type="button" class="btn btn-blue" style="padding:4px 8px;font-size:11.5px;" onclick="document.getElementById(\'libClrName\').value=\'' + m.full_name.replace(/'/g, '') + '\'">✅ ' + m.full_name + ' (' + m.class_dept + ')</button>';
+        }).join('')
+      : '<span style="font-size:11.5px;color:#dc2626;">Hakuna jina linalofanana na "' + q + '"</span>';
+  };
+
+  window.verifyAndSignLibraryClearance = function() {
+    const rawName = (document.getElementById('libClrName')?.value || '').trim();
     const name = rawName.replace(/\s*\(.*?\)\s*$/, '').trim();
-    if (!name) { alert('⚠️ Andika jina kwanza.'); return; }
-    const unreturned = SGB.select('library_loans').filter(l => (l.student_name || '').toLowerCase() === name.toLowerCase() && !(l.status || '').includes('Amerudisha'));
-    const mem = SGB.select('library_members').find(m => (m.full_name || '').toLowerCase() === name.toLowerCase());
+    if (!name) return alert('⚠️ Tafuta na chagua jina kwanza.');
+
+    const unreturned = safeReadLib('library_loans').filter(function(l) {
+      return (l.student_name || '').toLowerCase() === name.toLowerCase() && !String(l.status || '').includes('Amerudisha');
+    });
+    const mem = getUnifiedLibMembers().find(function(m) { return (m.full_name || '').toLowerCase() === name.toLowerCase(); });
     const isClear = unreturned.length === 0;
-    const todayStr = new Date().toLocaleDateString('sw-TZ');
-    const qr = SGB.qrImg(`LIB-CLEARANCE:${name}|STATUS:${isClear ? 'CLEARED' : 'HOLD'}`);
-    document.getElementById('libClrResult').innerHTML = `
-      <div id="libClrPrintBox" style="border:2px solid #0f172a; padding:20px; background:#fff; max-width:680px; line-height:1.7;">
-        <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:10px;">
-          <b>HALMASHAURI YA MANISPAA YA ILEMELA</b><br><h3 style="margin:2px 0; color:#1d4ed8;">SHULE YA SEKONDARI SANGABUYE — MAKTABA</h3><small>S.L.P 11898, Ilemela - Mwanza</small>
-        </div>
-        <h4 style="text-align:center; text-decoration:underline;">KIBALI CHA MAKTABA (LIBRARY CLEARANCE CERTIFICATE)</h4>
-        <p><b>Jina Kamili:</b> ${name.toUpperCase()} &nbsp;|&nbsp; <b>ID:</b> ${mem ? mem.member_id : '-'} &nbsp;|&nbsp; <b>Darasa/Idara:</b> ${mem ? mem.class_dept : '-'}</p>
-        <p><b>Hali ya Maktaba:</b> ${isClear ? '<span style="color:#059669; font-weight:bold;">✅ AMEKAMILISHA (CLEARED) — HANA KITABU WALA FAINI YA MAKTABA.</span>' : '<span style="color:#dc2626; font-weight:bold;">❌ HAJAKAMILISHA — ANADAIWA VITABU VIFUATAVYO:</span>'}</p>
-        ${!isClear ? `<ul>${unreturned.map(u => `<li><b>${u.book}</b> (${u.tx_id || '-'}) — Ilitakiwa irudi: ${u.due_date}</li>`).join('')}</ul>` : ''}
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; font-size:12px;">
-          <div><b>Mkutubi (Librarian):</b><br><br>____________________<br>Sahihi & Tarehe: ${todayStr}</div><img src="${qr}" style="height:60px;"><div><b>Mkuu wa Shule:</b><br><br>____________________<br>Muhuri & Tarehe</div>
-        </div>
-      </div>`;
-  }
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const prof = getLibProfile();
+    const noteHtml = document.getElementById('libClrNoteWord')?.innerHTML || (isClear ? 'Hana deni la kitabu.' : 'Anadaiwa vitabu.');
 
-  function printLibClearance(mode) {
-    if (!document.getElementById('libClrPrintBox')) verifyLibraryClearance();
-    const html = document.getElementById('libClrPrintBox')?.innerHTML;
-    if (!html) return;
-    const widthStyle = mode === '58MM' ? 'width:240px; font-family:monospace; font-size:11px;' : 'padding:15px; font-family:sans-serif;';
+    // Hifadhi saini ya Maktaba kwenye jedwali la pamoja la Clearance (student_clearances)
+    const allClr = safeReadLib('student_clearances');
+    const idx = allClr.findIndex(function(c) { return (c.student_name || '').toLowerCase() === name.toLowerCase(); });
+    const patch = Object.assign({}, idx >= 0 ? allClr[idx] : { id: Date.now() }, {
+      student_name: mem ? mem.full_name : name,
+      class_name: mem ? mem.class_dept : '-',
+      prem_no: mem ? mem.member_id : '-',
+      lib_status: isClear ? 'SIGNED' : 'DEBT',
+      lib_comment: noteHtml,
+      lib_signed_by: prof.full_name + ' (' + todayStr + ')'
+    });
+    if (idx >= 0) allClr[idx] = patch; else allClr.unshift(patch);
+    localStorage.setItem('sgb_student_clearances', JSON.stringify(allClr));
+    if (typeof SGB !== 'undefined' && SGB.pushToCloud) { try { SGB.pushToCloud('student_clearances'); } catch (e) {} }
+
+    const qr = (typeof SGB !== 'undefined' && SGB.qrImg) ? SGB.qrImg('LIB-CLEARANCE:' + name + '|STATUS:' + (isClear ? 'CLEARED' : 'HOLD')) : '';
+    document.getElementById('libClrResult').innerHTML =
+      '<div id="libClrPrintBox" class="lib-a4-doc">' +
+        '<div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">' +
+          '<b>HALMASHAURI YA MANISPAA YA ILEMELA</b><br><h3 style="margin:2px 0;color:#1d4ed8 !important;">SHULE YA SEKONDARI SANGABUYE — MAKTABA</h3><small>S.L.P 11898, Ilemela - Mwanza</small>' +
+        '</div>' +
+        '<h4 style="text-align:center;text-decoration:underline;">KIBALI CHA MAKTABA (LIBRARY CLEARANCE CERTIFICATE)</h4>' +
+        '<p><b>Jina Kamili:</b> ' + name.toUpperCase() + ' &nbsp;|&nbsp; <b>ID:</b> ' + (mem ? mem.member_id : '-') + ' &nbsp;|&nbsp; <b>Darasa/Idara:</b> ' + (mem ? mem.class_dept : '-') + '</p>' +
+        '<p><b>Hali ya Maktaba:</b> ' + (isClear ? '<span style="color:#059669 !important;font-weight:bold;">✅ AMEKAMILISHA (CLEARED) — HANA KITABU WALA FAINI YA MAKTABA.</span>' : '<span style="color:#dc2626 !important;font-weight:bold;">❌ HAJAKAMILISHA — ANADAIWA VITABU VIFUATAVYO:</span>') + '</p>' +
+        '<div style="margin:6px 0;"><b>Maoni ya Mkutubi:</b> ' + noteHtml + '</div>' +
+        (!isClear ? '<ul>' + unreturned.map(function(u) { return '<li><b>' + u.book + '</b> (' + (u.tx_id || '-') + ') — Ilitakiwa irudi: ' + u.due_date + '</li>'; }).join('') + '</ul>' : '') +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;font-size:12px;">' +
+          '<div><b>Mkutubi (Librarian):</b><br><u>' + prof.full_name + '</u><br>Sahihi & Tarehe: ' + todayStr + '</div>' +
+          (qr ? '<img src="' + qr + '" style="height:60px;">' : '') +
+          '<div><b>Mkuu wa Shule:</b><br><br>____________________<br>Muhuri & Tarehe</div>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('libClrResult').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  window.printLibClearance = function(mode) {
+    if (!document.getElementById('libClrPrintBox')) verifyAndSignLibraryClearance();
+    if (mode === 'PDF') { downloadLibDirectPdf('libClrPrintBox', 'Clearance_Maktaba', 'dlBtnLibClr'); return; }
+    const html = document.getElementById('libClrPrintBox')?.innerHTML; if (!html) return;
+    const widthStyle = mode === '58MM' ? 'width:240px;font-family:monospace;font-size:11px;' : 'padding:15px;font-family:sans-serif;';
     const w = window.open('', '', 'width=800,height=600');
-    w.document.write(`<html><head><title>Library Clearance (${mode})</title></head><body style="${widthStyle}">${html}</body></html>`);
-    w.document.close(); w.focus(); setTimeout(() => { w.print(); w.close(); }, 300);
-  }
+    w.document.write('<html><head><title>Library Clearance (' + mode + ')</title></head><body style="' + widthStyle + '">' + html + '</body></html>');
+    w.document.close(); w.focus(); setTimeout(function() { w.print(); w.close(); }, 300);
+  };
+  window.renderLibraryIdCards = function() {
+    const pick = document.getElementById('idMemberPick')?.value || 'ALL';
+    let members = getUnifiedLibMembers();
+    if (pick !== 'ALL') members = members.filter(function(m) { return m.member_id === pick; });
+    const holder = document.getElementById('idCardsHolder'); if (!holder) return;
+    holder.innerHTML = members.map(function(m) {
+      return '<div style="border:2px solid #0f172a;border-radius:10px;padding:14px;background:#fff;color:#000;text-align:center;line-height:1.5;">' +
+        '<b style="font-size:12px;">SHULE YA SEKONDARI SANGABUYE</b><br>' +
+        '<span style="background:#1d4ed8;color:#fff;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:bold;">KITAMBULISHO CHA MAKTABA</span>' +
+        '<div style="text-align:left;font-size:12px;margin:10px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:6px 0;">' +
+          '<b>Jina:</b> ' + m.full_name + '<br><b>Namba:</b> ' + m.member_id + '<br><b>Nafasi:</b> ' + m.role + '<br><b>Darasa/Idara:</b> ' + m.class_dept +
+        '</div>' +
+        '<img src="' + SGB.qrImg(m.member_id + '|' + m.full_name) + '" style="height:68px;"><br>' +
+        '<small style="font-size:10.5px;color:#475569;">“Elimu Kwa Ukombozi” | Ilemela - Mwanza</small>' +
+      '</div>';
+    }).join('') || '<p>Hakuna wanachama bado.</p>';
+  };
 
-  function addLibAttendance(e) { e.preventDefault(); SGB.insert('library_attendance', { name: document.getElementById('attName').value.trim(), purpose: document.getElementById('attPurpose').value.trim() }); openTab('attendance'); }
-  function addIctDevice(e) { e.preventDefault(); SGB.insert('library_ict', { name: document.getElementById('icName').value.trim(), code: document.getElementById('icCode').value.trim(), status: document.getElementById('icStatus').value }); openTab('ict'); }
+  window.downloadLibraryReportCsv = function() {
+    const books = safeReadLib('library_books');
+    let csv = "Barcode,Jina la Kitabu,Mwandishi,Kategoria,Rafu,Jumla,Zilizopo\n";
+    books.forEach(function(b) { csv += '"' + b.barcode + '","' + b.title + '","' + b.author + '","' + b.category + '","' + b.shelf + '",' + b.total_copies + ',' + b.available_copies + '\n'; });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'Ripoti_Kuu_Maktaba_Sangabuye.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 800);
+  };
 
-  function printDiv(id) {
-    const html = document.getElementById(id).innerHTML;
+  window.printDiv = function(id) {
+    const html = document.getElementById(id)?.innerHTML; if (!html) return;
     const w = window.open('', '', 'width=850,height=650');
     w.document.write('<html><head><title>Sangabuye Library Print</title><style>body{font-family:sans-serif;padding:15px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:6px;font-size:12px;}</style></head><body>' + html + '</body></html>');
-    w.document.close(); w.focus(); setTimeout(() => { w.print(); w.close(); }, 300);
-  }
+    w.document.close(); w.focus(); setTimeout(function() { w.print(); w.close(); }, 300);
+  };
 
-  openTab('dash', document.querySelector('.menu-btn'));
-    (function enablePrivateUserMessages() {
-    const u = (typeof user !== 'undefined' && user) ? user : (SGB.getCurrentUser ? SGB.getCurrentUser() : {});
-    if (!u || !u.role) return;
+  window.downloadLibDirectPdf = function(boxId, filePrefix, btnId) {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    const btn = btnId ? document.getElementById(btnId) : null;
+    if (btn) btn.innerText = '⏳ Inapakua PDF...';
+    const fName = String(filePrefix || 'Sangabuye_Library').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 42) + '.pdf';
 
-    const myName = (u.full_name || '').trim().toLowerCase();
-    const myUser = (u.username || '').trim().toLowerCase();
-    const myRole = (u.role || '').trim().toLowerCase();
-
-    const roleTags = {
-      headmaster: ['headmaster', 'mkuu', 'mkuu wa shule', 'director'],
-      academic: ['academic', 'mtaaluma', 'taaluma', 'academic master'],
-      accountant: ['accountant', 'mhasibu', 'bursar', 'fedha'],
-      teacher: ['teacher', 'mwalimu', 'walimu', 'walimu wote', 'staff'],
-      librarian: ['librarian', 'mkutubi', 'maktaba', 'library'],
-      student: ['student', 'mwanafunzi', 'wanafunzi', 'mzazi', 'wazazi']
-    };
-
-    const allowed = [myName, myUser, myRole, ...(roleTags[myRole] || [])].filter(Boolean);
-
-    const origSelect = SGB.select.bind(SGB);
-    SGB.select = function(table) {
-      const rows = origSelect(table);
-      if (table !== 'direct_messages') return rows;
-      return rows.filter(m => {
-        const s = (m.sender || '').trim().toLowerCase();
-        const r = (m.recipient || '').trim().toLowerCase();
-        if (r === 'all' || r === 'wote' || r === 'jumuiya ya shule') return true;
-        return allowed.some(tag =>
-          (s && (s === tag || s.includes(tag))) ||
-          (r && (r === tag || r.includes(tag)))
-        );
+    const executePdfSave = function() {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
+      const clone = el.cloneNode(true);
+      clone.style.margin = '0';
+      clone.style.width = '760px';
+      host.appendChild(clone);
+      document.body.appendChild(host);
+      window.html2pdf().set({
+        margin: 6, filename: fName, image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      }).from(clone).save().then(function() {
+        host.remove();
+        if (btn) btn.innerText = '💾 Pakua PDF';
+      }).catch(function() {
+        host.remove();
+        if (btn) btn.innerText = '💾 Pakua PDF';
       });
     };
 
-    const origInsert = SGB.insert.bind(SGB);
-    SGB.insert = function(table, obj) {
-      if (table === 'direct_messages' && obj) {
-        const realSender = u.full_name || u.username || obj.sender;
-        if (!obj.sender || obj.sender === 'Staff' || obj.sender === 'User' || obj.sender === 'Mwalimu') {
-          obj.sender = realSender;
-        }
-      }
-      return origInsert(table, obj);
-    };
-  })();
-setInterval(() => {
-  if (typeof window.makeScannableQR !== 'function') return;
-  document.querySelectorAll('img').forEach(img => {
-    if (img.dataset.qrFixed) return;
-    const s = img.getAttribute('src') || '';
-    if (s.includes('qr') || s.includes('data:image/svg+xml') || (img.naturalWidth === 0 && img.complete)) {
-      const m = s.match(/(?:data|text)=([^&]+)/);
-      const rawText = m ? decodeURIComponent(m[1]) : (img.alt || img.closest('div')?.innerText?.replace(/\s+/g, ' ').trim().slice(0, 45) || 'SANGABUYE-SIS');
-      const holder = document.createElement('span');
-      window.makeScannableQR(holder, rawText, img.clientHeight || 72);
-      const newImg = holder.firstChild;
-      if (newImg) { newImg.dataset.qrFixed = '1'; img.replaceWith(newImg); }
+    if (typeof window.html2pdf !== 'undefined') executePdfSave();
+    else {
+      const s = document.createElement('script');
+      s.src = 'https://cloudflare.com';
+      s.onload = executePdfSave;
+      document.head.appendChild(s);
     }
-  });
-}, 600);
+  };
+  // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA WA RESTORE & LOGOUT, NA FICHA '💬 UJUMBE'
+  (function placeTranslatorInCoreBarLib() {
+    function arrangeBar() {
+      const allBtns = Array.from(document.querySelectorAll('button, a'));
+      const restoreBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+      const logoutBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Logout'); });
+      const coreBar = restoreBtn ? restoreBtn.parentElement : null;
+      if (!coreBar) return;
 
+      allBtns.forEach(function(b) {
+        const t = (b.innerText || '').trim();
+        if (t.includes('Ujumbe') && t.length < 22) b.style.display = 'none';
+      });
+
+      coreBar.style.display = 'flex';
+      coreBar.style.flexWrap = 'wrap';
+      coreBar.style.alignItems = 'center';
+      coreBar.style.gap = '6px';
+
+      if (!document.getElementById('libCoreBarThemeBtn')) {
+        const isDark = localStorage.getItem('sgb_lib_dark') === '1';
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button';
+        tBtn.id = 'libCoreBarThemeBtn';
+        tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
+        tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
+        tBtn.onclick = toggleLibEyeMode;
+        if (restoreBtn.nextSibling) coreBar.insertBefore(tBtn, restoreBtn.nextSibling);
+        else if (logoutBtn) coreBar.insertBefore(tBtn, logoutBtn);
+        else coreBar.appendChild(tBtn);
+      }
+
+      Array.from(document.body.children).forEach(function(child) {
+        if (child === coreBar || child.classList.contains('topbar') || child.classList.contains('layout-shell') || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') return;
+        const txt = (child.innerText || '').toLowerCase();
+        const idCls = ((child.id || '') + ' ' + (child.className || '')).toLowerCase();
+        const hasSelect = child.querySelector && child.querySelector('select');
+        const hasLangBtn = txt.includes('kiswahili') || txt.includes('swahili') || txt.includes('english') || txt.includes('lugha') || txt.includes('translate') || idCls.includes('translat') || idCls.includes('goog-te') || hasSelect;
+
+        if (hasLangBtn && !coreBar.contains(child)) {
+          child.style.setProperty('display', 'inline-flex', 'important');
+          child.style.setProperty('flex-direction', 'row', 'important');
+          child.style.setProperty('align-items', 'center', 'important');
+          child.style.setProperty('gap', '4px', 'important');
+          child.style.setProperty('position', 'static', 'important');
+          child.style.setProperty('margin', '0 3px', 'important');
+          child.style.setProperty('padding', '0', 'important');
+          child.style.setProperty('background', 'transparent', 'important');
+          child.style.setProperty('border', 'none', 'important');
+
+          const anchor = document.getElementById('libCoreBarThemeBtn') || restoreBtn;
+          if (anchor && anchor.nextSibling) coreBar.insertBefore(child, anchor.nextSibling);
+          else if (logoutBtn) coreBar.insertBefore(child, logoutBtn);
+          else coreBar.appendChild(child);
+        }
+      });
+    }
+
+    const obs = new MutationObserver(arrangeBar);
+    obs.observe(document.body, { childList: true });
+    window.addEventListener('load', arrangeBar);
+    setTimeout(arrangeBar, 600);
+    setTimeout(arrangeBar, 1800);
+  })();
+
+  setInterval(function() {
+    if (typeof window.makeScannableQR !== 'function') return;
+    document.querySelectorAll('img').forEach(function(img) {
+      if (img.dataset.qrFixed) return;
+      const s = img.getAttribute('src') || '';
+      if (s.includes('qr') || s.includes('data:image/svg+xml') || (img.naturalWidth === 0 && img.complete)) {
+        const m = s.match(/(?:data|text)=([^&]+)/);
+        const rawText = m ? decodeURIComponent(m[1]) : (img.alt || 'SANGABUYE-SIS');
+        const holder = document.createElement('span');
+        window.makeScannableQR(holder, rawText, img.clientHeight || 72);
+        const newImg = holder.firstChild;
+        if (newImg) { newImg.dataset.qrFixed = '1'; img.replaceWith(newImg); }
+      }
+    });
+  }, 600);
+
+  window.goBackPrevLib = function() { if (window.history.length > 1) window.history.back(); else window.location.href = 'index.html'; };
+
+  window.addEventListener('DOMContentLoaded', async function() {
+    if (localStorage.getItem('sgb_lib_dark') === '1') {
+      document.body.classList.add('dark-eye');
+      const b = document.getElementById('libThemeBtn');
+      if (b) b.innerHTML = '☀️ Mchana';
+    }
+    if (window.innerWidth > 768) document.getElementById('libSidebar')?.classList.remove('collapsed');
+    refreshLibBadge();
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
+    openTab('dash', document.querySelector('.menu-btn'));
+  });
+
+  // UNGANISHA REALTIME SYNC YA CORE.JS (FIREBASE) NA LIBRARY.HTML
+  setInterval(function() {
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
+      SGB.pullFromCloud(true).then(function() {
+        refreshLibBadge();
+      });
+    }
+  }, 15000);
 </script>
 <script src="library_pro.js?v=10"></script>
 <script src="qr_master_fix.js?v=3"></script>
-
-
 </body>
 </html>
