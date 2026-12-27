@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ofisi ya Mhasibu (FFARS & Enterprise Finance v12.5) | Sangabuye SIS</title>
+  <title>Ofisi ya Mhasibu (FFARS & Enterprise Finance v13.0) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
   <script src="backup_manager.js"></script>
   <script src="auto_translator.js"></script>
@@ -646,7 +646,7 @@
           '<form onsubmit="submitStoreUsage(event)" class="grid-form-3">' +
             '<select id="suItemKey" required><option value="">-- Chagua Bidhaa --</option>' + aggStock.map(function(s) { return '<option value="' + s.item_name + '|' + s.unit + '|' + s.category + '">' + s.item_name + ' — Salio: ' + s.balance + ' ' + s.unit + '</option>'; }).join('') + '</select>' +
             '<input type="number" step="0.1" id="suQty" required placeholder="Kiasi Kinachotumika">' +
-            '<input type="text" id="suTakenBy" required placeholder="Aliyechukua">' +
+            '<input type="text" id="suTakenBy" list="stList" required placeholder="Aliyechukua (Mwanafunzi / Mtumishi)">' +
             '<input type="text" id="suPurpose" required placeholder="Sababu">' +
             '<input type="date" id="suDate" value="' + new Date().toISOString().slice(0, 10) + '" required>' +
             '<button type="submit" class="btn btn-amber">📤 Kata Salio</button>' +
@@ -667,16 +667,39 @@
     }
 
     if (tab === 'reports_lock') {
-      const locks = safeReadAcc('account_locks');
+      const locks = safeReadAcc('account_locks'), sts = getUnifiedStudents(), clrs = safeReadAcc('student_clearances');
       area.innerHTML =
-        '<div class="panel no-print" style="border-left:5px solid #059669;"><h3>✅ 15A. Saini ya Mhasibu Kwenye Clearance (B5. Fedha — A4 / PDF)</h3>' +
+        '<div class="panel no-print" style="border-left:5px solid #059669;">' +
+          '<h3>✅ 15A. Saini ya Mhasibu Kwenye Fomu Kuu ya Clearance (B5. Fedha — Uhakiki wa Madeni & Vifaa)</h3>' +
+          '<div style="background:var(--bg-soft);border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:10px;">' +
+            '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">🔍 1. Tafuta & Chagua Jina la Mwanafunzi (Mfumo Unakagua Madeni & Vifaa Kiotomatiki):</label>' +
+            '<input type="text" id="clrSearchInp" oninput="filterAccClrSuggest(this.value)" placeholder="Andika herufi za jina la mwanafunzi..." autocomplete="off">' +
+            '<div id="accClrSuggestBox" style="max-height:125px;overflow-y:auto;margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;"></div>' +
+          '</div>' +
+          '<div id="clrDebtAlertBox" style="margin-bottom:10px;"></div>' +
           '<div class="grid-form-3" style="margin-bottom:8px;">' +
-            '<input type="text" id="clrName" list="stList" oninput="detectStudentCategory()" placeholder="Andika jina la mwanafunzi...">' +
-            '<select id="clrCategory"><option value="AUTO">Kategoria: Auto</option><option value="Kutwa">Kutwa</option><option value="Hostel">Hostel</option><option value="Kambi ya Masomo">Kambi ya Masomo</option></select>' +
-            '<input type="text" id="clrPrepBy" value="' + getAccProfile().full_name + '">' +
-            '<button type="button" class="btn btn-green" onclick="checkClearance()">🔍 Hakiki, Saini B5 & Zalisha Cheti</button>' +
-          '</div><div id="clrResult" style="margin-top:10px;"></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Mwanafunzi Aliyechaguliwa:</label><input type="text" id="clrName" readonly placeholder="Chagua jina hapo juu..." style="font-weight:bold;background:#dcfce7;color:#064e3b;"></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Kategoria:</label><select id="clrCategory" onchange="autoScanStudentDebtsForClearance()"><option value="AUTO">Auto</option><option value="Kutwa">Kutwa</option><option value="Hostel">Hostel</option><option value="Kambi ya Masomo">Kambi ya Masomo</option></select></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Uamuzi wa Mhasibu (B5. Fedha):</label><select id="clrDecisionSel"><option value="SIGNED">✅ Safi (Amekamilisha / Deni Limeghairiwa)</option><option value="DEBT">⚠️ Ana Deni / Kizuizi cha Vifaa au Ada</option></select></div>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">' +
+            '<label style="font-size:11.5px;font-weight:bold;">✍️ 2. Maelezo ya Mhasibu Kwenye Clearance (Andika Deni au Ghairi Deni):</label>' +
+            '<button type="button" class="btn btn-amber" style="padding:4px 9px;font-size:11px;" onclick="waiveStudentDebtForClearance()">🔄 Ghairi / Samehe Deni (Weka Safi)</button>' +
+          '</div>' +
+          renderAccWordBox('accClrWordNote', '<p>Safi — Amekamilisha malipo yote na hana deni la vifaa vya shule.</p>', 70) +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+            '<button type="button" class="btn btn-green" onclick="signAccClearanceFinal()">✍️ Saini Clearance (B5. Fedha) & Onyesha Fomu Kuu</button>' +
+          '</div>' +
+          '<table style="margin-top:12px;"><thead><tr><th>Mwanafunzi</th><th>Kidato</th><th>Hali ya Fedha</th><th>Maelezo</th><th>Fomu Kuu A4 / PDF</th></tr></thead><tbody id="accClrTbody">' +
+          (sts.slice(0, 60).map(function(s) {
+            const rec = clrs.find(function(c) { return String(c.student_name || '').toLowerCase() === s.full_name.toLowerCase(); }) || {};
+            const safeN = s.full_name.replace(/'/g, '');
+            return '<tr><td><b>' + s.full_name + '</b></td><td>' + s.class_name + '</td><td><b>' + (rec.acc_status || '⏳') + '</b></td><td>' + (rec.acc_comment || '-') + '</td>' +
+              '<td style="white-space:nowrap;"><button type="button" class="btn b-amber" style="padding:3px 7px;" onclick="selectStudentForAccClearance(\'' + safeN + '\')">🔍 Hakiki</button> <button type="button" class="btn b-blue" style="padding:3px 7px;" onclick="printFullClearanceA4Acc(\'' + safeN + '\')">📄 Fomu Kuu A4/PDF</button></td></tr>';
+          }).join('') || '<tr><td colspan="5">Hakuna wanafunzi.</td></tr>') +
+          '</tbody></table>' +
         '</div>' +
+        '<div id="clrResult" style="margin-top:10px;"></div>' +
         '<div class="panel no-print" style="border-left:4px solid #dc2626;"><h3>🔒 15B. Funga Hesabu za Kipindi</h3>' +
           '<form onsubmit="lockPeriodRange(event)" class="grid-form-3" style="margin-bottom:10px;"><input type="text" id="lkLabel" required placeholder="Jina la Kipindi"><input type="date" id="lkStart" required><input type="date" id="lkEnd" required><button type="submit" class="btn btn-red">🔒 Funga Hesabu</button></form>' +
           '<table><thead><tr><th>Kipindi</th><th>Mapato</th><th>Matumizi</th><th>Salio</th><th>Hali</th><th>Hatua</th></tr></thead><tbody>' +
@@ -708,7 +731,7 @@
       area.innerHTML =
         '<div class="panel no-print" style="border-left:5px solid #0f294a;background:var(--bg-soft);">' +
           '<h3>📊 17. Taarifa Kamili ya Hali ya Wanafunzi, Mapato, Matumizi & Tathmini Yenye Grafu (Hostel, Kambi ya Masomo & Kutwa)</h3>' +
-          '<p style="font-size:12px;color:var(--text-muted);margin-top:0;">Taarifa hii inakokotolewa moja kwa moja kutoka kwenye data halisi za mfumo (Wanafunzi, Makusanyo, Matumizi & Salio) na kuweka <b>Viambatisho A, B na C vya Chati & Grafu</b>, kisha Mhasibu anasaini na kuweka mhuri rasmi.</p>' +
+          '<p style="font-size:12px;color:var(--text-muted);margin-top:0;">Inakagua kila aina ya hitaji na malipo yote yaliyofanyika kwa kutumia chanzo husika bila kuacha hata nukta, kisha Mhasibu anasaini na kuweka mhuri.</p>' +
           '<div class="grid-form-3" style="margin-bottom:10px;">' +
             '<div><label style="font-size:11px;font-weight:bold;">1. Chagua Kategoria / Chanzo:</label><select id="evSourcePick" onchange="buildFullEvaluationReport()"><option value="Kambi ya Masomo">⛺ Kambi ya Masomo</option><option value="Hostel">🏨 Hostel (Bweni)</option><option value="Kutwa">🏫 Kutwa (Day Scholars)</option></select></div>' +
             '<div><label style="font-size:11px;font-weight:bold;">2. Mwaka wa Taarifa:</label><input type="number" id="evYearPick" value="' + yNow + '" onchange="buildFullEvaluationReport()"></div>' +
@@ -718,7 +741,7 @@
             '<div style="display:flex;align-items:flex-end;gap:6px;"><label style="font-size:12px;font-weight:bold;display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="evSignStampChk" checked onchange="buildFullEvaluationReport()" style="width:auto;"> ✍️ Weka Saini & Mhuri wa Mhasibu</label></div>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" class="btn btn-blue" onclick="buildFullEvaluationReport()">🔄 Zalisha Taarifa & Grafu Kutoka Data za Mfumo</button>' +
+            '<button type="button" class="btn btn-blue" onclick="buildFullEvaluationReport()">🔄 Zalisha Taarifa & Grafu</button>' +
             '<button type="button" id="dlBtnEvRep" class="btn b-purple" onclick="downloadAccDirectPdf(\'evReportRenderBox\',\'Taarifa_Tathmini_Grafu\',\'dlBtnEvRep\')">💾 Pakua PDF Kamili</button>' +
             '<button type="button" class="btn btn-green" onclick="window.print()">🖨️ Print A4</button>' +
           '</div>' +
@@ -825,7 +848,6 @@
     if (window._accCamStream) { window._accCamStream.getTracks().forEach(function(t) { t.stop(); }); window._accCamStream = null; }
     const host = document.getElementById('accWebcamModalBox'); if (host) host.innerHTML = '';
   };
-
   window.autoSetAccComb = function(cls) {
     const combSel = document.getElementById('accStComb'); if (!combSel) return;
     const parts = cls.split(' ');
@@ -1026,67 +1048,198 @@
     renderReceiptCart();
   };
 
-  window.detectStudentCategory = function() {
-    const name = (document.getElementById('clrName')?.value || '').trim().toLowerCase(); if (!name) return;
-    const recs = safeReadAcc('accounting_receipts').filter(function(r) { return String(r.student_name || '').toLowerCase() === name; });
-    const inCamp = safeReadAcc('camp_students').some(function(c) { return String(c.student_name || '').toLowerCase() === name; });
-    const sel = document.getElementById('clrCategory'); if (!sel) return;
-    if (recs.some(function(r) { return String(r.source_fund || '').toLowerCase().includes('hostel'); })) sel.value = 'Hostel';
-    else if (inCamp || recs.some(function(r) { return String(r.source_fund || '').toLowerCase().includes('kambi'); })) sel.value = 'Kambi ya Masomo';
-    else if (recs.length > 0) sel.value = 'Kutwa';
+  window.filterAccClrSuggest = function(q) {
+    const query = (q || '').trim().toLowerCase();
+    const box = document.getElementById('accClrSuggestBox');
+    document.querySelectorAll('#accClrTbody tr').forEach(function(tr) {
+      tr.style.display = (!query || tr.innerText.toLowerCase().includes(query)) ? '' : 'none';
+    });
+    if (!box) return;
+    if (!query) { box.innerHTML = ''; return; }
+    const matches = getUnifiedStudents().filter(function(s) {
+      return s.full_name.toLowerCase().includes(query) || String(s.exam_no || '').toLowerCase().includes(query) || String(s.reg_or_staff_no || '').toLowerCase().includes(query);
+    }).slice(0, 12);
+    box.innerHTML = matches.length
+      ? matches.map(function(s) {
+          return '<button type="button" class="btn btn-blue" style="padding:4px 8px;font-size:11.5px;" onclick="selectStudentForAccClearance(\'' + s.full_name.replace(/'/g, '') + '\')">✅ ' + s.full_name + ' (' + s.class_name + ')</button>';
+        }).join('')
+      : '<span style="font-size:11.5px;color:#dc2626;">Hakuna jina linalofanana na "' + q + '"</span>';
   };
 
-  window.checkClearance = function() {
-    const name = document.getElementById('clrName').value.trim();
-    const prepBy = document.getElementById('clrPrepBy').value.trim() || getAccProfile().full_name;
-    let chosenCat = document.getElementById('clrCategory').value;
-    if (!name) return alert('⚠️ Andika jina la mwanafunzi kwanza.');
+  window.selectStudentForAccClearance = function(stName) {
+    const inp = document.getElementById('clrName');
+    if (inp) inp.value = stName;
+    const box = document.getElementById('accClrSuggestBox');
+    if (box) box.innerHTML = '';
+    autoScanStudentDebtsForClearance();
+  };
 
-    const recs = safeReadAcc('accounting_receipts').filter(function(r) { return String(r.student_name || '').toLowerCase() === name.toLowerCase(); });
-    const inCamp = safeReadAcc('camp_students').find(function(c) { return String(c.student_name || '').toLowerCase() === name.toLowerCase(); });
-    const unreturned = safeReadAcc('library_loans').concat(safeReadAcc('library_issued')).filter(function(l) { return String(l.student_name || '').toLowerCase() === name.toLowerCase() && /azim|issue/i.test(String(l.status || '')); });
-    const stObj = getUnifiedStudents().find(function(u) { return u.full_name.toLowerCase() === name.toLowerCase(); });
-    const regNo = (stObj && stObj.reg_or_staff_no) || '-', stCls = (stObj && stObj.class_name) || 'Form 1A';
+  window.autoScanStudentDebtsForClearance = function() {
+    const name = (document.getElementById('clrName')?.value || '').trim();
+    const alertBox = document.getElementById('clrDebtAlertBox');
+    const decSel = document.getElementById('clrDecisionSel');
+    const noteEd = document.getElementById('accClrWordNote');
+    if (!name || !alertBox) return;
 
+    const nLow = name.toLowerCase();
+    const recs = safeReadAcc('accounting_receipts').filter(function(r) { return String(r.student_name || '').toLowerCase() === nLow; });
+    const inCamp = safeReadAcc('camp_students').find(function(c) { return String(c.student_name || '').toLowerCase() === nLow; });
+    const stObj = getUnifiedStudents().find(function(u) { return u.full_name.toLowerCase() === nLow; });
+    const stCls = (stObj && stObj.class_name) || 'Form 1A';
+
+    let chosenCat = document.getElementById('clrCategory')?.value || 'AUTO';
     if (chosenCat === 'AUTO') {
       if (recs.some(function(r) { return String(r.source_fund || '').toLowerCase().includes('hostel'); })) chosenCat = 'Hostel';
       else if (inCamp || recs.some(function(r) { return String(r.source_fund || '').toLowerCase().includes('kambi'); })) chosenCat = 'Kambi ya Masomo';
-      else chosenCat = 'Kutwa';
+      else chosenCat = (stObj && stObj.student_category) || 'Kutwa';
+      if (document.getElementById('clrCategory')) document.getElementById('clrCategory').value = chosenCat;
     }
 
-    const applicableFees = getApplicableFeesForStudent(chosenCat, stCls), debtLines = [];
+    const foundIssues = [];
+
+    // 1. Kagua Madeni ya Ada & Michango
+    const applicableFees = getApplicableFeesForStudent(chosenCat, stCls);
     applicableFees.forEach(function(feeItem) {
-      const exactPaid = recs.filter(function(r) { return String(r.payment_category || '').toLowerCase() === String(feeItem.category || '').toLowerCase() || (applicableFees.length === 1 && String(r.source_fund || '').toLowerCase() === chosenCat.toLowerCase()); }).reduce(function(s, r) { return s + Number(r.amount_paid); }, 0);
-      const rem = Math.max(0, Number(feeItem.amount) - exactPaid);
-      if (rem > 0) debtLines.push('• ' + feeItem.category + ': Anadaiwa TZS ' + rem.toLocaleString() + '/=');
+      const exactPaid = recs.filter(function(r) {
+        return String(r.payment_category || '').toLowerCase() === String(feeItem.category || '').toLowerCase() ||
+               (applicableFees.length === 1 && String(r.source_fund || '').toLowerCase() === chosenCat.toLowerCase());
+      }).reduce(function(s, r) { return s + Number(r.amount_paid || 0); }, 0);
+      const rem = Math.max(0, Number(feeItem.amount || 0) - exactPaid);
+      if (rem > 0) {
+        foundIssues.push('💰 Deni la ' + feeItem.category + ' (' + chosenCat + '): TZS ' + rem.toLocaleString() + '/=');
+      }
     });
-    if (unreturned.length > 0) debtLines.push('• Vitabu vya Maktaba Hajarudisha: ' + unreturned.map(function(x) { return x.book || x.book_title; }).join(', '));
 
-    const isClear = debtLines.length === 0, todayStr = new Date().toISOString().slice(0, 10);
+    // 2. Kagua Vifaa vya Stoo / Shule Alivyochukua (store_usage_logs)
+    const storeTaken = safeReadAcc('store_usage_logs').filter(function(u) {
+      return String(u.taken_by || '').toLowerCase().includes(nLow);
+    });
+    storeTaken.forEach(function(u) {
+      foundIssues.push('📦 Kifaa cha Stoo: ' + u.item_name + ' (' + u.qty_used + ' ' + u.unit + ' — ' + (u.purpose || 'Hajarudisha') + ')');
+    });
 
-    // HIFADHI SAINI YA MHASIBU (B5. FEDHA) KWENYE STUDENT_CLEARANCES
+    // 3. Kagua Vitabu vya Maktaba Hajarudisha
+    const unreturnedBooks = safeReadAcc('library_loans').concat(safeReadAcc('library_issued')).filter(function(l) {
+      return String(l.student_name || '').toLowerCase() === nLow && /azim|issue/i.test(String(l.status || ''));
+    });
+    unreturnedBooks.forEach(function(b) {
+      foundIssues.push('📚 Kitabu cha Maktaba: ' + (b.book || b.book_title || 'Kitabu') + ' (Hajarudisha)');
+    });
+
+    // 4. Kagua Fidia ya Uharibifu wa Mali (Discipline Cases)
+    const discDamages = safeReadAcc('discipline_cases').filter(function(d) {
+      return String(d.student_name || '').toLowerCase() === nLow && d.clearance_status !== 'CLEARED' && /harib|fidia|mali|vunj/i.test(String(d.offense || '') + ' ' + String(d.action_taken || ''));
+    });
+    discDamages.forEach(function(d) {
+      foundIssues.push('🛠️ Fidia ya Mali (Nidhamu): ' + d.offense + ' (' + d.action_taken + ')');
+    });
+
+    if (foundIssues.length > 0) {
+      alertBox.innerHTML =
+        '<div style="background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;padding:10px 14px;border-radius:8px;font-size:12.5px;">' +
+          '<b>⚠️ TAHADHARI YA MFUMO — MWANAFUNZI HUYU (' + name.toUpperCase() + ') ANA MADENI / VIFAA VIFUATAVYO:</b><br>' +
+          '<div style="margin-top:6px;line-height:1.6;">' + foundIssues.join('<br>') + '</div>' +
+          '<div style="margin-top:6px;font-size:11.5px;"><i>Unaweza kuyaweka kwenye Clearance (yamejazwa kwenye kisanduku cha maelezo hapo chini) AU ubofye "🔄 Ghairi / Samehe Deni" ili kusaini Safi.</i></div>' +
+        '</div>';
+      if (decSel) decSel.value = 'DEBT';
+      if (noteEd) noteEd.innerHTML = '<p>' + foundIssues.join('; ') + '</p>';
+    } else {
+      alertBox.innerHTML =
+        '<div style="background:#ecfdf5;border:2px solid #059669;color:#064e3b;padding:10px 14px;border-radius:8px;font-size:12.5px;">' +
+          '<b>✅ UHAKIKI WA MFUMO:</b> Mwanafunzi <b>' + name.toUpperCase() + '</b> hana deni lolote la ada, michango wala vifaa vya shule!' +
+        '</div>';
+      if (decSel) decSel.value = 'SIGNED';
+      if (noteEd) noteEd.innerHTML = '<p>Safi — Amekamilisha malipo yote (' + chosenCat + ') na hana deni la vifaa vya shule.</p>';
+    }
+  };
+
+  window.waiveStudentDebtForClearance = function() {
+    const name = (document.getElementById('clrName')?.value || '').trim();
+    if (!name) return alert('⚠️ Chagua jina la mwanafunzi kwanza!');
+    const decSel = document.getElementById('clrDecisionSel');
+    const noteEd = document.getElementById('accClrWordNote');
+    if (decSel) decSel.value = 'SIGNED';
+    if (noteEd) noteEd.innerHTML = '<p>Safi — Deni / kifaa kimeghairiwa (Waived) na Ofisi ya Mhasibu.</p>';
+    alert('🔄 Deni limeghairiwa! Sasa bofya kitufe cha "✍️ Saini Clearance" ili kukamilisha.');
+  };
+
+  window.signAccClearanceFinal = function() {
+    const name = (document.getElementById('clrName')?.value || '').trim();
+    if (!name) return alert('⚠️ Tafuta na chagua jina la mwanafunzi kwanza!');
+    const stObj = getUnifiedStudents().find(function(u) { return u.full_name.toLowerCase() === name.toLowerCase(); }) || { full_name: name, class_name: 'Form 1A', reg_or_staff_no: '-', student_category: 'Kutwa' };
+    const chosenCat = document.getElementById('clrCategory')?.value || stObj.student_category || 'Kutwa';
+    const decision = document.getElementById('clrDecisionSel')?.value || 'SIGNED';
+    const noteHtml = document.getElementById('accClrWordNote')?.innerHTML || 'Safi.';
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const signer = getAccProfile().full_name;
+
     const allClr = safeReadAcc('student_clearances');
     const idx = allClr.findIndex(function(c) { return String(c.student_name || '').toLowerCase() === name.toLowerCase(); });
     const patch = Object.assign({}, idx >= 0 ? allClr[idx] : { id: Date.now() }, {
-      student_name: name, class_name: stCls, prem_no: regNo,
-      acc_status: isClear ? 'SIGNED' : 'DEBT',
-      acc_comment: isClear ? ('Safi — Amekamilisha malipo yote (' + chosenCat + ').') : debtLines.join('; '),
-      acc_signed_by: prepBy + ' (' + todayStr + ')'
+      student_name: stObj.full_name,
+      class_name: stObj.class_name,
+      prem_no: stObj.reg_or_staff_no,
+      student_category: chosenCat,
+      acc_status: decision,
+      acc_comment: noteHtml,
+      acc_signed_by: signer + ' (' + todayStr + ')',
+      tx_date: todayStr
     });
     if (idx >= 0) allClr[idx] = patch; else allClr.unshift(patch);
     localStorage.setItem('sgb_student_clearances', JSON.stringify(allClr));
     if (typeof SGB !== 'undefined' && SGB.pushToCloud) { try { SGB.pushToCloud('student_clearances'); } catch (e) {} }
 
-    const tag = 'Clearance_Fedha_' + name.replace(/[^a-zA-Z0-9]/g, '_');
-    document.getElementById('clrResult').innerHTML =
-      '<div class="no-print" style="display:flex;gap:8px;margin-bottom:8px;"><button type="button" id="dlBtnAccClr" class="btn b-purple" onclick="downloadAccDirectPdf(\'clrPrintA4\',\'' + tag + '\',\'dlBtnAccClr\')">💾 Pakua PDF</button><button type="button" class="btn btn-blue" onclick="window.print()">🖨️ Print A4</button></div>' +
+    alert('✅ Sehemu ya 5 (Fedha) imesainiwa kwenye Fomu Kuu ya Clearance ya ' + stObj.full_name + '!');
+    openTab('reports_lock');
+    setTimeout(function() { printFullClearanceA4Acc(stObj.full_name); }, 150);
+  };
+
+  window.printFullClearanceA4Acc = function(stName) {
+    const cleanName = String(stName || '').trim();
+    const rec = safeReadAcc('student_clearances').find(function(c) { return String(c.student_name || '').toLowerCase() === cleanName.toLowerCase(); }) || { student_name: cleanName };
+    const area = document.getElementById('clrResult'); if (!area) return;
+    const tag = 'Clearance_Kuu_' + cleanName.replace(/[^a-zA-Z0-9]/g, '_');
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    const deptRows = [
+      { no: 1, name: 'Mwalimu wa darasa', st: rec.class_teacher_status, note: rec.class_teacher_comment, sign: rec.class_teacher_signed_by },
+      { no: 2, name: 'Taaluma', st: rec.acad_status, note: rec.acad_comment, sign: rec.acad_signed_by },
+      { no: 3, name: 'Nidhamu', st: rec.disc_status, note: rec.disc_comment, sign: rec.disc_signed_by },
+      { no: 4, name: 'Maktaba', st: rec.lib_status, note: rec.lib_comment, sign: rec.lib_signed_by },
+      { no: 5, name: 'Fedha (Mhasibu)', st: rec.acc_status || rec.finance_status, note: rec.acc_comment || rec.finance_comment, sign: rec.acc_signed_by },
+      { no: 6, name: 'Stoo', st: rec.store_status, note: rec.store_comment, sign: rec.store_signed_by },
+      { no: 7, name: 'Michezo', st: rec.sports_status, note: rec.sports_comment, sign: rec.sports_signed_by },
+      { no: 8, name: 'Malezi (Hostel)', st: rec.matron_status || rec.warden_status, note: rec.matron_comment || rec.warden_comment, sign: rec.matron_signed_by }
+    ].map(function(d) {
+      const ok = d.st === 'SIGNED' || d.st === 'CLEAN';
+      const no = d.st === 'DEBT' || d.st === 'BLOCKED';
+      return '<tr><td style="text-align:center;">' + d.no + '</td><td><b>' + d.name + '</b></td><td style="text-align:center;font-weight:bold;">' + (ok ? '✓' : '_____') + '</td><td style="text-align:center;font-weight:bold;">' + (no ? '✓' : '_____') + '</td><td>' + (d.note || '_______________') + '</td><td>' + (d.sign || '____________________') + '</td></tr>';
+    }).join('');
+
+    area.innerHTML =
+      '<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<button type="button" id="dlBtnAccClr" class="btn b-purple" onclick="downloadAccDirectPdf(\'clrPrintA4\',\'' + tag + '\',\'dlBtnAccClr\')">💾 Pakua PDF (Fomu Kuu)</button>' +
+        '<button type="button" class="btn btn-blue" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div>' +
       '<div id="clrPrintA4" class="acc-a4-doc">' +
-        '<div style="text-align:center;border-bottom:2px solid #064e3b;padding-bottom:8px;margin-bottom:10px;"><b>HALMASHAURI YA MANISPAA YA ILEMELA — SHULE YA SEKONDARI SANGABUYE</b><br><h3>CHETI CHA UHAKIKI WA MADENI & SAINI YA FEDHA (CLEARANCE B5)</h3></div>' +
-        '<p><b>Jina Kamili:</b> ' + name.toUpperCase() + ' &nbsp;|&nbsp; <b>Kidato:</b> ' + stCls + ' &nbsp;|&nbsp; <b>Kategoria:</b> ' + chosenCat.toUpperCase() + ' &nbsp;|&nbsp; <b>Tarehe:</b> ' + todayStr + '</p>' +
-        '<p><b>HALI YA UHAKIKI:</b> ' + (isClear ? '<b>✅ AMEKAMILISHA (CLEARED) — HANA DENI LOLOTE SHULENI.</b>' : '<b>❌ HAJAKAMILISHA (NOT CLEARED) — ANADAIWA YAFUATAYO:</b>') + '</p>' +
-        (!isClear ? '<div style="border-left:4px solid #dc2626;padding:8px 12px;margin:8px 0;">' + debtLines.join('<br>') + '</div>' : '') +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;font-size:12px;"><div><b>Mhasibu wa Shule:</b><br>' + prepBy + '<br>____________________<br>Sahihi & Tarehe: ' + todayStr + '</div><div class="acc-stamp-circle">SHULE YA SEKONDARI<br>SANGABUYE<br>★ ★ ★<br>OFISI YA MHASIBU<br>ILEMELA - MWANZA</div><div><b>Mkuu wa Shule:</b><br>____________________<br>Sahihi & Muhuri</div></div>' +
+        '<div style="text-align:center;border-bottom:2px solid #064e3b;padding-bottom:8px;margin-bottom:10px;">' +
+          '<b>JAMHURI YA MUUNGANO WA TANZANIA • OFISI YA RAIS — TAMISEMI</b><br>' +
+          '<b>HALMASHAURI YA MANISPAA YA ILEMELA — SHULE YA SEKONDARI SANGABUYE</b><br>' +
+          '<h3 style="margin:4px 0;">FOMU KUU YA UKAMILISHAJI / UHAMISHO WA MWANAFUNZI (STUDENT CLEARANCE FORM)</h3>' +
+        '</div>' +
+        '<p><b>A. TAARIFA ZA MWANAFUNZI:</b><br><b>Jina kamili:</b> ' + cleanName.toUpperCase() + ' &nbsp;|&nbsp; <b>Kidato:</b> ' + (rec.class_name || '-') + ' &nbsp;|&nbsp; <b>PREM:</b> ' + (rec.prem_no || '-') + ' &nbsp;|&nbsp; <b>Kategoria:</b> ' + (rec.student_category || 'Kutwa') + '</p>' +
+        '<p><b>B. UHAKIKI WA IDARA NA VITENGO VYA SHULE:</b></p>' +
+        '<table><thead><tr><th>Na.</th><th>Idara / Kitengo</th><th>Safi</th><th>Deni / Kizuizi</th><th>Maelezo / Deni</th><th>Jina na Sahihi</th></tr></thead><tbody>' + deptRows + '</tbody></table>' +
+        '<div style="margin-top:14px;border:1px solid #cbd5e1;padding:8px;">' +
+          '<b>C. MAKAMU MKUU WA SHULE:</b> Hali: <b>' + (rec.dep_status || 'Inasubiri') + '</b> | Maoni: ' + (rec.dep_comment || '-') + ' | Sahihi: ' + (rec.dep_signed_by || '________________') + '<br><br>' +
+          '<b>D. UAMUZI WA MKUU WA SHULE:</b> Uamuzi: <b>' + (rec.hm_decision || 'Inasubiri') + '</b> | Maoni: ' + (rec.hm_comment || '-') + ' | Sahihi & Muhuri: ' + (rec.hm_signed_by || '________________') +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:11.5px;">' +
+          '<div><b>Mhasibu wa Shule:</b> ' + getAccProfile().full_name + '<br>Tarehe ya Uhakiki: ' + todayStr + '</div>' +
+          '<div class="acc-stamp-circle">SHULE YA SEKONDARI<br>SANGABUYE<br>★ ★ ★<br>OFISI YA MHASIBU<br>ILEMELA - MWANZA</div>' +
+        '</div>' +
       '</div>';
+    area.scrollIntoView({ behavior: 'smooth' });
   };
   window.lockPeriodRange = function(e) {
     e.preventDefault();
@@ -1358,7 +1511,6 @@
       return !low.includes('hostel') && !low.includes('bweni') && !low.includes('kambi') && !low.includes('camp');
     };
 
-    // 1. Data halisi za Wanafunzi wa kategoria husika
     const allSts = getUnifiedStudents();
     const campNames = new Set(safeReadAcc('camp_students').map(function(c) { return String(c.student_name || '').trim().toLowerCase(); }));
     const targetSts = allSts.filter(function(s) {
@@ -1371,7 +1523,6 @@
     const boysPct = totalSt ? ((boys / totalSt) * 100).toFixed(1) : '0.0';
     const girlsPct = totalSt ? ((girls / totalSt) * 100).toFixed(1) : '0.0';
 
-    // Mgawanyo kwa Kidato (Form 1 - Form 6)
     const formGroups = ['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'Form 6'].map(function(lbl, idx) {
       const fNum = String(idx + 1);
       const cnt = targetSts.filter(function(s) { return String(s.class_name || '').includes(fNum); }).length;
@@ -1380,7 +1531,6 @@
     }).filter(function(g) { return g.count > 0; });
     if (!formGroups.length) formGroups.push({ label: 'Wanafunzi Wote', count: totalSt, pct: totalSt ? '100.0' : '0.0' });
 
-    // 2. Viwango vya Uchangiaji & Makusanyo Halisi
     const feeStructs = safeReadAcc('fee_structures').filter(function(f) { return isSrcMatch(f.source_fund); });
     const perStudentStd = feeStructs.reduce(function(s, f) { return s + Number(f.amount || 0); }, 0);
     const targetGoal = totalSt * perStudentStd;
@@ -1392,30 +1542,71 @@
     const deficitPct = targetGoal > 0 ? ((deficit / targetGoal) * 100).toFixed(2) : '0.00';
     const avgPerStudent = totalSt > 0 ? Math.round(actualCollected / totalSt) : 0;
 
-    // 3. Matumizi Halisi (FFARS Vouchers + Manunuzi + Mishahara + Petty Cash)
     const vchs = safeReadAcc('expense_vouchers').filter(function(v) { return v.status === 'Paid' && isSrcMatch(v.source_fund) && inRange(v.tx_date || v.created_at); });
     const procs = safeReadAcc('procurement_committee').filter(function(p) { return p.status === 'Paid' && isSrcMatch(p.source_fund) && inRange(p.meeting_date || p.created_at); });
     const pays = safeReadAcc('staff_payroll').filter(function(p) { return p.status === 'Paid' && isSrcMatch(p.source_fund) && inRange(p.paid_date || p.created_at); });
+    const petty = safeReadAcc('petty_cash_logs').filter(function(pt) { return isSrcMatch(pt.source_fund || pt.description) && inRange(pt.tx_date || pt.created_at); });
 
-    const expFoodSupplies = vchs.filter(function(v) { return !/mlezi|posho|mpishi|wapishi|mshahara/i.test(String(v.description || '')); }).reduce(function(s, v) { return s + Number(v.amount || 0); }, 0) +
-                            procs.reduce(function(s, p) { return s + Number(p.estimated_budget || 0); }, 0);
+    const allExpenseItems = [];
+    const categoryTotalsMap = {};
+    const registerExpenseItem = function(dt, refNo, categoryLabel, detailDesc, amtVal) {
+      const amount = Number(amtVal || 0);
+      if (amount <= 0) return;
+      const catKey = String(categoryLabel || 'Matumizi Mengine').trim();
+      allExpenseItems.push({ date: dt || '-', ref: refNo || '-', category: catKey, detail: detailDesc || catKey, amount: amount });
+      categoryTotalsMap[catKey] = (categoryTotalsMap[catKey] || 0) + amount;
+    };
+
+    vchs.forEach(function(v) {
+      registerExpenseItem(v.tx_date || v.created_at, v.voucher_no, v.description || 'Malipo ya Vocha', (v.payee_name ? v.payee_name + ' — ' : '') + (v.description || ''), v.amount);
+    });
+
+    procs.forEach(function(p) {
+      let parsedItems = [];
+      try { parsedItems = JSON.parse(p.items_json || '[]'); } catch (e) { parsedItems = []; }
+      if (Array.isArray(parsedItems) && parsedItems.length > 0) {
+        parsedItems.forEach(function(it) {
+          const itemTot = Number(it.total || (Number(it.qty || 0) * Number(it.price || 0)));
+          registerExpenseItem(p.meeting_date || p.created_at, 'MANUNUZI-' + p.id, it.name || p.meeting_title, (it.name || '') + ' (' + (it.qty || 1) + ' ' + (it.unit || 'Pcs') + ' @ ' + Number(it.price || 0).toLocaleString() + ')', itemTot);
+        });
+      } else {
+        const lines = String(p.minutes_summary || '').split(/\r?\n/).filter(Boolean);
+        if (lines.length > 0) {
+          lines.forEach(function(ln) {
+            const parts = ln.split('|').map(function(x) { return x.trim(); });
+            const lineAmt = Number(String(parts[parts.length - 1] || '0').replace(/[^0-9.]/g, '')) || 0;
+            if (lineAmt > 0) registerExpenseItem(p.meeting_date || p.created_at, 'MANUNUZI-' + p.id, parts[0] || p.meeting_title, ln, lineAmt);
+          });
+        } else {
+          registerExpenseItem(p.meeting_date || p.created_at, 'MANUNUZI-' + p.id, p.meeting_title, p.meeting_title, p.estimated_budget);
+        }
+      }
+    });
+
+    pays.forEach(function(py) {
+      const roleLbl = py.job_title || py.role_title || 'Malipo ya Mtumishi';
+      const staffNm = py.name || py.staff_name || '-';
+      registerExpenseItem(py.paid_date || py.created_at, 'PAYROLL-' + py.id, 'Malipo ya ' + roleLbl, roleLbl + ': ' + staffNm, py.net_pay);
+    });
+
+    petty.forEach(function(pt) {
+      registerExpenseItem(pt.tx_date || pt.created_at, 'PETTY-' + pt.id, pt.description || 'Petty Cash', pt.description || 'Matumizi Madogo', pt.amount);
+    });
+
+    const totalExpenses = allExpenseItems.reduce(function(s, x) { return s + x.amount; }, 0);
+    const netBalance = actualCollected - totalExpenses;
+    const balPctOfCol = actualCollected > 0 ? ((netBalance / actualCollected) * 100).toFixed(2) : '0.00';
+
+    const categoryRowsList = Object.entries(categoryTotalsMap).map(function(pair) {
+      const catName = pair[0], catAmt = pair[1];
+      const pct = totalExpenses > 0 ? ((catAmt / totalExpenses) * 100).toFixed(2) : '0.00';
+      return { name: catName, amount: catAmt, pct: pct };
+    }).sort(function(a, b) { return b.amount - a.amount; });
+
     const expWarden = pays.filter(function(p) { return /mlezi|matron|patron|mwalimu/i.test(String(p.job_title || p.role_title || '')); }).reduce(function(s, p) { return s + Number(p.net_pay || 0); }, 0) +
                       vchs.filter(function(v) { return /mlezi|posho/i.test(String(v.description || '')); }).reduce(function(s, v) { return s + Number(v.amount || 0); }, 0);
     const expCooks = pays.filter(function(p) { return /mpishi|wapishi|cook/i.test(String(p.job_title || p.role_title || '')); }).reduce(function(s, p) { return s + Number(p.net_pay || 0); }, 0) +
                      vchs.filter(function(v) { return /mpishi|wapishi/i.test(String(v.description || '')); }).reduce(function(s, v) { return s + Number(v.amount || 0); }, 0);
-    const expOther = Math.max(0, (vchs.reduce(function(s, v) { return s + Number(v.amount || 0); }, 0) + procs.reduce(function(s, p) { return s + Number(p.estimated_budget || 0); }, 0) + pays.reduce(function(s, p) { return s + Number(p.net_pay || 0); }, 0)) - (expFoodSupplies + expWarden + expCooks));
-
-    const totalExpenses = expFoodSupplies + expWarden + expCooks + expOther;
-    const netBalance = actualCollected - totalExpenses;
-    const balPctOfCol = actualCollected > 0 ? ((netBalance / actualCollected) * 100).toFixed(2) : '0.00';
-
-    const pctOfExp = function(val) { return totalExpenses > 0 ? ((val / totalExpenses) * 100).toFixed(2) : '0.00'; };
-    const pFood = pctOfExp(expFoodSupplies), pWarden = pctOfExp(expWarden), pCooks = pctOfExp(expCooks), pOther = pctOfExp(expOther);
-
-    // Uchanganuzi wa Vifaa & Chakula (Kutoka Vocha & Manunuzi)
-    const itemLines = [];
-    vchs.forEach(function(v) { itemLines.push({ desc: v.description, amt: Number(v.amount || 0) }); });
-    procs.forEach(function(p) { itemLines.push({ desc: p.meeting_title, amt: Number(p.estimated_budget || 0) }); });
 
     const maxChartMoney = Math.max(1, targetGoal, actualCollected, totalExpenses, Math.max(0, netBalance));
     const maxFormCnt = Math.max(1, ...formGroups.map(function(g) { return g.count; }));
@@ -1427,6 +1618,14 @@
         '</div>'
       : '<div>Jina: ___________________________ &nbsp;&nbsp; Sahihi: ______________________ &nbsp;&nbsp; Tarehe: ______________</div>';
 
+    const donutColors = ['#059669', '#0f294a', '#d97706', '#7c3aed', '#0284c7', '#dc2626'];
+    let accDeg = 0;
+    const gradientStops = categoryRowsList.slice(0, 6).map(function(c, i) {
+      const start = accDeg;
+      accDeg += Number(c.pct);
+      return donutColors[i % donutColors.length] + ' ' + start.toFixed(1) + '% ' + Math.min(100, accDeg).toFixed(1) + '%';
+    });
+    const donutBg = gradientStops.length ? ('conic-gradient(' + gradientStops.join(', ') + ')') : 'conic-gradient(#cbd5e1 0% 100%)';
     box.innerHTML =
       '<div class="acc-a4-doc">' +
         '<div style="text-align:center;border-bottom:2px solid #064e3b;padding-bottom:8px;margin-bottom:12px;">' +
@@ -1460,19 +1659,20 @@
         '</tbody></table>' +
         '<p><b>Ufanisi wa ukusanyaji: ' + efficiencyPct + '%.</b> Pungufu ni <b>' + deficitPct + '%</b> ya lengo. Wastani wa makusanyo kwa wanafunzi ' + totalSt + ' ni takribani <b>TSh ' + avgPerStudent.toLocaleString() + '</b> kwa mwanafunzi.</p>' +
 
-        '<h4 style="margin-top:12px;">6. Muhtasari wa Matumizi</h4>' +
-        '<table><thead><tr><th>Kipengele</th><th>Matumizi (TSh)</th><th>Sehemu ya Matumizi</th></tr></thead><tbody>' +
-          '<tr><td>Chakula na mahitaji yaliyoorodheshwa</td><td>' + expFoodSupplies.toLocaleString() + '</td><td>' + pFood + '%</td></tr>' +
-          '<tr><td>Malipo ya mlezi</td><td>' + expWarden.toLocaleString() + '</td><td>' + pWarden + '%</td></tr>' +
-          '<tr><td>Malipo ya wapishi</td><td>' + expCooks.toLocaleString() + '</td><td>' + pCooks + '%</td></tr>' +
-          '<tr><td>Matumizi mengine</td><td>' + expOther.toLocaleString() + '</td><td>' + pOther + '%</td></tr>' +
-          '<tr><td><b>JUMLA</b></td><td><b>' + totalExpenses.toLocaleString() + '</b></td><td><b>100%</b></td></tr>' +
+        '<h4 style="margin-top:12px;">6. Muhtasari wa Matumizi (Kila Aina ya Hitaji & Malipo ya ' + src + ')</h4>' +
+        '<table><thead><tr><th>Na.</th><th>Kipengele / Aina ya Hitaji au Malipo</th><th>Matumizi (TSh)</th><th>Sehemu ya Matumizi (%)</th></tr></thead><tbody>' +
+          (categoryRowsList.map(function(c, idx) {
+            return '<tr><td>' + (idx + 1) + '</td><td><b>' + c.name + '</b></td><td>' + c.amount.toLocaleString() + '</td><td>' + c.pct + '%</td></tr>';
+          }).join('') || '<tr><td colspan="4">Hakuna matumizi yaliyorekodiwa kwenye chanzo hiki bado.</td></tr>') +
+          '<tr><td colspan="2"><b>JUMLA KUU YA MATUMIZI YOTE</b></td><td><b>' + totalExpenses.toLocaleString() + '</b></td><td><b>' + (totalExpenses > 0 ? '100.00%' : '0.00%') + '</b></td></tr>' +
         '</tbody></table>' +
 
-        '<h4 style="margin-top:12px;">7. Uchanganuzi wa Chakula, Mahitaji & Vielelezo vya Malipo</h4>' +
-        '<table><thead><tr><th>Na.</th><th>Maelezo ya Hitaji / Malipo</th><th>Kiasi (TSh)</th></tr></thead><tbody>' +
-          (itemLines.map(function(it, i) { return '<tr><td>' + (i + 1) + '</td><td>' + it.desc + '</td><td>' + it.amt.toLocaleString() + '</td></tr>'; }).join('') || '<tr><td colspan="3">Hakuna matumizi yaliyolipwa kwenye kipindi hiki.</td></tr>') +
-          '<tr><td colspan="2"><b>JUMLA YA MATUMIZI</b></td><td><b>' + totalExpenses.toLocaleString() + '</b></td></tr>' +
+        '<h4 style="margin-top:12px;">7. Uchanganuzi Kamili wa Kila Muamala, Hitaji & Malipo Yaliyofanyika</h4>' +
+        '<table><thead><tr><th>Na.</th><th>Tarehe</th><th>Kumbukumbu</th><th>Aina ya Hitaji</th><th>Maelezo Kamili ya Malipo</th><th>Kiasi (TSh)</th></tr></thead><tbody>' +
+          (allExpenseItems.map(function(it, i) {
+            return '<tr><td>' + (i + 1) + '</td><td>' + it.date + '</td><td>' + it.ref + '</td><td><b>' + it.category + '</b></td><td>' + it.detail + '</td><td><b>' + it.amount.toLocaleString() + '</b></td></tr>';
+          }).join('') || '<tr><td colspan="6">Hakuna muamala wa matumizi uliolipwa kwenye kipindi hiki.</td></tr>') +
+          '<tr><td colspan="5"><b>JUMLA YA MALIPO YOTE YALIYOFANYIKA</b></td><td><b>' + totalExpenses.toLocaleString() + '</b></td></tr>' +
         '</tbody></table>' +
 
         '<h4 style="margin-top:12px;">8. Malipo ya Mlezi na Wapishi</h4>' +
@@ -1481,37 +1681,24 @@
           '<tr><td><b>JUMLA</b></td><td><b>' + expWarden.toLocaleString() + '</b></td><td><b>' + expCooks.toLocaleString() + '</b></td></tr>' +
         '</tbody></table>' +
 
-        '<h4 style="margin-top:12px;">9. Matumizi Mengine</h4>' +
-        '<p>Jumla ya matumizi mengine yaliyorekodiwa ni <b>TSh ' + expOther.toLocaleString() + '</b> (sawa na <b>' + pOther + '%</b> ya matumizi yote).</p>' +
-
-        '<h4 style="margin-top:12px;">10. Muhtasari wa Fedha na Salio</h4>' +
+        '<h4 style="margin-top:12px;">9. Muhtasari wa Fedha na Salio</h4>' +
         '<table><thead><tr><th>Maelezo</th><th>Kiasi (TSh)</th></tr></thead><tbody>' +
           '<tr><td>Lengo la makusanyo</td><td>' + targetGoal.toLocaleString() + '</td></tr>' +
           '<tr><td>Makusanyo halisi</td><td>' + actualCollected.toLocaleString() + '</td></tr>' +
           '<tr><td>Pungufu la lengo</td><td>' + deficit.toLocaleString() + '</td></tr>' +
-          '<tr><td>Matumizi yote</td><td>' + totalExpenses.toLocaleString() + '</td></tr>' +
+          '<tr><td>Matumizi yote (Yaliyoorodheshwa Kipengele 6 & 7)</td><td>' + totalExpenses.toLocaleString() + '</td></tr>' +
           '<tr><td><b>SALIO HALISI</b></td><td><b>' + netBalance.toLocaleString() + '</b></td></tr>' +
         '</tbody></table>' +
         '<p>Makusanyo yakiondolewa matumizi yanatoa salio la <b>TSh ' + netBalance.toLocaleString() + '</b>, sawa na <b>' + balPctOfCol + '%</b> ya makusanyo.</p>' +
 
-        '<h4>11. Changamoto Zilizobainika</h4>' +
-        '<ul><li>Pungufu la makusanyo la <b>' + deficitPct + '%</b> (TSh ' + deficit.toLocaleString() + ') linalohitaji ufuatiliaji wa karibu kwa wazazi.</li><li>Uhakiki endelevu wa risiti na vielelezo vyote vya matumizi kabla ya kufunga hesabu.</li></ul>' +
-
-        '<h4>12. Mafanikio na Tathmini ya Utekelezaji</h4>' +
-        '<p>Mpango wa <b>' + src + '</b> ulihusisha wanafunzi <b>' + totalSt + '</b> na makusanyo ya <b>TSh ' + actualCollected.toLocaleString() + '</b>, ambayo yaliweza kugharamia matumizi ya <b>TSh ' + totalExpenses.toLocaleString() + '</b> na kuacha salio la <b>TSh ' + netBalance.toLocaleString() + '</b>.</p>' +
-
-        '<h4>13. Mapendekezo na Hatua za Ufuatiliaji</h4>' +
+        '<h4>10. Changamoto & Mapendekezo ya Ufuatiliaji</h4>' +
         '<table><thead><tr><th>Hatua Inayopendekezwa</th><th>Mhusika Anayependekezwa</th></tr></thead><tbody>' +
-          '<tr><td>Kuandaa orodha ya michango na wadaiwa kwa kila mwanafunzi</td><td>Mhasibu / Mlezi</td></tr>' +
-          '<tr><td>Kuhakiki risiti na vielelezo vya matumizi yote</td><td>Mhasibu / Mkuu wa Shule</td></tr>' +
+          '<tr><td>Kuandaa orodha ya michango na wadaiwa kwa kila mwanafunzi (Pungufu: TSh ' + deficit.toLocaleString() + ')</td><td>Mhasibu / Mlezi</td></tr>' +
+          '<tr><td>Kuhakiki risiti na vielelezo vya matumizi yote (Jumla: TSh ' + totalExpenses.toLocaleString() + ')</td><td>Mhasibu / Mkuu wa Shule</td></tr>' +
           '<tr><td>Kuhakiki salio kwa fedha taslimu na kumbukumbu za benki (CRDB)</td><td>Mhasibu</td></tr>' +
-          '<tr><td>Kupanga bajeti na tarehe za malipo mapema kwa muhula ujao</td><td>Uongozi / Kamati</td></tr>' +
         '</tbody></table>' +
 
-        '<h4>14. Hitimisho</h4>' +
-        '<p>Kwa ujumla, taarifa inaonesha ushiriki wa wanafunzi, mwenendo wa michango na matumizi yaliyogharamiwa kwa uwazi kupitia mfumo wa Sangabuye SIS.</p>' +
-
-        '<h4>15. Uthibitisho na Mawasilisho</h4>' +
+        '<h4>11. Uthibitisho na Mawasilisho</h4>' +
         '<div style="border:1px solid #cbd5e1;padding:10px;border-radius:6px;margin-bottom:14px;">' +
           '<b>Imeandaliwa na (Mhasibu wa Shule):</b>' + signBlockHtml +
           '<hr style="border:none;border-top:1px dashed #94a3b8;margin:10px 0;">' +
@@ -1519,7 +1706,6 @@
           '<div><b>Imeidhinishwa na (Mkuu wa Shule):</b> ___________________________ &nbsp;&nbsp; <b>Sahihi & Muhuri:</b> ______________</div>' +
         '</div>' +
 
-        // KIAMBATISHO A: UKUSANYAJI WA MICHANGO
         '<div style="page-break-before:always;border-top:3px solid #064e3b;padding-top:10px;">' +
           '<h3 style="color:#064e3b !important;">KIAMBATISHO A: UKUSANYAJI WA MICHANGO (' + src.toUpperCase() + ')</h3>' +
           '<p><b>Kielelezo A1: Lengo dhidi ya Makusanyo (TSh)</b></p>' +
@@ -1532,7 +1718,6 @@
           '<div style="background:#e2e8f0 !important;height:22px;border-radius:6px;overflow:hidden;"><div style="width:' + Math.min(100, Number(efficiencyPct)) + '%;background:#059669 !important;height:100%;color:#fff !important;font-weight:bold;font-size:11px;padding-left:8px;line-height:22px;">' + efficiencyPct + '%</div></div>' +
         '</div>' +
 
-        // KIAMBATISHO B: HALI YA WANAFUNZI
         '<div style="margin-top:18px;border-top:2px solid #064e3b;padding-top:10px;">' +
           '<h3 style="color:#064e3b !important;">KIAMBATISHO B: HALI YA WANAFUNZI</h3>' +
           '<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:10px 0;">' +
@@ -1549,14 +1734,15 @@
           '</div>' +
         '</div>' +
 
-        // KIAMBATISHO C: MATUMIZI NA SALIO
         '<div style="margin-top:18px;border-top:2px solid #064e3b;padding-top:10px;">' +
           '<h3 style="color:#064e3b !important;">KIAMBATISHO C: MATUMIZI NA SALIO</h3>' +
           '<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:10px 0;">' +
-            '<div style="width:130px;height:130px;border-radius:50%;background:conic-gradient(#059669 0% ' + pFood + '%, #0f294a ' + pFood + '% ' + (Number(pFood) + Number(pCooks)) + '%, #d97706 ' + (Number(pFood) + Number(pCooks)) + '% ' + (Number(pFood) + Number(pCooks) + Number(pWarden)) + '%, #7c3aed ' + (Number(pFood) + Number(pCooks) + Number(pWarden)) + '% 100%) !important;display:flex;align-items:center;justify-content:center;">' +
+            '<div style="width:130px;height:130px;border-radius:50%;background:' + donutBg + ' !important;display:flex;align-items:center;justify-content:center;">' +
               '<div style="width:78px;height:78px;border-radius:50%;background:#fff !important;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;font-size:10px;text-align:center;"><span>' + totalExpenses.toLocaleString() + '</span><small>TSh</small></div>' +
             '</div>' +
-            '<div style="font-size:12px;line-height:1.75;"><b>Kielelezo C1: Mgawanyo wa Matumizi</b><br>• Chakula na mahitaji: <b>' + pFood + '%</b><br>• Wapishi: <b>' + pCooks + '%</b><br>• Mlezi: <b>' + pWarden + '%</b><br>• Mengine: <b>' + pOther + '%</b></div>' +
+            '<div style="font-size:11.5px;line-height:1.7;"><b>Kielelezo C1: Mgawanyo wa Matumizi Kwa Hitaji</b><br>' +
+              (categoryRowsList.slice(0, 6).map(function(c, i) { return '<span style="color:' + donutColors[i % donutColors.length] + ' !important;">■</span> ' + c.name + ': <b>' + c.pct + '%</b>'; }).join('<br>') || 'Hakuna matumizi bado.') +
+            '</div>' +
           '</div>' +
           '<p><b>Kielelezo C2: Muhtasari wa Hali ya Fedha (TSh)</b></p>' +
           '<div style="font-size:12px;line-height:2;">' +
@@ -1743,7 +1929,7 @@
     if (!p1 || !p1.trim()) return;
     if (storedPass && p1.trim() !== storedPass) return alert('❌ Nywila si sahihi!');
     const p2 = prompt('⚠️ HATUA YA 2/2: Ingiza Nywila TENA mara ya pili:');
-    if (!p2 || p2.trim() !== p1.trim()) return alert('❌ Nywila hazikulingana!');
+    if (!p2 || !p2.trim() !== p1.trim()) return alert('❌ Nywila hazikulingana!');
     const accTables = ['accounting_receipts', 'receipts', 'fee_payments', 'hostel_payments', 'fee_structures', 'student_bills', 'camp_students', 'school_bus_routes', 'expense_vouchers', 'procurement_committee', 'staff_payroll', 'staff_imprest', 'petty_cash_logs', 'capitation_grants', 'annual_budgets', 'store_inventory', 'store_usage_logs', 'fixed_assets', 'account_locks'];
     for (let i = 0; i < accTables.length; i++) {
       await saveTablePermanent(accTables[i], []);
@@ -1759,8 +1945,6 @@
       tr.style.display = tr.innerText.toLowerCase().includes(low) ? '' : 'none';
     });
   };
-
-  // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA WA RESTORE & LOGOUT, NA FICHA '💬 UJUMBE'
   (function placeTranslatorInCoreBarAcc() {
     function arrangeBar() {
       const allBtns = Array.from(document.querySelectorAll('button, a'));
