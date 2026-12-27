@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tovuti ya Mzazi / Mlezi (Parent Portal v12.0) | Sangabuye SIS</title>
+  <title>Tovuti ya Mzazi / Mlezi (Parent Portal v12.5) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
   <script src="backup_manager.js"></script>
   <script src="auto_translator.js"></script>
@@ -68,7 +68,8 @@
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <button type="button" class="burger-btn" onclick="toggleParentSidebar()">☰</button>
       <strong style="font-size:14px;">👪 TOVUTI YA MZAZI — SANGABUYE</strong>
-      <select id="activeChildSelector" onchange="selectActiveChild(this.value)" style="max-width:210px;padding:5px 8px;font-weight:700;background:#fff;color:#0f294a;border-radius:7px;"></select>
+      <span id="prCloudStatus" style="font-size:11px;background:rgba(16,185,129,0.22);border:1px solid #34d399;color:#a7f3d0;padding:3px 8px;border-radius:99px;font-weight:700;">☁️ Cloud Live</span>
+      <select id="activeChildSelector" onchange="selectActiveChild(this.value)" style="display:none;max-width:210px;padding:5px 8px;font-weight:700;background:#fff;color:#0f294a;border-radius:7px;"></select>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <button type="button" id="prThemeBtn" class="btn" style="background:#334155;" onclick="togglePrEyeMode()">🌙 Usiku</button>
@@ -178,7 +179,6 @@
       '</div><div id="' + editorId + '" class="word-editor" style="min-height:' + (minH || 70) + 'px;" contenteditable="true">' + (defaultHtml || '') + '</div></div>';
   }
   window.prWordCmd = function(id, cmd) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, null); } };
-
   function normClass(str) {
     return String(str || '').toLowerCase()
       .replace(/kidato cha kwanza|kwanza/g, '1').replace(/kidato cha pili|pili/g, '2').replace(/kidato cha tatu|tatu/g, '3')
@@ -199,6 +199,12 @@
   function examOptionsHtml(selected) {
     return getExamTypesList().map(function(ex) { return '<option value="' + ex + '" ' + (ex === selected ? 'selected' : '') + '>' + ex + '</option>'; }).join('');
   }
+
+  function isAdminOrStaffRole() {
+    const r = String((user && user.role) || '').toLowerCase();
+    return ['admin', 'super_admin', 'headmaster', 'academic', 'deputy'].includes(r);
+  }
+
   function getAllStudentsUnified() {
     const map = {};
     safeReadPr('academic_students').forEach(function(s) {
@@ -214,33 +220,52 @@
 
   function getLinkedChildren() {
     const all = getAllStudentsUnified();
-    const myPhone = String(getPrProfile().phone || user?.username || '').replace(/\D/g, '').slice(-9);
+    if (isAdminOrStaffRole()) return all;
+
+    const myPhone = String(getPrProfile().phone || user?.phone || user?.username || '').replace(/\D/g, '').slice(-9);
+    const myFull = String(getPrProfile().full_name || user?.full_name || '').trim().toLowerCase();
     const linkedName = String(user?.student_name || user?.child_name || localStorage.getItem('sgb_parent_linked_child') || '').trim().toLowerCase();
-    let matches = all.filter(function(s) {
+
+    return all.filter(function(s) {
       const pClean = String(s.parent_phone || '').replace(/\D/g, '').slice(-9);
+      const stLow = String(s.full_name || '').trim().toLowerCase();
       const byPhone = myPhone.length >= 9 && pClean === myPhone;
-      const byName = linkedName && (s.full_name || '').toLowerCase() === linkedName;
-      return byPhone || byName;
+      const byLinkedName = linkedName && stLow === linkedName;
+      const bySelfStudent = myFull && stLow === myFull;
+      return byPhone || byLinkedName || bySelfStudent;
     });
-    if (!matches.length) matches = all;
-    return matches;
   }
 
   function getActiveChild() {
     const kids = getLinkedChildren();
     const selEl = document.getElementById('activeChildSelector');
+    const isAdmin = isAdminOrStaffRole();
+
     if (selEl) {
-      const curVal = window._activeChildName || selEl.value;
-      selEl.innerHTML = kids.map(function(k) { return '<option value="' + k.full_name + '" ' + (k.full_name === curVal ? 'selected' : '') + '>👶 ' + k.full_name + ' (' + k.class_name + ')</option>'; }).join('') || '<option value="">Hakuna Mtoto Bado</option>';
+      if (isAdmin || kids.length > 1) {
+        selEl.style.display = 'inline-block';
+        const curVal = window._activeChildName || selEl.value;
+        selEl.innerHTML = kids.map(function(k) {
+          return '<option value="' + k.full_name + '" ' + (k.full_name === curVal ? 'selected' : '') + '>👶 ' + k.full_name + ' (' + k.class_name + ')</option>';
+        }).join('') || '<option value="">Hakuna Mwanafunzi Bado</option>';
+      } else {
+        selEl.style.display = 'none';
+      }
     }
-    const firstKid = kids.length > 0 ? kids[0] : null;
-    const chosenName = window._activeChildName || (firstKid ? firstKid.full_name : '');
-    const child = kids.find(function(k) { return k.full_name === chosenName; }) || firstKid || { full_name: 'Mwanafunzi', class_name: 'Form 1A', combination: 'O-Level', gender: 'M', prem_no: '-', parent_phone: '-' };
+
+    if (!kids.length) {
+      return { not_linked: true, full_name: myParentName(), class_name: '-', combination: '-', gender: '-', prem_no: '-', parent_phone: getPrProfile().phone || '-', dorm_info: '-' };
+    }
+
+    const firstKid = kids[0];
+    const chosenName = (isAdmin || kids.length > 1) ? (window._activeChildName || firstKid.full_name) : firstKid.full_name;
+    const child = kids.find(function(k) { return k.full_name === chosenName; }) || firstKid;
     const dorm = safeReadPr('dorm_allocations').find(function(d) { return (d.student_name || '').trim().toLowerCase() === (child.full_name || '').toLowerCase(); });
-    return Object.assign({}, child, { dorm_info: dorm ? (dorm.dorm_name + ' (Kitanda: ' + dorm.bed_no + ')') : 'Kutwa (Day Scholar)' });
+    return Object.assign({}, child, { not_linked: false, dorm_info: dorm ? (dorm.dorm_name + ' (Kitanda: ' + dorm.bed_no + ')') : 'Kutwa (Day Scholar)' });
   }
 
   window.selectActiveChild = function(name) {
+    if (!isAdminOrStaffRole() && getLinkedChildren().length <= 1) return;
     window._activeChildName = name;
     localStorage.setItem('sgb_parent_linked_child', name);
     openTab(currentPrTab);
@@ -289,7 +314,6 @@
     }
     return { subjects: subjects, total: total, avg: avg, div: div, pts: pts, isCombined: isCombined };
   }
-
   window.openTab = function(tab, btn) {
     currentPrTab = tab;
     document.querySelectorAll('.menu-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -298,6 +322,20 @@
 
     const area = document.getElementById('viewArea');
     const child = getActiveChild();
+
+    if (child.not_linked && tab !== 'school_notices' && tab !== 'parent_messages' && tab !== 'profile') {
+      area.innerHTML =
+        '<div class="panel" style="border-left:5px solid #d97706;max-width:680px;margin:20px auto;">' +
+          '<h3>🔒 Akaunti Bado Haijaunganishwa na Mwanafunzi</h3>' +
+          '<p style="font-size:13px;line-height:1.6;">Karibu <b>' + myParentName() + '</b>. Ili uone matokeo, ada na mahudhurio ya mwanao pekee, namba yako ya simu (au jina la mwanafunzi) lazima ilingane na iliyosajiliwa kwenye faili la mwanafunzi Ofisi ya Taaluma.</p>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
+            '<button type="button" class="btn btn-purple" onclick="openTab(\'profile\', document.getElementById(\'prProfBtn\'))">📱 Weka / Sahihisha Namba Yangu ya Simu</button>' +
+            '<button type="button" class="btn btn-blue" onclick="refreshParentNow()">🔄 Vuta Data Kutoka Firebase</button>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
     const nLow = child.full_name.toLowerCase();
 
     if (tab === 'overview') {
@@ -377,7 +415,7 @@
       const myNorm = normClass(child.class_name);
       const tt = safeReadPr('school_timetable').filter(function(t) { return normClass(t.class_name) === myNorm; });
       area.innerHTML = '<div class="panel"><h3>📅 4. Ratiba ya Masomo ya ' + child.full_name + ' (' + child.class_name + ')</h3><table><thead><tr><th>Siku</th><th>Muda</th><th>Somo</th><th>Mwalimu</th></tr></thead><tbody>' +
-        (tt.map(function(x) { return '<tr><td><b>' + x.day_name + '</b></td><td>' + x.time_slot + '</td><td><b>' + x.subject + '</b></td><td>' + x.teacher_name + '</td></tr>'; }).join('') || '<tr><td colspan="4">Ratiba haijawekwa bado.</td></tr>') + '</tbody></table></div>';
+        (tt.map(function(x) { return '<tr><td><b>' + x.day_name + '</b></td><td>${x.time_slot}</td><td><b>${x.subject}</b></td><td>${x.teacher_name}</td></tr>'; }).join('') || '<tr><td colspan="4">Ratiba haijawekwa bado.</td></tr>') + '</tbody></table></div>';
       return;
     }
 
@@ -544,11 +582,12 @@
   };
 
   window.refreshParentNow = async function() {
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
+    await syncParentFirebaseNow();
     getActiveChild();
     openTab(currentPrTab);
-    alert('✅ Taarifa za mwanao zimesasishwa na Firebase!');
+    alert('✅ Taarifa zimesasishwa na Firebase!');
   };
+
   window.parentRequestGatePass = function(e) {
     e.preventDefault();
     const child = getActiveChild();
@@ -700,7 +739,26 @@
     setTimeout(arrangeBar, 600);
     setTimeout(arrangeBar, 1800);
   })();
+
   window.goBackPrevPr = function() { if (window.history.length > 1) window.history.back(); else window.location.href = 'index.html'; };
+
+  async function syncParentFirebaseNow() {
+    const badge = document.getElementById('prCloudStatus');
+    try {
+      if (typeof SGB !== 'undefined') {
+        if (typeof SGB.init === 'function' && !window._sgbInited) {
+          window._sgbInited = true;
+          await SGB.init();
+        }
+        if (typeof SGB.pullFromCloud === 'function') {
+          await SGB.pullFromCloud(true);
+        }
+      }
+      if (badge) badge.innerText = '☁️ Cloud Live';
+    } catch (e) {
+      if (badge) badge.innerText = '⚠️ Offline Cache';
+    }
+  }
 
   window.addEventListener('DOMContentLoaded', async function() {
     if (localStorage.getItem('sgb_pr_dark') === '1') {
@@ -710,19 +768,16 @@
     }
     if (window.innerWidth <= 768) document.getElementById('prSidebar')?.classList.add('collapsed');
     refreshPrBadge();
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
+    await syncParentFirebaseNow();
     getActiveChild();
     openTab('overview', document.querySelector('.menu-btn'));
   });
 
-  // UNGANISHA REALTIME SYNC YA CORE.JS (FIREBASE) NA PARENT.HTML
-  setInterval(function() {
-    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
-      SGB.pullFromCloud(true).then(function() {
-        refreshPrBadge();
-      });
-    }
-  }, 15000);
+  setInterval(async function() {
+    await syncParentFirebaseNow();
+    refreshPrBadge();
+    getActiveChild();
+  }, 12000);
 </script>
 </body>
 </html>
