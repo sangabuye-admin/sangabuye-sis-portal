@@ -616,6 +616,11 @@
           '<button type="button" class="btn btn-amber" onclick="updateExamPublishState(' + cfg.open + ',false)">🙈 Ficha Matokeo</button>' +
         '</div>' +
         '<h4>🔓 Maombi ya Walimu Kufunguliwa Dirisha Yeye Pekee Yake:</h4>' +
+          '<form onsubmit="addCustomExamType(event)" style="display:flex;gap:8px;flex-wrap:wrap;background:var(--bg-soft);border:1px solid var(--border-soft);padding:9px;border-radius:8px;margin-bottom:14px;">' +
+          '<input type="text" id="newExamTypeInp" required placeholder="➕ Ongeza aina mpya ya mtihani au zoezi (mf. Series 5 / Tabora Joint)..." style="flex:1;min-width:220px;">' +
+          '<button type="submit" class="btn b-purple">➕ Ongeza Mtihani / Zoezi</button>' +
+        '</form>' +
+
         '<table><thead><tr><th>Muda</th><th>Mwalimu</th><th>Sababu</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody>' +
         (unlockReqs.map(function(rq, i) { return '<tr><td>' + rq.time + '</td><td><b>' + rq.teacher + '</b></td><td>' + rq.reason + '</td><td><b>' + rq.status + '</b></td><td><button type="button" class="btn btn-green" style="padding:3px 7px;" onclick="approveSingleTeacherUnlock(' + i + ')">🔓 Fungulia</button></td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna ombi bado.</td></tr>') +
         '</tbody></table></div>';
