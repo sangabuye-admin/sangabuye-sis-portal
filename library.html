@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maktaba (School Library v10.0) | Sangabuye SIS</title>
+  <title>Maktaba (School Library v10.5) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
   <script src="backup_manager.js"></script>
   <script src="qr-lib.js"></script>
@@ -110,12 +110,12 @@
           <button type="button" class="menu-btn" onclick="openTab('ict', this)">🖥️ 9. Vifaa vya TEHAMA</button>
         </div>
 
-        <button type="button" class="main-part-btn" onclick="toggleLibSubMenu('grpClrLib', this)"><span>🎓 C. Clearance, QR & Ripoti</span><span>▸</span></button>
+        <button type="button" class="main-part-btn" onclick="toggleLibSubMenu('grpClrLib', this)"><span>🎓 C. Clearance, QR & Ripoti 20</span><span>▸</span></button>
         <div id="grpClrLib" class="sub-part-group">
           <button type="button" class="menu-btn" onclick="openTab('clearance', this)">🎓 10. Saini ya Clearance (A4/PDF)</button>
           <button type="button" class="menu-btn" onclick="openTab('id_cards', this)">🪪 11. Vitambulisho (QR Code)</button>
           <button type="button" class="menu-btn" onclick="openTab('book_labels', this)">🏷️ 12. Stika za Vitabu (QR)</button>
-          <button type="button" class="menu-btn" onclick="openTab('reports', this)">📊 13. Ripoti Kuu ya Maktaba (PDF)</button>
+          <button type="button" class="menu-btn" onclick="openTab('reports20', this)">📑 13. Ripoti 20 & Orodha (A4/PDF)</button>
           <button type="button" class="menu-btn" onclick="openTab('suggestions', this)">💡 14. Mapendekezo Kwa Mkuu</button>
         </div>
 
@@ -188,6 +188,10 @@
     safeReadLib('academic_students').forEach(function(s, i) {
       const k = (s.full_name || '').trim().toLowerCase();
       if (k && !map[k]) map[k] = { member_id: s.prem_no || ('S-2026-' + String(i + 1).padStart(3, '0')), full_name: s.full_name.trim(), role: 'Student', class_dept: s.class_name || 'Form 1A' };
+    });
+    safeReadLib('users_profile').filter(function(u) { return u.role && u.role !== 'student' && u.role !== 'parent'; }).forEach(function(u, i) {
+      const k = (u.full_name || '').trim().toLowerCase();
+      if (k && !map[k]) map[k] = { member_id: 'T-2026-' + String(i + 1).padStart(3, '0'), full_name: u.full_name.trim(), role: 'Teacher', class_dept: u.department || u.role || 'Staff' };
     });
     return Object.values(map).sort(function(a, b) { return a.full_name.localeCompare(b.full_name); });
   }
@@ -270,7 +274,7 @@
       const totalCopies = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
       const activeLoans = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); });
       const todayIso = new Date().toISOString().slice(0, 10);
-      const dueToday = activeLoans.filter(function(l) { return l.due_date === todayIso; }).length;
+      const dueToday = activeLoans.filter(function(l) { return l.due_date === todayIso).length;
       const chartData = [{ m: 'Jan', h: 55 }, { m: 'Feb', h: 95 }, { m: 'Mar', h: 65 }, { m: 'Apr', h: 80 }, { m: 'May', h: 115 }, { m: 'Jun', h: 88 }];
 
       area.innerHTML =
@@ -291,7 +295,7 @@
           '<div class="panel"><h3 style="margin-top:0;">🕒 Uazimaji wa Hivi Karibuni</h3><table id="dashLoansTbl"><thead><tr><th>Kitabu</th><th>Aliyeazima</th><th>Tarehe Kurudisha</th><th>Hali</th></tr></thead><tbody>' +
             (activeLoans.slice(0, 6).map(function(l) {
               const isLate = l.due_date && l.due_date < todayIso;
-              return '<tr><td><b>' + l.book + '</b></td><td>' + l.student_name + '</td><td>' + (l.due_date || '-') + '</td><td><span class="' + (isLate ? 'badge-late' : 'badge-ok') + '">' + (isLate ? 'Imechelewa' : 'Kwa Wakati') + '</span></td></tr>';
+              return '<tr><td><b>' + l.book + '</b></td><td>${l.student_name}</td><td>${l.due_date || '-'}</td><td><span class="' + (isLate ? 'badge-late' : 'badge-ok') + '">' + (isLate ? 'Imechelewa' : 'Kwa Wakati') + '</span></td></tr>';
             }).join('') || '<tr><td colspan="4">Hakuna vitabu vilivyoazimwa sasa.</td></tr>') +
           '</tbody></table></div>' +
         '</div>';
@@ -481,27 +485,20 @@
       return;
     }
 
-    if (tab === 'reports') {
-      const books = safeReadLib('library_books'), loans = safeReadLib('library_loans'), members = getUnifiedLibMembers(), todayIso = new Date().toISOString().slice(0, 10);
-      const totalBooks = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
-      const activeLoans = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); });
-      const overdueLoans = activeLoans.filter(function(l) { return l.due_date && l.due_date < todayIso; });
-      const totalFinesDue = overdueLoans.reduce(function(s, l) { return s + (Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) * cfg.fine_per_day); }, 0);
-
+    if (tab === 'reports20' || tab === 'reports') {
       area.innerHTML =
-        '<div class="panel no-print"><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          '<button type="button" class="btn btn-green" onclick="downloadLibraryReportCsv()">⬇️ Pakua CSV</button>' +
-          '<button type="button" id="dlBtnLibRep" class="btn b-purple" onclick="downloadLibDirectPdf(\'libMainReportPrint\',\'Ripoti_Kuu_Maktaba\',\'dlBtnLibRep\')">💾 Pakua PDF</button>' +
-          '<button type="button" class="btn btn-blue" onclick="printDiv(\'libMainReportPrint\')">🖨️ Print A4</button>' +
-        '</div></div>' +
-        '<div id="libMainReportPrint" class="lib-a4-doc">' +
-          '<div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;"><h3 style="margin:0;">📊 Ripoti Kuu ya Maktaba — Shule ya Sekondari Sangabuye</h3><small>Kaulimbiu: “Elimu Kwa Ukombozi” | S.L.P 11898, Ilemela - Mwanza</small></div>' +
-          '<p><b>Jumla ya Vitabu:</b> ' + totalBooks + ' &nbsp;|&nbsp; <b>Vilivyoazimwa:</b> ' + activeLoans.length + ' &nbsp;|&nbsp; <b>Faini Zinazodaiwa:</b> TZS ' + totalFinesDue.toLocaleString() + ' &nbsp;|&nbsp; <b>Wanachama:</b> ' + members.length + '</p>' +
-          '<h4>⚠️ Orodha ya Vitabu Vilivyocheleweshwa</h4><table><thead><tr><th>ID</th><th>Msomaji</th><th>Kitabu</th><th>Tarehe Kurudisha</th><th>Faini (TZS)</th></tr></thead><tbody>' +
-          (overdueLoans.map(function(l) { const d = Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)); return '<tr><td>' + (l.tx_id || l.id) + '</td><td><b>' + l.student_name + '</b></td><td>' + l.book + '</td><td>' + l.due_date + '</td><td><b>' + (d * cfg.fine_per_day).toLocaleString() + '</b></td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna vitabu vilivyocheleweshwa.</td></tr>') +
-          '</tbody></table><h4 style="margin-top:14px;">📚 Muhtasari wa Katalogi ya Vitabu</h4><table><thead><tr><th>Barcode</th><th>Jina la Kitabu</th><th>Kategoria</th><th>Rafu</th><th>Jumla</th><th>Zilizopo</th></tr></thead><tbody>' +
-          (books.map(function(b) { return '<tr><td>' + b.barcode + '</td><td><b>' + b.title + '</b></td><td>' + b.category + '</td><td>' + b.shelf + '</td><td>' + b.total_copies + '</td><td><b>' + b.available_copies + '</b></td></tr>'; }).join('') || '<tr><td colspan="6">Hakuna vitabu bado.</td></tr>') +
-          '</tbody></table></div>';
+        '<div class="panel no-print" style="border-left:5px solid #1d4ed8;">' +
+          '<h3>📑 13. Ripoti 20 za Maktaba & Orodha (Chuja kwa Range, Kidato & Tafuta — A4 / PDF)</h3>' +
+          '<div class="grid-form-3" style="margin-bottom:8px;">' +
+            '<div><label style="font-size:11px;font-weight:bold;">Chagua Ripoti / Orodha (1 - 20):</label><select id="libR20Select" onchange="renderLib20ReportDoc()">' + LIB_REPORTS_20.map(function(r) { return '<option value="' + r.id + '">' + r.title + '</option>'; }).join('') + '</select></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Kipindi (Preset):</label><select id="libR20Preset" onchange="applyLibR20Preset();renderLib20ReportDoc();"><option value="ALL">Muda Wote</option><option value="TODAY">Leo</option><option value="MONTH">Mwezi Huu</option><option value="TERM1">Muhula I (Jan–Jun)</option><option value="TERM2">Muhula II (Jul–Des)</option><option value="YEAR">Mwaka Mzima</option></select></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Kidato / Idara:</label><select id="libR20Class" onchange="renderLib20ReportDoc()"><option value="ALL">Wote (Wanafunzi & Walimu)</option><option value="Form 1">Form 1</option><option value="Form 2">Form 2</option><option value="Form 3">Form 3</option><option value="Form 4">Form 4</option><option value="Form 5">Form 5</option><option value="Form 6">Form 6</option><option value="Teacher">Walimu (Teachers)</option></select></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Kuanzia Tarehe:</label><input type="date" id="libR20Start" onchange="renderLib20ReportDoc()"></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Hadi Tarehe:</label><input type="date" id="libR20End" onchange="renderLib20ReportDoc()"></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">🔍 Tafuta Jina/Kitabu:</label><input type="text" id="libR20Query" oninput="renderLib20ReportDoc()" placeholder="Andika jina, barcode..."></div>' +
+          '</div>' +
+        '</div><div id="libR20PreviewArea"></div>';
+      renderLib20ReportDoc();
       return;
     }
 
@@ -785,7 +782,6 @@
     const prof = getLibProfile();
     const noteHtml = document.getElementById('libClrNoteWord')?.innerHTML || (isClear ? 'Hana deni la kitabu.' : 'Anadaiwa vitabu.');
 
-    // Hifadhi saini ya Maktaba kwenye jedwali la pamoja la Clearance (student_clearances)
     const allClr = safeReadLib('student_clearances');
     const idx = allClr.findIndex(function(c) { return (c.student_name || '').toLowerCase() === name.toLowerCase(); });
     const patch = Object.assign({}, idx >= 0 ? allClr[idx] : { id: Date.now() }, {
@@ -829,6 +825,151 @@
     w.document.write('<html><head><title>Library Clearance (' + mode + ')</title></head><body style="' + widthStyle + '">' + html + '</body></html>');
     w.document.close(); w.focus(); setTimeout(function() { w.print(); w.close(); }, 300);
   };
+  const LIB_REPORTS_20 = [
+    { id:1, title:'1. Ripoti Kuu ya Utendaji wa Maktaba (Executive Summary)' },
+    { id:2, title:'2. Katalogi Kamili ya Vitabu Vyote Maktaba (Inventory)' },
+    { id:3, title:'3. Ripoti ya Vitabu Vilivyoazimwa Sasa (Active Loans)' },
+    { id:4, title:'4. Ripoti ya Vitabu Vilivyocheleweshwa (Overdue Books)' },
+    { id:5, title:'5. Ripoti ya Vitabu Vilivyorejeshwa (Returned Books)' },
+    { id:6, title:'6. Ripoti ya Faini za Kuchelewesha Vitabu (Fines Report)' },
+    { id:7, title:'7. Ripoti ya Vitabu Vilivyoisha Nakala Rafuni (Zero Stock)' },
+    { id:8, title:'8. Ripoti ya Wanachama Waliosajiliwa (Wanafunzi & Walimu)' },
+    { id:9, title:'9. Ripoti ya Mahudhurio ya Wasomaji Maktaba (Attendance)' },
+    { id:10, title:'10. Ripoti ya Maombi ya Uhifadhi wa Vitabu (Reservations)' },
+    { id:11, title:'11. Ripoti ya Maktaba Mtandao (E-Books & PDF Resources)' },
+    { id:12, title:'12. Ripoti ya Vifaa vya TEHAMA Maktaba (ICT Inventory)' },
+    { id:13, title:'13. Ripoti ya Hali ya Clearance ya Wanafunzi Maktaba' },
+    { id:14, title:'14. Ripoti ya Mapendekezo ya Vitabu Vipya (Book Requests)' },
+    { id:15, title:'15. Ripoti ya Takwimu za Vitabu Vinavyopendwa Zaidi' },
+    { id:16, title:'16. Orodha ya Wanafunzi Wote (Waliosajiliwa Maktaba & Taaluma)' },
+    { id:17, title:'17. Orodha ya Walimu Wote Wanachama wa Maktaba' },
+    { id:18, title:'18. Orodha ya Vitabu Kwa Kategoria & Rafu (Shelf Directory)' },
+    { id:19, title:'19. Orodha ya Wasomaji Wanaodaiwa Vitabu Kwa Madarasa' },
+    { id:20, title:'20. Orodha ya Vifaa vya TEHAMA Vinavyohitaji Matengenezo' }
+  ];
+
+  window.applyLibR20Preset = function() {
+    const p = document.getElementById('libR20Preset')?.value || 'ALL', now = new Date(), y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), td = now.toISOString().slice(0, 10);
+    const map = { TODAY: [td, td], MONTH: [y + '-' + m + '-01', y + '-' + m + '-31'], TERM1: [y + '-01-01', y + '-06-30'], TERM2: [y + '-07-01', y + '-12-31'], YEAR: [y + '-01-01', y + '-12-31'] };
+    const pair = map[p] || ['', ''];
+    document.getElementById('libR20Start').value = pair[0];
+    document.getElementById('libR20End').value = pair[1];
+  };
+
+  window.renderLib20ReportDoc = function() {
+    const id = Number(document.getElementById('libR20Select')?.value || 1);
+    const meta = LIB_REPORTS_20.find(function(x) { return x.id === id; }) || LIB_REPORTS_20[0];
+    const fDt = document.getElementById('libR20Start')?.value || '';
+    const tDt = document.getElementById('libR20End')?.value || '';
+    const clsF = (document.getElementById('libR20Class')?.value || 'ALL').toLowerCase();
+    const q = (document.getElementById('libR20Query')?.value || '').trim().toLowerCase();
+    const cfg = getLibSettings();
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    const books = safeReadLib('library_books'), loans = safeReadLib('library_loans'), members = getUnifiedLibMembers();
+    const att = safeReadLib('library_attendance'), res = safeReadLib('library_reservations'), ebooks = safeReadLib('library_ebooks');
+    const ict = safeReadLib('library_ict'), sugs = safeReadLib('library_suggestions'), clrs = safeReadLib('student_clearances');
+
+    const matchDate = function(dt) { const d = String(dt || '').slice(0, 10); return (!fDt || d >= fDt) && (!tDt || d <= tDt); };
+    const matchText = function(obj) { return !q || JSON.stringify(obj).toLowerCase().includes(q); };
+    const matchClass = function(stName) {
+      if (clsF === 'all') return true;
+      const m = members.find(function(x) { return (x.full_name || '').toLowerCase() === String(stName || '').toLowerCase(); });
+      if (!m) return false;
+      if (clsF === 'teacher') return String(m.role || '').toLowerCase().includes('teach');
+      return String(m.class_dept || '').toLowerCase().includes(clsF);
+    };
+    let tblHtml = '';
+    if (id === 1) {
+      const totCp = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
+      const actLn = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha'); }).length;
+      const ovdLn = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha') && l.due_date && l.due_date < todayIso; }).length;
+      tblHtml = '<table><thead><tr><th>Na.</th><th>Kipengele cha Maktaba</th><th>Idadi</th></tr></thead><tbody>' +
+        '<tr><td>1</td><td>Jumla ya Aina za Vitabu (Titles)</td><td><b>' + books.length + '</b></td></tr>' +
+        '<tr><td>2</td><td>Jumla ya Nakala Zote (Total Copies)</td><td><b>' + totCp + '</b></td></tr>' +
+        '<tr><td>3</td><td>Vitabu Vilivyoazimwa Sasa</td><td><b>' + actLn + '</b></td></tr>' +
+        '<tr><td>4</td><td>Vitabu Vilivyocheleweshwa</td><td><b style="color:#dc2626 !important;">' + ovdLn + '</b></td></tr>' +
+        '<tr><td>5</td><td>Wanachama Waliosajiliwa</td><td><b>' + members.length + '</b></td></tr>' +
+        '<tr><td>6</td><td>Nyenzo za Maktaba Mtandao (E-Books)</td><td><b>' + ebooks.length + '</b></td></tr></tbody></table>';
+    } else if (id === 2 || id === 7 || id === 18) {
+      const list = books.filter(function(b) { return (id !== 7 || Number(b.available_copies || 0) <= 0) && matchText(b); })
+        .sort(function(a, b) { return id === 18 ? String(a.shelf || '').localeCompare(String(b.shelf || '')) : 0; });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>Barcode</th><th>Jina la Kitabu</th><th>Mwandishi</th><th>Kategoria</th><th>Rafu</th><th>Jumla</th><th>Zilizopo</th></tr></thead><tbody>' +
+        (list.map(function(b, i) { return '<tr><td>' + (i + 1) + '</td><td>' + b.barcode + '</td><td><b>' + b.title + '</b></td><td>' + (b.author || '-') + '</td><td>' + b.category + '</td><td><b>' + b.shelf + '</b></td><td>' + b.total_copies + '</td><td><b>' + b.available_copies + '</b></td></tr>'; }).join('') || '<tr><td colspan="8">Hakuna rekodi.</td></tr>') + '</tbody></table>';
+    } else if (id === 3 || id === 4 || id === 5 || id === 6 || id === 19) {
+      const list = loans.filter(function(l) {
+        const ret = String(l.status || '').includes('Amerudisha');
+        const late = !ret && l.due_date && l.due_date < todayIso;
+        const okTab = (id === 3 || id === 19) ? !ret : (id === 4 ? late : (id === 5 ? ret : (late || Number(l.fine_paid || 0) > 0)));
+        return okTab && matchDate(l.due_date || l.created_at) && matchClass(l.student_name) && matchText(l);
+      });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>ID</th><th>Msomaji</th><th>Darasa/Idara</th><th>Kitabu</th><th>Tarehe Kurudisha</th><th>Faini (TZS)</th><th>Hali</th></tr></thead><tbody>' +
+        (list.map(function(l, i) {
+          const late = !String(l.status || '').includes('Amerudisha') && l.due_date && l.due_date < todayIso;
+          const fine = late ? Math.max(1, Math.floor((new Date(todayIso) - new Date(l.due_date)) / 86400000)) * cfg.fine_per_day : Number(l.fine_paid || 0);
+          const m = members.find(function(x) { return (x.full_name || '').toLowerCase() === String(l.student_name || '').toLowerCase(); });
+          return '<tr><td>' + (i + 1) + '</td><td>' + (l.tx_id || l.id) + '</td><td><b>' + l.student_name + '</b></td><td>' + (m ? m.class_dept : '-') + '</td><td>' + l.book + '</td><td>' + (l.due_date || '-') + '</td><td><b>' + fine.toLocaleString() + '</b></td><td>' + l.status + '</td></tr>';
+        }).join('') || '<tr><td colspan="8">Hakuna rekodi.</td></tr>') + '</tbody></table>';
+    } else if (id === 8 || id === 16 || id === 17) {
+      const list = members.filter(function(m) {
+        const isTc = String(m.role || '').toLowerCase().includes('teach');
+        const okRole = id === 8 ? true : (id === 16 ? !isTc : isTc);
+        return okRole && matchClass(m.full_name) && matchText(m);
+      });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>ID</th><th>Jina Kamili</th><th>Nafasi</th><th>Darasa / Idara</th></tr></thead><tbody>' +
+        (list.map(function(m, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + m.member_id + '</b></td><td><b>' + m.full_name + '</b></td><td>' + m.role + '</td><td>' + m.class_dept + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna wanachama.</td></tr>') + '</tbody></table>';
+    } else if (id === 9) {
+      const list = att.filter(function(a) { return matchDate(a.created_at) && matchClass(a.name) && matchText(a); });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>Muda</th><th>Jina</th><th>Sababu</th></tr></thead><tbody>' +
+        (list.map(function(a, i) { return '<tr><td>' + (i + 1) + '</td><td>' + a.created_at + '</td><td><b>' + a.name + '</b></td><td>' + a.purpose + '</td></tr>'; }).join('') || '<tr><td colspan="4">Hakuna mahudhurio.</td></tr>') + '</tbody></table>';
+    } else if (id === 10) {
+      const list = res.filter(function(r) { return matchDate(r.created_at) && matchText(r); });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>ID</th><th>Barcode</th><th>Kitabu</th><th>Aliyeomba</th><th>Hali</th></tr></thead><tbody>' +
+        (list.map(function(r, i) { return '<tr><td>' + (i + 1) + '</td><td>' + (r.res_id || r.id) + '</td><td>' + r.barcode + '</td><td><b>' + r.book_title + '</b></td><td>' + r.requester + '</td><td>' + r.status + '</td></tr>'; }).join('') || '<tr><td colspan="6">Hakuna maombi.</td></tr>') + '</tbody></table>';
+    } else if (id === 11) {
+      const list = ebooks.filter(matchText);
+      tblHtml = '<table><thead><tr><th>Na.</th><th>ID</th><th>Jina la Nyenzo</th><th>Aina</th><th>Somo</th></tr></thead><tbody>' +
+        (list.map(function(e, i) { return '<tr><td>' + (i + 1) + '</td><td>' + (e.eb_id || e.id) + '</td><td><b>' + e.title + '</b></td><td>' + e.res_type + '</td><td>' + e.subject + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna E-Books.</td></tr>') + '</tbody></table>';
+    } else if (id === 12 || id === 20) {
+      const list = ict.filter(function(x) { return (id !== 20 || String(x.status || '').toLowerCase().includes('matengenezo')) && matchText(x); });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>Kifaa</th><th>Namba / Serial</th><th>Hali</th></tr></thead><tbody>' +
+        (list.map(function(x, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + x.name + '</b></td><td>' + x.code + '</td><td><b>' + x.status + '</b></td></tr>'; }).join('') || '<tr><td colspan="4">Hakuna vifaa.</td></tr>') + '</tbody></table>';
+    } else if (id === 13) {
+      const list = clrs.filter(function(c) { return matchClass(c.student_name) && matchText(c); });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>Mwanafunzi</th><th>Kidato</th><th>Hali ya Maktaba</th><th>Aliyesaini</th></tr></thead><tbody>' +
+        (list.map(function(c, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + c.student_name + '</b></td><td>' + c.class_name + '</td><td><b>' + (c.lib_status || '⏳') + '</b></td><td>' + (c.lib_signed_by || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna rekodi za clearance.</td></tr>') + '</tbody></table>';
+    } else if (id === 14) {
+      const list = sugs.filter(function(s) { return matchDate(s.created_at) && matchText(s); });
+      tblHtml = '<table><thead><tr><th>Na.</th><th>Tarehe</th><th>Kitabu</th><th>Mwandishi / Somo</th><th>Aliyependekeza</th><th>Hali</th></tr></thead><tbody>' +
+        (list.map(function(s, i) { return '<tr><td>' + (i + 1) + '</td><td>' + s.created_at + '</td><td><b>' + s.book_title + '</b></td><td>' + s.author_subject + '</td><td>' + s.suggested_by + '</td><td>' + s.status + '</td></tr>'; }).join('') || '<tr><td colspan="6">Hakuna mapendekezo.</td></tr>') + '</tbody></table>';
+    } else {
+      const cnt = {}; loans.forEach(function(l) { if (l.book) cnt[l.book] = (cnt[l.book] || 0) + 1; });
+      const top = Object.entries(cnt).sort(function(a, b) { return b[1] - a[1]; });
+      tblHtml = '<table><thead><tr><th>Nafasi</th><th>Jina la Kitabu</th><th>Mara Kilichoazimwa</th></tr></thead><tbody>' +
+        (top.map(function(p, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + p[0] + '</b></td><td><b>' + p[1] + '</b></td></tr>'; }).join('') || '<tr><td colspan="3">Hakuna takwimu bado.</td></tr>') + '</tbody></table>';
+    }
+
+    const prof = getLibProfile();
+    const rangeTxt = (fDt || tDt) ? ('Kipindi: ' + (fDt || 'Mwanzo') + ' hadi ' + (tDt || 'Leo')) : 'Kipindi: Muda Wote';
+    document.getElementById('libR20PreviewArea').innerHTML =
+      '<div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;max-width:210mm;margin:8px auto;">' +
+        '<button type="button" id="dlBtnLibR20" class="btn b-blue" onclick="downloadLibDirectPdf(\'libR20DocBox\',\'Ripoti_Maktaba_' + id + '\',\'dlBtnLibR20\')">💾 Pakua PDF</button>' +
+        '<button type="button" class="btn b-green" onclick="printDiv(\'libR20DocBox\')">🖨️ Print A4</button>' +
+      '</div>' +
+      '<div id="libR20DocBox" class="lib-a4-doc">' +
+        '<div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">' +
+          '<b>JAMHURI YA MUUNGANO WA TANZANIA • HALMASHAURI YA MANISPAA YA ILEMELA</b><br>' +
+          '<h3 style="margin:2px 0;">SHULE YA SEKONDARI SANGABUYE — OFISI YA MAKTABA</h3>' +
+          '<small>S.L.P 11898, Ilemela - Mwanza | ' + rangeTxt + '</small>' +
+        '</div>' +
+        '<h4 style="text-align:center;text-decoration:underline;">' + meta.title.toUpperCase() + '</h4>' +
+        tblHtml +
+        '<div style="margin-top:20px;display:flex;justify-content:space-between;font-size:11.5px;border-top:1px solid #cbd5e1;padding-top:8px;">' +
+          '<div><b>Mkutubi:</b> ' + prof.full_name + '<br>Sahihi: ______________________</div>' +
+          '<div><b>Tarehe:</b> ' + todayIso + '<br>Muhuri wa Maktaba: ____________</div>' +
+        '</div>' +
+      '</div>';
+  };
   window.renderLibraryIdCards = function() {
     const pick = document.getElementById('idMemberPick')?.value || 'ALL';
     let members = getUnifiedLibMembers();
@@ -845,16 +986,6 @@
         '<small style="font-size:10.5px;color:#475569;">“Elimu Kwa Ukombozi” | Ilemela - Mwanza</small>' +
       '</div>';
     }).join('') || '<p>Hakuna wanachama bado.</p>';
-  };
-
-  window.downloadLibraryReportCsv = function() {
-    const books = safeReadLib('library_books');
-    let csv = "Barcode,Jina la Kitabu,Mwandishi,Kategoria,Rafu,Jumla,Zilizopo\n";
-    books.forEach(function(b) { csv += '"' + b.barcode + '","' + b.title + '","' + b.author + '","' + b.category + '","' + b.shelf + '",' + b.total_copies + ',' + b.available_copies + '\n'; });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'Ripoti_Kuu_Maktaba_Sangabuye.csv';
-    document.body.appendChild(a); a.click(); setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 800);
   };
 
   window.printDiv = function(id) {
