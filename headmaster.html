@@ -3,1364 +3,1148 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ofisi ya Mkuu wa Shule (Headmaster v9.0) | Sangabuye SIS</title>
+  <title>Ofisi ya Mkuu wa Shule (Headmaster v10.0) | Sangabuye SIS</title>
   <script src="core.js?v=7.5"></script>
-  <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { margin: 0; background: #f1f5f9; display: flex; min-height: 100vh; color: #1e293b; overflow-x: hidden; }
-    .sidebar { width: 265px; flex-shrink: 0; background: #0f294a; color: white; display: flex; flex-direction: column; padding: 14px 10px; overflow-y: auto; transition: all 0.25s ease; }
-    .sidebar.collapsed { width: 0; padding: 0; overflow: hidden; }
-    .sidebar h2 { font-size: 16px; margin: 0 0 2px; color: #fde68a; text-align: center; }
-    .sidebar p { font-size: 11px; text-align: center; color: #cbd5e1; margin: 0 0 12px; }
-    .menu-btn { background: transparent; border: none; color: #e2e8f0; text-align: left; padding: 7.5px 11px; border-radius: 7px; cursor: pointer; font-size: 12.2px; margin-bottom: 3px; width: 100%; }
-    .menu-btn:hover, .menu-btn.active { background: #1d4ed8; color: white; font-weight: bold; }
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-x: hidden; }
-    .topbar { background: white; padding: 11px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    .content { padding: 18px; min-width: 0; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #1d4ed8; }
-    .card h4 { margin: 0 0 5px; font-size: 11px; color: #64748b; text-transform: uppercase; }
-    .card .val { font-size: 18px; font-weight: bold; color: #0f294a; }
-    .panel { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 16px; overflow-x: auto; max-width: 100%; }
-    input, select, textarea { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; width: 100%; min-width: 0; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-    th, td { padding: 7px 8px; border: 1px solid #e2e8f0; text-align: left; }
-    th { background: #f8fafc; color: #0f294a; }
-    .btn { padding: 7px 11px; border: none; border-radius: 6px; cursor: pointer; font-size: 11.5px; font-weight: bold; }
-    .btn-green { background: #059669; color: white; }
-    .btn-blue { background: #1d4ed8; color: white; }
-    .btn-amber { background: #d97706; color: white; }
-    .btn-red { background: #dc2626; color: white; }
-    #hmMenuToggle { background: #0f294a; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
-         <style>
-        @media print {
-          body * { display: none !important; }
-          #hmProcMinutesPrintArea, #hmPrintableMinutesSheet, #hmPrintableMinutesSheet * {
-            display: revert !important;
-            visibility: visible !important;
-          }
-          #hmPrintableMinutesSheet {
-            position: static !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 !important;
-            padding: 6mm !important;
-            border: none !important;
-            box-shadow: none !important;
-            font-size: 11.5px !important;
-          }
-          .no-print-min { display: none !important; }
-          #hmSignatureStampRow {
-            display: flex !important;
-            justify-content: space-between !important;
-            align-items: flex-end !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-            margin-top: 16px !important;
-          }
-          #hmSignatureStampRow > div { display: block !important; width: 46% !important; }
-          #hmStampRenderSlot[style*="block"], #deputyStampRenderSlot[style*="block"] { display: block !important; }
-          #hmStampRenderSlot[style*="none"], #deputyStampRenderSlot[style*="none"] { display: none !important; }
-          @page { size: A4 portrait; margin: 8mm; }
-        }
-      </style>
-
-</head>
   <script src="backup_manager.js"></script>
-  <script src="clearance_widget.js"></script>
   <script src="auto_translator.js"></script>
-
-
+  <script src="https://cloudflare.com"></script>
+  <style>
+    :root { --bg-main:#eef3f9; --bg-card:#ffffff; --bg-soft:#f8fafc; --text-main:#1e293b; --text-muted:#475569; --border-soft:#cbd5e1; --navy:#0f294a; }
+    body.dark-eye { --bg-main:#0b1120; --bg-card:#111827; --bg-soft:#1e293b; --text-main:#f1f5f9; --text-muted:#cbd5e1; --border-soft:#334155; }
+    * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+    body { margin:0; background:var(--bg-main); color:var(--text-main); display:flex; flex-direction:column; min-height:100vh; overflow-x:hidden; }
+    .topbar { background:linear-gradient(90deg,#0f294a,#065f46); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; z-index:1000; flex-wrap:wrap; }
+    .burger-btn { background:rgba(255,255,255,0.18); border:1.5px solid rgba(255,255,255,0.4); color:#fff; font-size:20px; padding:4px 11px; border-radius:7px; cursor:pointer; font-weight:bold; }
+    .layout-shell { display:flex; flex:1; min-height:calc(100vh - 52px); }
+    .sidebar { width:278px; background:linear-gradient(180deg,#0a1d37,#064e3b); color:#f8fafc; display:flex; flex-direction:column; flex-shrink:0; transition:0.25s; }
+    .sidebar.collapsed { width:0; overflow:hidden; }
+    .sb-profile { padding:14px 12px; text-align:center; background:rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.12); cursor:pointer; }
+    .sb-profile img { width:64px; height:64px; border-radius:50%; object-fit:cover; border:3px solid #fde68a; background:#fff; }
+    .sb-menu { padding:8px; display:flex; flex-direction:column; gap:5px; overflow-y:auto; }
+    .main-part-btn { width:100%; text-align:left; padding:9px 11px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.08); border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+    .main-part-btn:hover { background:rgba(255,255,255,0.16); }
+    .sub-part-group { display:none; flex-direction:column; gap:2px; padding-left:10px; border-left:2px solid #fde68a; margin:2px 0 4px 6px; }
+    .sub-part-group.open { display:flex; }
+    .menu-btn { width:100%; text-align:left; padding:7.5px 10px; border:none; background:transparent; border-radius:7px; font-weight:600; font-size:11.8px; cursor:pointer; color:#e2e8f0; }
+    .menu-btn:hover { background:rgba(255,255,255,0.12); }
+    .menu-btn.active { background:linear-gradient(90deg,#1d4ed8,#059669); color:#fff; }
+    .main-content { flex:1; padding:16px; overflow-x:hidden; width:100%; min-width:0; }
+    .wrap { max-width:1180px; margin:0 auto; }
+    .card, .panel { background:var(--bg-card); border:1px solid var(--border-soft); padding:15px; border-radius:12px; margin-bottom:14px; overflow-x:auto; max-width:100%; }
+    .card h3, .panel h3 { margin:0 0 10px; color:#0f294a; font-size:15px; }
+    body.dark-eye .card h3, body.dark-eye .panel h3 { color:#fde68a; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px; }
+    .kpi { background:var(--bg-card); border:1px solid var(--border-soft); padding:12px; border-radius:11px; border-left:5px solid #1d4ed8; }
+    .kpi small { color:var(--text-muted); font-weight:700; font-size:10.5px; text-transform:uppercase; }
+    .kpi .val { margin:4px 0 0; font-size:19px; font-weight:800; }
+    .grid-form-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:9px; }
+    input,select,textarea { width:100%; padding:8px 10px; border:1.5px solid var(--border-soft); border-radius:8px; font-size:12.5px; background:var(--bg-soft); color:var(--text-main); }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
+    th,td { border:1px solid var(--border-soft); padding:7px 8px; text-align:left; }
+    th { background:#0f294a; color:#fff; }
+    .btn { padding:7px 11px; border:none; border-radius:8px; font-weight:700; font-size:11.8px; cursor:pointer; color:#fff; }
+    .btn-blue,.b-blue{background:#1d4ed8;} .btn-green,.b-green{background:#059669;} .btn-amber,.b-amber{background:#d97706;} .btn-red,.b-red{background:#dc2626;} .btn-purple,.b-purple{background:#7c3aed;}
+    .word-toolbar { display:flex; gap:4px; flex-wrap:wrap; background:var(--bg-soft); border:1.5px solid var(--border-soft); border-bottom:none; padding:6px; border-radius:8px 8px 0 0; }
+    .word-toolbar button { background:var(--bg-card); border:1px solid var(--border-soft); padding:4px 7px; border-radius:5px; cursor:pointer; font-size:11.5px; color:var(--text-main); font-weight:700; }
+    .word-toolbar select { width:auto; padding:3px 6px; font-size:11px; }
+    .word-editor { min-height:95px; border:1.5px solid var(--border-soft); padding:10px; border-radius:0 0 8px 8px; background:var(--bg-card); color:var(--text-main); font-size:13px; outline:none; }
+    .hm-a4-doc { background:#fff !important; border:1px solid #94a3b8; padding:14mm 16mm; max-width:210mm; min-height:282mm; margin:12px auto; font-family:'Times New Roman',Georgia,serif !important; color:#000 !important; font-size:11.5pt; line-height:1.45; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; }
+    .hm-a4-doc * { font-family:'Times New Roman',Georgia,serif !important; color:#000 !important; }
+    .hostel-a4, .hostel-a4 * { font-family:'Segoe UI',Arial,sans-serif !important; color:#1e293b !important; }
+    .hostel-a4 { background:#fff !important; border:1px solid #cbd5e1; border-top:6px solid #1b5e54; padding:12mm 14mm; max-width:210mm; margin:12px auto; font-size:10.5pt; line-height:1.4; page-break-after:always; }
+    .hostel-sec-bar { background:#d9ebe7 !important; border-left:4px solid #1b5e54 !important; color:#134e4a !important; font-weight:700; padding:5px 9px; margin:10px 0 5px; font-size:10pt; text-transform:uppercase; }
+    .hostel-a4 table { min-width:100%; margin-top:4px; font-size:9.5pt; }
+    .hostel-a4 table th { background:#e6f2ef !important; color:#134e4a !important; border:1px solid #cbd5e1 !important; padding:5px 7px; }
+    .hostel-a4 table td { border:1px solid #cbd5e1 !important; padding:5px 7px; background:#fff !important; }
+    .hm-stamp-box { border:2.5px solid #3730a3 !important; padding:5px 12px; color:#3730a3 !important; font-family:'Courier New',monospace !important; font-weight:bold; font-size:9.5pt; line-height:1.2; text-align:center; transform:rotate(-1.5deg); }
+    body.hide-hm-stamp .hm-stamp-slot { display:none !important; }
+    body.dark-eye .card, body.dark-eye .panel, body.dark-eye .kpi { background:#111827 !important; color:#f1f5f9 !important; border-color:#334155 !important; }
+    body.dark-eye input, body.dark-eye select, body.dark-eye textarea, body.dark-eye .word-editor { background:#1e293b !important; color:#f8fafc !important; border-color:#475569 !important; }
+    body.dark-eye td { border-color:#334155 !important; color:#f1f5f9 !important; }
+    @media (max-width:768px) { .sidebar{position:fixed;top:52px;bottom:0;left:0;z-index:999;width:270px;} .sidebar.collapsed{transform:translateX(-100%);width:270px;} .main-content{padding:10px;} .hm-a4-doc,.hostel-a4{padding:9mm;} }
+    @media print { .topbar,.sidebar,.no-print,.no-print-min{display:none !important;} body{background:#fff !important;display:block;} .hm-a4-doc,.hostel-a4{border:none;margin:0;padding:8mm 10mm;width:100%;} @page{size:A4 portrait;margin:6mm;} }
+  </style>
+</head>
 <body>
-<div class="sidebar" id="hmSidebar">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-    <h2 style="flex:1;">MKUU WA SHULE</h2>
-    <button type="button" onclick="toggleHmSidebar()" style="background:transparent;border:none;color:#cbd5e1;font-size:16px;cursor:pointer;">✖</button>
-  </div>
-  <p>Ilemela MC | Sangabuye Sec</p>
-  <button type="button" class="menu-btn active" onclick="openTab('overview', this)">📊 1. Muhtasari Mkuu wa Shule</button>
-  <button type="button" class="menu-btn" onclick="openTab('vouchers', this)">💸 2. Idhinisha Vocha za FFARS</button>
-  <button type="button" class="menu-btn" onclick="openTab('procurement', this)">🤝 3. Idhinisha Manunuzi</button>
-  <button type="button" class="menu-btn" onclick="openTab('payroll_audit', this)">💼 4. Pre-Audit ya Mishahara</button>
-  <button type="button" class="menu-btn" onclick="openTab('unlock_req', this)">🔓 5. Maombi ya Kufungua Hesabu</button>
-  <button type="button" class="menu-btn" onclick="openTab('lib_settings', this)">📚 6. Mipangilio ya Maktaba</button>
-  <button type="button" class="menu-btn" onclick="openTab('academics_info', this)">🎓 7. Taaluma & Matangazo</button>
-  <button type="button" class="menu-btn" onclick="openTab('audit_trail', this)">🛡️ 8. Kumbukumbu za Ukaguzi</button>
-  <button type="button" class="menu-btn" onclick="openTab('tod_reports', this)">📋 9. Ripoti za Mwalimu wa Zamu</button>
-  <button type="button" class="menu-btn" onclick="openTab('staff_leaves', this)">🏖️ 10. Ruhusa za Walimu & Kikasha</button>
-  <button type="button" class="menu-btn" onclick="openTab('discipline_hm', this)">⚖️ 11. Nidhamu & Kamati</button>
-  <button type="button" class="menu-btn" onclick="openTab('staff_reset', this)">👥 12. Watumishi & Futa Data</button>
-</div>
-
-<div class="main">
   <div class="topbar">
-    <div style="display:flex; align-items:center; gap:8px;">
-      <button type="button" id="hmMenuToggle" onclick="toggleHmSidebar()" title="Fungua/Funga Menyu">☰</button>
-      <strong id="tabTitle">📊 1. Muhtasari Mkuu wa Shule</strong> <span id="syncTime" style="font-size:11px; color:#059669;"></span>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="burger-btn" onclick="toggleHmSidebar()">☰</button>
+      <strong style="font-size:14px;">🏛️ OFISI YA MKUU WA SHULE — SANGABUYE</strong>
+      <span id="syncTime" style="font-size:11.5px;color:#86efac;font-weight:700;"></span>
     </div>
-    <div style="display:flex; gap:8px; align-items:center; flex:1; max-width:440px; min-width:200px;">
-      <input type="text" id="globalHmSearch" onkeyup="filterHmTables(this.value)" placeholder="🔍 Tafuta vocha, mwalimu, mwanafunzi, ripoti...">
-      <button type="button" class="btn btn-blue" style="white-space:nowrap;" onclick="refreshHmNow()">🔄 Refresh</button>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <button type="button" id="hmThemeBtn" class="btn" style="background:#334155;" onclick="toggleHmEyeMode()">🌙 Usiku</button>
+      <button type="button" class="btn b-green" onclick="refreshHmNow()">🔄 Sync Cloud</button>
+      <button type="button" class="btn b-blue" onclick="goBackPrevHm()">⬅️ Rudi</button>
+      <button type="button" class="btn b-amber" onclick="SGB.logout()">🚪 Logout</button>
     </div>
   </div>
-  <div class="content" id="viewArea"></div>
-</div>
-<script>
-  const user = SGB.requireRole(['headmaster', 'super_admin', 'director']);
-  SGB.startSessionTimer();
 
-  const myHmName = user ? (user.full_name || user.username || 'Mkuu wa Shule') : 'Mkuu wa Shule';
+  <div class="layout-shell">
+    <aside class="sidebar" id="hmSidebar">
+      <div class="sb-profile" onclick="openTab('profile', document.getElementById('hmProfBtn'))">
+        <img id="hmAvatarImg" src="shule2.jpg" alt="Profile">
+        <div style="font-weight:700;font-size:13px;color:#fde68a;margin-top:4px;" id="hmUserName">Mkuu wa Shule</div>
+        <div style="font-size:11px;color:#cbd5e1;" id="hmUserRole">Headmaster | Sangabuye Sec</div>
+      </div>
+
+      <nav class="sb-menu">
+        <button type="button" class="menu-btn active" onclick="openTab('overview', this)">📊 1. Muhtasari Mkuu wa Shule</button>
+
+        <button type="button" class="main-part-btn" onclick="toggleHmSubMenu('grpFin', this)"><span>💸 A. Fedha, Manunuzi & Mishahara</span><span>▾</span></button>
+        <div id="grpFin" class="sub-part-group open">
+          <button type="button" class="menu-btn" onclick="openTab('vouchers', this)">💸 2. Idhinisha Vocha za FFARS</button>
+          <button type="button" class="menu-btn" onclick="openTab('procurement', this)">🤝 3. Idhinisha Manunuzi (A4)</button>
+          <button type="button" class="menu-btn" onclick="openTab('payroll_audit', this)">💼 4. Pre-Audit ya Mishahara</button>
+          <button type="button" class="menu-btn" onclick="openTab('unlock_req', this)">🔓 5. Maombi ya Kufungua Hesabu</button>
+        </div>
+
+        <button type="button" class="main-part-btn" onclick="toggleHmSubMenu('grpHostelHm', this)"><span>🏠 B. Ripoti za Hostel, Zamu & Nidhamu</span><span>▸</span></button>
+        <div id="grpHostelHm" class="sub-part-group">
+          <button type="button" class="menu-btn" onclick="openTab('hostel_hm_inbox', this)">🏠 6. Ripoti za Hostel (A4 / PDF)</button>
+          <button type="button" class="menu-btn" onclick="openTab('tod_reports', this)">📋 7. Ripoti za Mwalimu wa Zamu</button>
+          <button type="button" class="menu-btn" onclick="openTab('discipline_hm', this)">⚖️ 8. Nidhamu & Kamati</button>
+          <button type="button" class="menu-btn" onclick="openTab('hm_clearance', this)">🎓 9. Saini ya Clearance (Mkuu - A4)</button>
+        </div>
+
+        <button type="button" class="main-part-btn" onclick="toggleHmSubMenu('grpAdminHm', this)"><span>✉️ C. Barua Rasmi, Taaluma & Maktaba</span><span>▸</span></button>
+        <div id="grpAdminHm" class="sub-part-group">
+          <button type="button" class="menu-btn" onclick="openTab('hm_letters', this)">✉️ 10. Andika Barua Rasmi (A4 / PDF)</button>
+          <button type="button" class="menu-btn" onclick="openTab('academics_info', this)">🎓 11. Taaluma & Matangazo</button>
+          <button type="button" class="menu-btn" onclick="openTab('lib_settings', this)">📚 12. Mipangilio ya Maktaba</button>
+          <button type="button" class="menu-btn" onclick="openTab('staff_leaves', this)">🏖️ 13. Ruhusa za Walimu & Kikasha</button>
+          <button type="button" class="menu-btn" onclick="openTab('audit_trail', this)">🛡️ 14. Kumbukumbu za Ukaguzi</button>
+          <button type="button" class="menu-btn" onclick="openTab('staff_reset', this)">👥 15. Watumishi & Futa Data</button>
+        </div>
+
+        <button type="button" id="hmProfBtn" class="menu-btn" onclick="openTab('profile', this)">👤 16. Wasifu & Picha Yangu</button>
+      </nav>
+    </aside>
+
+    <main class="main-content"><div class="wrap" id="viewArea"></div></main>
+  </div>
+<script>
+  const user = (typeof SGB !== 'undefined' && SGB.requireRole) ? SGB.requireRole(['headmaster', 'super_admin', 'director']) : { username:'headmaster', full_name:'Mkuu wa Shule' };
+  if (typeof SGB !== 'undefined' && SGB.startSessionTimer) SGB.startSessionTimer();
+
   let currentHmTab = 'overview';
 
-  window.toggleHmSidebar = function() {
-    const sb = document.getElementById('hmSidebar');
-    if (!sb) return;
-    if (window.innerWidth <= 900) sb.classList.toggle('open');
-    else sb.classList.toggle('collapsed');
+  function getHmProfile() {
+    const key = 'sgb_hm_profile_' + ((user && user.username) || 'headmaster');
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+    return {
+      full_name: (saved && saved.full_name) || (user && (user.full_name || user.username)) || 'Gervas Mgumba',
+      title: (saved && saved.title) || 'MKUU WA SHULE',
+      phone: (saved && saved.phone) || '+255 784 755 173',
+      email: (saved && saved.email) || 'gervasmgumba@gmail.com',
+      photo: (saved && saved.photo) || 'shule2.jpg'
+    };
+  }
+
+  function refreshHmBadge() {
+    const p = getHmProfile();
+    if (document.getElementById('hmAvatarImg')) document.getElementById('hmAvatarImg').src = p.photo || 'shule2.jpg';
+    if (document.getElementById('hmUserName')) document.getElementById('hmUserName').innerText = p.full_name;
+    if (document.getElementById('hmUserRole')) document.getElementById('hmUserRole').innerText = p.title + ' | Sangabuye Sec';
+  }
+
+  window.toggleHmSidebar = function() { document.getElementById('hmSidebar')?.classList.toggle('collapsed'); };
+  window.toggleHmSubMenu = function(grpId, btn) {
+    const el = document.getElementById(grpId);
+    if (!el) return;
+    const isOpen = el.classList.toggle('open');
+    const arrow = btn.querySelector('span:last-child');
+    if (arrow) arrow.innerText = isOpen ? '▾' : '▸';
   };
+
+  window.toggleHmEyeMode = function() {
+    const next = !(localStorage.getItem('sgb_hm_dark') === '1');
+    localStorage.setItem('sgb_hm_dark', next ? '1' : '0');
+    document.body.classList.toggle('dark-eye', next);
+    const b1 = document.getElementById('hmThemeBtn');
+    const b2 = document.getElementById('hmCoreBarThemeBtn');
+    if (b1) b1.innerHTML = next ? '☀️ Mchana' : '🌙 Usiku';
+    if (b2) b2.innerHTML = next ? '☀️ Mchana' : '🌙 Usiku';
+  };
+
+  function safeReadHm(tbl) {
+    let arr = (typeof SGB !== 'undefined' && SGB.select) ? SGB.select(tbl) : [];
+    if (!Array.isArray(arr) || !arr.length) { try { arr = JSON.parse(localStorage.getItem('sgb_' + tbl) || '[]'); } catch (e) { arr = []; } }
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function getHmAcademicStudents() {
+    const map = {};
+    safeReadHm('academic_students').forEach(function(s) {
+      const k = (s.full_name || '').trim().toLowerCase();
+      if (k) map[k] = { full_name: s.full_name.trim(), class_name: s.class_name || s.form || 'Form 1A', prem_no: s.prem_no || '-', gender: s.gender || '-' };
+    });
+    return Object.values(map).sort(function(a, b) { return a.full_name.localeCompare(b.full_name); });
+  }
 
   async function saveTablePermanent(table, arr) {
     localStorage.setItem('sgb_' + table, JSON.stringify(arr));
-    if (SGB.forceReplaceCloud) await SGB.forceReplaceCloud(table, arr);
-    else if (SGB.pushToCloud) await SGB.pushToCloud(table);
+    if (typeof SGB !== 'undefined' && SGB.forceReplaceCloud) await SGB.forceReplaceCloud(table, arr);
+    else if (typeof SGB !== 'undefined' && SGB.pushToCloud) await SGB.pushToCloud(table);
   }
 
+  function renderHmWordBox(editorId, defaultHtml, minH) {
+    return '<div><div class="word-toolbar no-print">' +
+      '<button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'undo\')">↩️</button><button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'redo\')">↪️</button>' +
+      '<select onchange="hmWordVal(\'' + editorId + '\',\'fontName\',this.value)"><option value="Times New Roman">Times New Roman</option><option value="Arial">Arial</option><option value="Segoe UI">Segoe UI</option></select>' +
+      '<select onchange="hmWordVal(\'' + editorId + '\',\'fontSize\',this.value)"><option value="3">12pt</option><option value="2">10pt</option><option value="4">14pt</option></select>' +
+      '<button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'bold\')"><b>B</b></button><button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'italic\')"><i>I</i></button><button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'underline\')"><u>U</u></button>' +
+      '<button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'insertOrderedList\')">1. Orodha</button><button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'insertUnorderedList\')">• Vitone</button>' +
+      '<button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'justifyLeft\')">⬅</button><button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'justifyCenter\')">↔</button><button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'justifyFull\')">☰</button>' +
+      '<input type="color" onchange="hmWordVal(\'' + editorId + '\',\'foreColor\',this.value)" value="#000000" style="width:24px;height:22px;padding:0;">' +
+      '<button type="button" onclick="hmWordCmd(\'' + editorId + '\',\'removeFormat\')">🧹</button>' +
+      '</div><div id="' + editorId + '" class="word-editor" style="min-height:' + (minH || 95) + 'px;" contenteditable="true">' + (defaultHtml || '') + '</div></div>';
+  }
+  window.hmWordCmd = function(id, cmd) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, null); } };
+  window.hmWordVal = function(id, cmd, val) { const el = document.getElementById(id); if (el) { el.focus(); document.execCommand(cmd, false, val); } };
+
+  window.toggleHmMainDocStamp = function() {
+    document.body.classList.toggle('hide-hm-stamp');
+    const hidden = document.body.classList.contains('hide-hm-stamp');
+    document.querySelectorAll('.hm-stamp-toggle-btn').forEach(function(b) { b.innerText = hidden ? '🖋️ Weka Muhuri wa Mkuu' : '🚫 Ondoa Muhuri wa Mkuu'; });
+  };
+  function hmStampToggleBtnHtml() {
+    const hidden = document.body.classList.contains('hide-hm-stamp');
+    return '<button type="button" class="btn hm-stamp-toggle-btn" style="background:#475569;" onclick="toggleHmMainDocStamp()">' + (hidden ? '🖋️ Weka Muhuri wa Mkuu' : '🚫 Ondoa Muhuri wa Mkuu') + '</button>';
+  }
   window.openTab = function(tab, btn) {
     currentHmTab = tab;
-    document.getElementById('hmSidebar')?.classList.remove('open');
-    document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.menu-btn').forEach(function(b) { b.classList.remove('active'); });
     if (btn) btn.classList.add('active');
-    if (btn) document.getElementById('tabTitle').innerText = btn.innerText;
+    if (window.innerWidth <= 768) document.getElementById('hmSidebar')?.classList.add('collapsed');
+
     const area = document.getElementById('viewArea');
 
     if (tab === 'overview') {
-      const recs = SGB.select('accounting_receipts');
-      const vchs = SGB.select('expense_vouchers');
-      const procs = SGB.select('procurement_committee');
-      const pays = SGB.select('staff_payroll');
-      const books = SGB.select('library_books');
-      const acadSt = SGB.select('academic_students');
-      const profSt = SGB.select('users_profile').filter(u => u.role === 'student');
+      const recs = safeReadHm('accounting_receipts');
+      const vchs = safeReadHm('expense_vouchers');
+      const procs = safeReadHm('procurement_committee');
+      const pays = safeReadHm('staff_payroll');
+      const books = safeReadHm('library_books');
+      const acadSt = safeReadHm('academic_students');
+      const profSt = safeReadHm('users_profile').filter(function(u) { return u.role === 'student'; });
       const totalStudentsCount = Math.max(acadSt.length, profSt.length);
-      const todCount = SGB.select('tod_duty_reports').length;
-      const leaveReqs = SGB.select('direct_messages').filter(m => (m.recipient || '').toLowerCase().includes('headmaster') || (m.recipient || '').toLowerCase().includes('mkuu')).length;
+      const todCount = safeReadHm('tod_duty_reports').length;
+      const hostelHmCount = safeReadHm('headmaster_hostel_reports').length;
+      const leaveReqs = safeReadHm('direct_messages').filter(function(m) {
+        return String(m.recipient || '').toLowerCase().includes('headmaster') || String(m.recipient || '').toLowerCase().includes('mkuu');
+      }).length;
 
-      const totalIn = recs.reduce((s, r) => s + Number(r.amount_paid || 0), 0);
-      const totalOut = vchs.filter(v => v.status === 'Paid').reduce((s, v) => s + Number(v.amount || 0), 0)
-                     + procs.filter(p => p.status === 'Paid').reduce((s, p) => s + Number(p.estimated_budget || 0), 0)
-                     + pays.filter(p => p.status === 'Paid').reduce((s, p) => s + Number(p.net_pay || 0), 0);
+      const totalIn = recs.reduce(function(s, r) { return s + Number(r.amount_paid || 0); }, 0);
+      const totalOut = vchs.filter(function(v) { return v.status === 'Paid'; }).reduce(function(s, v) { return s + Number(v.amount || 0); }, 0)
+                     + procs.filter(function(p) { return p.status === 'Paid'; }).reduce(function(s, p) { return s + Number(p.estimated_budget || 0); }, 0)
+                     + pays.filter(function(p) { return p.status === 'Paid'; }).reduce(function(s, p) { return s + Number(p.net_pay || 0); }, 0);
 
-      const pendingVch = vchs.filter(v => (v.status || '').includes('Pending')).length;
-      const pendingProc = procs.filter(p => (p.status || '').includes('Pending')).length;
-      const pendingPay = pays.filter(p => (p.status || '').includes('Pending')).length;
-      const totalBooks = books.reduce((s, b) => s + Number(b.total_copies || 1), 0);
+      const pendingVch = vchs.filter(function(v) { return String(v.status || '').includes('Pending'); }).length;
+      const pendingProc = procs.filter(function(p) { return String(p.status || '').includes('Pending'); }).length;
+      const pendingPay = pays.filter(function(p) { return String(p.status || '').includes('Pending'); }).length;
+      const totalBooks = books.reduce(function(s, b) { return s + Number(b.total_copies || 1); }, 0);
 
-      area.innerHTML = `
-        <div class="cards">
-          <div class="card" style="border-color:#059669;"><h4>Salio la Fedha Shuleni</h4><div class="val">TZS ${(totalIn - totalOut).toLocaleString()}</div></div>
-          <div class="card" style="border-color:#d97706;"><h4>Maombi Yanayosubiri Idhini</h4><div class="val">${pendingVch + pendingProc + pendingPay}</div></div>
-          <div class="card"><h4>Wanafunzi Waliosajiliwa</h4><div class="val">${totalStudentsCount}</div></div>
-          <div class="card" style="border-color:#7c3aed;"><h4>Jumla ya Vitabu Maktaba</h4><div class="val">${totalBooks}</div></div>
-          <div class="card" style="border-color:#0284c7;"><h4>Ripoti za Zamu (TOD)</h4><div class="val">${todCount}</div></div>
-        </div>
-
-        <div class="panel">
-          <h3>📋 Muhtasari wa Maombi & Ripoti Zinazosubiri Mkuu wa Shule</h3>
-          <table>
-            <tr><th>Kitengo</th><th>Idadi</th><th>Hatua ya Haraka</th></tr>
-            <tr><td>💸 Vocha za Matumizi (FFARS PV)</td><td><b>${pendingVch}</b></td><td><button type="button" class="btn btn-blue" onclick="openTab('vouchers')">Kagua Vocha</button></td></tr>
-            <tr><td>🤝 Vikao vya Kamati ya Manunuzi</td><td><b>${pendingProc}</b></td><td><button type="button" class="btn btn-blue" onclick="openTab('procurement')">Kagua Manunuzi</button></td></tr>
-            <tr><td>💼 Pre-Audit ya Mishahara</td><td><b>${pendingPay}</b></td><td><button type="button" class="btn btn-blue" onclick="openTab('payroll_audit')">Kagua Mishahara</button></td></tr>
-            <tr><td>📋 Ripoti za Mwalimu wa Zamu (TOD)</td><td><b>${todCount}</b></td><td><button type="button" class="btn btn-green" onclick="openTab('tod_reports')">Soma Ripoti za Zamu</button></td></tr>
-            <tr><td>🏖️ Ruhusa za Walimu & Ujumbe</td><td><b>${leaveReqs}</b></td><td><button type="button" class="btn btn-amber" onclick="openTab('staff_leaves')">Fungua Kikasha</button></td></tr>
-          </table>
-        </div>`;
+      area.innerHTML =
+        '<div class="cards">' +
+          '<div class="kpi" style="border-color:#059669;"><small>Salio la Fedha Shuleni</small><div class="val">TZS ' + (totalIn - totalOut).toLocaleString() + '</div></div>' +
+          '<div class="kpi" style="border-color:#d97706;"><small>Maombi Yanayosubiri Idhini</small><div class="val">' + (pendingVch + pendingProc + pendingPay) + '</div></div>' +
+          '<div class="kpi" style="border-color:#1b5e54;"><small>Ripoti za Hostel Zilizotumwa</small><div class="val" style="color:#1b5e54;">' + hostelHmCount + '</div></div>' +
+          '<div class="kpi"><small>Wanafunzi Waliosajiliwa</small><div class="val">' + totalStudentsCount + '</div></div>' +
+          '<div class="kpi" style="border-color:#7c3aed;"><small>Jumla ya Vitabu Maktaba</small><div class="val">' + totalBooks + '</div></div>' +
+        '</div>' +
+        '<div class="panel">' +
+          '<h3>📋 Muhtasari wa Maombi & Ripoti Zinazosubiri Mkuu wa Shule</h3>' +
+          '<table>' +
+            '<thead><tr><th>Kitengo</th><th>Idadi</th><th>Hatua ya Haraka</th></tr></thead><tbody>' +
+            '<tr><td>🏠 Ripoti za Hostel (Wavulana & Wasichana)</td><td><b>' + hostelHmCount + '</b></td><td><button type="button" class="btn btn-green" onclick="openTab(\'hostel_hm_inbox\')">Soma & Pakua PDF</button></td></tr>' +
+            '<tr><td>💸 Vocha za Matumizi (FFARS PV)</td><td><b>' + pendingVch + '</b></td><td><button type="button" class="btn btn-blue" onclick="openTab(\'vouchers\')">Kagua Vocha</button></td></tr>' +
+            '<tr><td>🤝 Vikao vya Kamati ya Manunuzi</td><td><b>' + pendingProc + '</b></td><td><button type="button" class="btn btn-blue" onclick="openTab(\'procurement\')">Kagua Manunuzi</button></td></tr>' +
+            '<tr><td>💼 Pre-Audit ya Mishahara</td><td><b>' + pendingPay + '</b></td><td><button type="button" class="btn btn-blue" onclick="openTab(\'payroll_audit\')">Kagua Mishahara</button></td></tr>' +
+            '<tr><td>📋 Ripoti za Mwalimu wa Zamu (TOD)</td><td><b>' + todCount + '</b></td><td><button type="button" class="btn btn-green" onclick="openTab(\'tod_reports\')">Soma Ripoti za Zamu</button></td></tr>' +
+            '<tr><td>🏖️ Ruhusa za Walimu & Ujumbe</td><td><b>' + leaveReqs + '</b></td><td><button type="button" class="btn btn-amber" onclick="openTab(\'staff_leaves\')">Fungua Kikasha</button></td></tr>' +
+          '</tbody></table>' +
+        '</div>';
       return;
     }
-     if (tab === 'vouchers') {
-      const vchs = SGB.select('expense_vouchers');
-      const pendVchs = vchs.filter(v => (v.status || '').includes('Pending'));
-      area.innerHTML = `
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 style="margin:0;">💸 Vocha za Matumizi (FFARS Payment Vouchers) Kutoka Kwa Mhasibu</h3>
-            ${pendVchs.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPendingVouchers()">✅✅ Idhinisha Vocha Zote Zinazosubiri (${pendVchs.length})</button>` : ''}
-          </div>
-          <table>
-            <tr><th>PV #</th><th>Tarehe</th><th>Mlipwaji</th><th>Maelezo</th><th>Chanzo</th><th>Kiasi (TZS)</th><th>Hali</th><th>Idhini ya Mkuu</th></tr>
-            ${vchs.map(v => `<tr>
-              <td><b>${v.voucher_no}</b></td>
-              <td>${v.tx_date || v.created_at}</td>
-              <td><b>${v.payee_name || '-'}</b></td>
-              <td>${v.description}</td>
-              <td>${v.source_fund || 'Kutwa'}</td>
-              <td><b>${Number(v.amount).toLocaleString()}</b></td>
-              <td><b>${v.status}</b></td>
-              <td style="white-space:nowrap;">
-                ${(v.status || '').includes('Pending') ? `
-                  <button type="button" class="btn btn-green" onclick="approveVoucher('${v.id}')">✅ Idhinisha</button>
-                  <button type="button" class="btn btn-red" onclick="rejectVoucher('${v.id}')">✕ Kataa</button>
-                ` : '✓ Tayari'}
-              </td>
-            </tr>`).join('') || '<tr><td colspan="8">Hakuna vocha zilizotumwa bado.</td></tr>'}
-          </table>
-        </div>`;
+    if (tab === 'vouchers') {
+      const vchs = safeReadHm('expense_vouchers');
+      const pendVchs = vchs.filter(function(v) { return String(v.status || '').includes('Pending'); });
+      area.innerHTML =
+        '<div class="panel">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+            '<h3 style="margin:0;">💸 2. Vocha za Matumizi (FFARS Payment Vouchers) Kutoka Kwa Mhasibu</h3>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<input type="text" id="vchSearchInp" oninput="filterHmTables(this.value)" placeholder="🔍 Tafuta vocha..." style="width:200px;">' +
+              (pendVchs.length > 0 ? '<button type="button" class="btn btn-green" onclick="approveAllPendingVouchers()">✅✅ Idhinisha Zote (' + pendVchs.length + ')</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<table><thead><tr><th>PV #</th><th>Tarehe</th><th>Mlipwaji</th><th>Maelezo</th><th>Chanzo</th><th>Kiasi (TZS)</th><th>Hali</th><th>Idhini ya Mkuu</th></tr></thead><tbody>' +
+            (vchs.map(function(v) {
+              return '<tr><td><b>' + v.voucher_no + '</b></td><td>' + (v.tx_date || v.created_at) + '</td><td><b>' + (v.payee_name || '-') + '</b></td><td>' + v.description + '</td><td>' + (v.source_fund || 'Kutwa') + '</td><td><b>' + Number(v.amount).toLocaleString() + '</b></td><td><b>' + v.status + '</b></td>' +
+                '<td style="white-space:nowrap;">' + (String(v.status || '').includes('Pending')
+                  ? '<button type="button" class="btn btn-green" onclick="approveVoucher(\'' + v.id + '\')">✅ Idhinisha</button> <button type="button" class="btn btn-red" onclick="rejectVoucher(\'' + v.id + '\')">✕ Kataa</button>'
+                  : '✓ Tayari') + '</td></tr>';
+            }).join('') || '<tr><td colspan="8">Hakuna vocha zilizotumwa bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
       return;
     }
 
     if (tab === 'procurement') {
-      const procs = SGB.select('procurement_committee');
-      const pendProcs = procs.filter(p => (p.status || '').includes('Pending'));
-
-      window.getStructuredProcItems = function(p) {
-        // 1. Kama ipo items_json sahihi kutoka accountant.html
-        if (p.items_json) {
-          try {
-            const arr = JSON.parse(p.items_json);
-            if (Array.isArray(arr) && arr.length > 0) {
-              return arr.map(it => {
-                const q = Number(it.qty || 1);
-                const pr = Number(it.price || 0);
-                const tot = q * pr;
-                let st = it.status || 'PENDING';
-                if (st === 'PENDING') {
-                  if ((p.status || '').includes('Approved')) st = 'ACCEPTED';
-                  else if ((p.status || '').includes('Rejected')) st = 'REJECTED';
-                }
-                return { name: it.name, unit: it.unit || '', qty: q, price: pr, total: tot, status: st };
-              });
-            }
-          } catch (e) {}
-        }
-        // 2. Kama imehifadhiwa kwenye minutes_summary kwa muundo wa mistari
-        const lines = String(p.minutes_summary || '').split(/\r?\n/).filter(Boolean);
-        return lines.map(ln => {
-          const cleanSt = ln.includes('[✅ Accepted]') ? 'ACCEPTED' : (ln.includes('[❌ Rejected]') ? 'REJECTED' : ((p.status || '').includes('Approved') ? 'ACCEPTED' : ((p.status || '').includes('Rejected') ? 'REJECTED' : 'PENDING')));
-          const raw = ln.replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim();
-          const cols = raw.split(/\s*\|\s*/);
-          if (cols.length >= 4) {
-            const qParts = cols[1].split(/\s+/);
-            const q = Number(qParts[0]) || 1;
-            const u = qParts.slice(1).join(' ');
-            const pr = Number(String(cols[2]).replace(/[^0-9.]/g, '')) || 0;
-            return { name: cols[0], unit: u, qty: q, price: pr, total: q * pr, status: cleanSt };
-          }
-          const m = raw.match(/^(.+?)\s*[\(\-\:]?\s*(\d+(?:\.\d+)?)\s*([A-Za-z]*)\s*(?:@|x|\*)\s*([0-9,]+)/i);
-          if (m) {
-            const q = Number(m[2]);
-            const pr = Number(m[4].replace(/,/g, ''));
-            return { name: m[1].trim(), unit: m[3] || '', qty: q, price: pr, total: q * pr, status: cleanSt };
-          }
-          const val = Number(String(p.estimated_budget || 0));
-          return { name: raw, unit: '', qty: 1, price: val, total: val, status: cleanSt };
-        });
-      };
-
-      area.innerHTML = `
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 style="margin:0;">🤝 Vikao & Maombi ya Manunuzi Kutoka Kwa Mhasibu</h3>
-            ${pendProcs.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPendingProcurements()">✅✅ Idhinisha Manunuzi Yote Yanaosubiri (${pendProcs.length})</button>` : ''}
-          </div>
-          <table>
-            <tr>
-              <th>Kikao & Wajumbe</th>
-              <th>Tarehe</th>
-              <th>Chanzo</th>
-              <th>Mchanganuo Sahihi (Idadi × Bei = Jumla)</th>
-              <th>Jumla Iliyopitishwa (TZS)</th>
-              <th>Hali</th>
-              <th>Idhini & Muhtasari</th>
-            </tr>
-            ${procs.map(p => {
-              const items = window.getStructuredProcItems(p);
-              const approvedSum = items.filter(x => x.status !== 'REJECTED').reduce((s, x) => s + x.total, 0);
-              const displayTotal = (p.status || '').includes('Rejected') ? 0 : approvedSum;
-
-              return `<tr>
-                <td>
-                  <b>${p.meeting_title}</b>
-                  ${p.attendees ? `<div style="font-size:11px;color:#475569;margin-top:4px;"><b>Wajumbe:</b> ${p.attendees}</div>` : ''}
-                </td>
-                <td>${p.meeting_date || p.created_at}</td>
-                <td>${p.source_fund || 'Kutwa'}</td>
-                <td>
-                  <table style="width:100%;border-collapse:collapse;font-size:11.5px;background:#f8fafc;">
-                    <tr style="background:#e2e8f0;color:#0f294a;">
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Na.</th>
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Hitaji</th>
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Idadi</th>
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Bei Kimoja</th>
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Jumla (TZS)</th>
-                      <th style="padding:4px;border:1px solid #cbd5e1;">Uamuzi</th>
-                    </tr>
-                    ${items.map((it, idx) => {
-                      const isRej = it.status === 'REJECTED';
-                      const isAcc = it.status === 'ACCEPTED';
-                      return `<tr style="background:${isRej ? '#fef2f2' : (isAcc ? '#f0fdf4' : '#fff')};${isRej ? 'text-decoration:line-through;color:#991b1b;' : ''}">
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;"><b>${it.name}</b></td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:center;">${it.qty} ${it.unit}</td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:right;">${it.price.toLocaleString()}</td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;text-align:right;font-weight:bold;">${it.total.toLocaleString()}</td>
-                        <td style="padding:4px;border:1px solid #cbd5e1;white-space:nowrap;text-align:center;text-decoration:none;">
-                          ${isAcc ? '<b style="color:#059669;">✅ Limepitishwa</b>' : (isRej ? '<b style="color:#dc2626;">❌ Limekataliwa</b>' : `
-                            <button type="button" style="background:#059669;color:#fff;border:none;padding:3px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;margin-right:2px;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'ACCEPTED')">✅ Accept</button>
-                            <button type="button" style="background:#dc2626;color:#fff;border:none;padding:3px 6px;border-radius:4px;font-size:10.5px;cursor:pointer;" onclick="decideProcurementSubItem('${p.id}', ${idx}, 'REJECTED')">✕ Kataa</button>
-                          `)}
-                        </td>
-                      </tr>`;
-                    }).join('')}
-                  </table>
-                </td>
-                <td><b style="color:#059669;">${displayTotal.toLocaleString()}</b></td>
-                <td><b>${p.status}</b></td>
-                <td style="white-space:nowrap;">
-                  <div style="display:flex;flex-direction:column;gap:4px;">
-                    ${(p.status || '').includes('Pending') ? `
-                      <button type="button" class="btn btn-green" onclick="approveProcurement('${p.id}')">✅ Idhinisha Yote</button>
-                      <button type="button" class="btn btn-red" onclick="rejectProcurement('${p.id}')">✕ Kataa Yote</button>
-                    ` : ''}
-                    <button type="button" class="btn btn-blue" onclick="downloadSignedProcurementMinutes('${p.id}')">🖨️ Muhtasari (A4)</button>
-                  </div>
-                </td>
-              </tr>`;
-            }).join('') || '<tr><td colspan="7">Hakuna vikao vya manunuzi bado.</td></tr>'}
-          </table>
-          <div id="hmProcMinutesPrintArea" style="margin-top:16px;"></div>
-        </div>`;
+      const procs = safeReadHm('procurement_committee');
+      const pendProcs = procs.filter(function(p) { return String(p.status || '').includes('Pending'); });
+      area.innerHTML =
+        '<div class="panel">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+            '<h3 style="margin:0;">🤝 3. Vikao & Maombi ya Manunuzi Kutoka Kwa Mhasibu</h3>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<input type="text" oninput="filterHmTables(this.value)" placeholder="🔍 Tafuta kikao..." style="width:200px;">' +
+              (pendProcs.length > 0 ? '<button type="button" class="btn btn-green" onclick="approveAllPendingProcurements()">✅✅ Idhinisha Yote (' + pendProcs.length + ')</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<table><thead><tr><th>Kikao & Wajumbe</th><th>Tarehe</th><th>Chanzo</th><th>Mchanganuo (Idadi × Bei = Jumla)</th><th>Jumla (TZS)</th><th>Hali</th><th>Idhini & Muhtasari</th></tr></thead><tbody>' +
+            (procs.map(function(p) {
+              const items = window.buildCleanProcurementRows(p);
+              const approvedSum = items.filter(function(x) { return x.status !== 'REJECTED'; }).reduce(function(s, x) { return s + x.total; }, 0);
+              const displayTotal = String(p.status || '').includes('Rejected') ? 0 : approvedSum;
+              const subTbl = '<table style="width:100%;font-size:11px;margin:0;"><thead><tr><th>Hitaji</th><th>Idadi</th><th>Bei</th><th>Jumla</th><th>Uamuzi</th></tr></thead><tbody>' +
+                items.map(function(it, idx) {
+                  const isRej = it.status === 'REJECTED', isAcc = it.status === 'ACCEPTED';
+                  return '<tr style="' + (isRej ? 'text-decoration:line-through;background:#fef2f2;' : '') + '">' +
+                    '<td><b>' + it.name + '</b></td><td>' + it.qty + ' ' + it.unit + '</td><td>' + it.price.toLocaleString() + '</td><td><b>' + it.total.toLocaleString() + '</b></td>' +
+                    '<td style="white-space:nowrap;">' + (isAcc ? '<b style="color:#059669;">✅</b>' : (isRej ? '<b style="color:#dc2626;">❌</b>' : '<button type="button" class="btn btn-green" style="padding:2px 5px;" onclick="decideProcurementSubItem(\'' + p.id + '\',' + idx + ',\'ACCEPTED\')">✅</button> <button type="button" class="btn btn-red" style="padding:2px 5px;" onclick="decideProcurementSubItem(\'' + p.id + '\',' + idx + ',\'REJECTED\')">✕</button>')) + '</td></tr>';
+                }).join('') + '</tbody></table>';
+              return '<tr><td><b>' + p.meeting_title + '</b>' + (p.attendees ? '<div style="font-size:11px;color:#475569;margin-top:4px;"><b>Wajumbe:</b> ' + p.attendees + '</div>' : '') + '</td>' +
+                '<td>' + (p.meeting_date || p.created_at) + '</td><td>' + (p.source_fund || 'Kutwa') + '</td><td>' + subTbl + '</td>' +
+                '<td><b style="color:#059669;">' + displayTotal.toLocaleString() + '</b></td><td><b>' + p.status + '</b></td>' +
+                '<td style="white-space:nowrap;"><div style="display:flex;flex-direction:column;gap:4px;">' +
+                (String(p.status || '').includes('Pending') ? '<button type="button" class="btn btn-green" onclick="approveProcurement(\'' + p.id + '\')">✅ Idhinisha Yote</button><button type="button" class="btn btn-red" onclick="rejectProcurement(\'' + p.id + '\')">✕ Kataa Yote</button>' : '') +
+                '<button type="button" class="btn btn-blue" onclick="renderOfficialMinutesV2(\'' + p.id + '\')">🖨️ Muhtasari (A4/PDF)</button></div></td></tr>';
+            }).join('') || '<tr><td colspan="7">Hakuna vikao vya manunuzi bado.</td></tr>') +
+          '</tbody></table><div id="hmProcMinutesPrintArea" style="margin-top:16px;"></div>' +
+        '</div>';
       return;
     }
-
     if (tab === 'payroll_audit') {
-      const staff = SGB.select('staff_payroll');
-      const pendStaff = staff.filter(s => (s.status || '').includes('Pending'));
-      area.innerHTML = `
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 style="margin:0;">💼 Pre-Audit ya Mishahara ya Watumishi</h3>
-            ${pendStaff.length > 0 ? `<button type="button" class="btn btn-green" onclick="approveAllPayroll()">✅✅ Idhinisha Watumishi Wote Wanaosubiri (${pendStaff.length})</button>` : ''}
-          </div>
-          <table>
-            <tr><th>Mtumishi</th><th>Kazi</th><th>Chanzo</th><th>Gross</th><th>Makato</th><th>Net Pay (TZS)</th><th>Hali</th><th>Hatua</th></tr>
-            ${staff.map(s => `<tr>
-              <td><b>${s.name || s.staff_name}</b></td>
-              <td>${s.job_title || s.role_title || '-'}</td>
-              <td>${s.source_fund || 'Kutwa'}</td>
-              <td>${Number(s.gross || s.basic_salary || 0).toLocaleString()}</td>
-              <td>${(Number(s.nssf || 0) + Number(s.paye || 0)).toLocaleString()}</td>
-              <td><b>${Number(s.net_pay).toLocaleString()}</b></td>
-              <td><b>${s.status}</b></td>
-              <td style="white-space:nowrap;">
-                ${(s.status || '').includes('Pending') ? `
-                  <button type="button" class="btn btn-green" onclick="approveSinglePayroll('${s.id}')">✅ Idhinisha</button>
-                  <button type="button" class="btn btn-red" onclick="rejectSinglePayroll('${s.id}')">✕ Kataa</button>
-                ` : '✓ Tayari'}
-              </td>
-            </tr>`).join('') || '<tr><td colspan="8">Hakuna orodha ya mishahara bado.</td></tr>'}
-          </table>
-        </div>`;
+      const staff = safeReadHm('staff_payroll');
+      const pendStaff = staff.filter(function(s) { return String(s.status || '').includes('Pending'); });
+      area.innerHTML =
+        '<div class="panel">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+            '<h3 style="margin:0;">💼 4. Pre-Audit ya Mishahara ya Watumishi</h3>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<input type="text" oninput="filterHmTables(this.value)" placeholder="🔍 Tafuta mtumishi..." style="width:200px;">' +
+              (pendStaff.length > 0 ? '<button type="button" class="btn btn-green" onclick="approveAllPayroll()">✅✅ Idhinisha Wote (' + pendStaff.length + ')</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<table><thead><tr><th>Mtumishi</th><th>Kazi</th><th>Chanzo</th><th>Gross</th><th>Makato</th><th>Net Pay (TZS)</th><th>Hali</th><th>Hatua</th></tr></thead><tbody>' +
+            (staff.map(function(s) {
+              return '<tr><td><b>' + (s.name || s.staff_name) + '</b></td><td>' + (s.job_title || s.role_title || '-') + '</td><td>' + (s.source_fund || 'Kutwa') + '</td>' +
+                '<td>' + Number(s.gross || s.basic_salary || 0).toLocaleString() + '</td><td>' + (Number(s.nssf || 0) + Number(s.paye || 0)).toLocaleString() + '</td><td><b>' + Number(s.net_pay).toLocaleString() + '</b></td><td><b>' + s.status + '</b></td>' +
+                '<td style="white-space:nowrap;">' + (String(s.status || '').includes('Pending')
+                  ? '<button type="button" class="btn btn-green" onclick="approveSinglePayroll(\'' + s.id + '\')">✅ Idhinisha</button> <button type="button" class="btn btn-red" onclick="rejectSinglePayroll(\'' + s.id + '\')">✕ Kataa</button>'
+                  : '✓ Tayari') + '</td></tr>';
+            }).join('') || '<tr><td colspan="8">Hakuna orodha ya mishahara bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
       return;
     }
 
     if (tab === 'unlock_req') {
-      const locks = SGB.select('account_locks');
-      area.innerHTML = `
-        <div class="panel">
-          <h3>🔓 Vipindi vya Hesabu Vilivyofungwa & Maombi ya Kufungua</h3>
-          <table>
-            <tr><th>Kipindi</th><th>Kuanzia</th><th>Hadi</th><th>Salio (TZS)</th><th>Hali</th><th>Ombi la Mhasibu</th><th>Hatua ya Mkuu</th></tr>
-            ${locks.map(l => `<tr>
-              <td><b>${l.label}</b></td>
-              <td>${l.start_date}</td>
-              <td>${l.end_date}</td>
-              <td><b>${Number(l.period_bal || 0).toLocaleString()}</b></td>
-              <td><b>${l.status}</b></td>
-              <td>${l.unlock_requested ? '<span style="color:#d97706;font-weight:bold;">📩 Ameomba Kufunguliwa</span>' : '-'}</td>
-              <td>
-                ${l.status === 'Locked' ? `<button type="button" class="btn btn-amber" onclick="unlockAccountPeriod('${l.id}')">🔓 Fungua Hesabu</button>` : '✓ Imefunguliwa'}
-              </td>
-            </tr>`).join('') || '<tr><td colspan="7">Hakuna vipindi vilivyofungwa bado.</td></tr>'}
-          </table>
-        </div>`;
+      const locks = safeReadHm('account_locks');
+      area.innerHTML =
+        '<div class="panel">' +
+          '<h3>🔓 5. Vipindi vya Hesabu Vilivyofungwa & Maombi ya Kufungua</h3>' +
+          '<table><thead><tr><th>Kipindi</th><th>Kuanzia</th><th>Hadi</th><th>Salio (TZS)</th><th>Hali</th><th>Ombi la Mhasibu</th><th>Hatua ya Mkuu</th></tr></thead><tbody>' +
+            (locks.map(function(l) {
+              return '<tr><td><b>' + l.label + '</b></td><td>' + l.start_date + '</td><td>' + l.end_date + '</td><td><b>' + Number(l.period_bal || 0).toLocaleString() + '</b></td><td><b>' + l.status + '</b></td>' +
+                '<td>' + (l.unlock_requested ? '<span style="color:#d97706;font-weight:bold;">📩 Ameomba Kufunguliwa</span>' : '-') + '</td>' +
+                '<td>' + (l.status === 'Locked' ? '<button type="button" class="btn btn-amber" onclick="unlockAccountPeriod(\'' + l.id + '\')">🔓 Fungua Hesabu</button>' : '✓ Imefunguliwa') + '</td></tr>';
+            }).join('') || '<tr><td colspan="7">Hakuna vipindi vilivyofungwa bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
       return;
     }
-    if (tab === 'lib_settings') {
-      const cfg = JSON.parse(localStorage.getItem('sgb_library_settings') || '{"fine_per_day":500,"max_books_student":5,"days_student":7,"days_teacher":14,"occupied_seats":2,"total_seats":50}');
-      const sugs = SGB.select('library_suggestions');
-      const loans = SGB.select('library_loans');
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const overdueCount = loans.filter(l => !(l.status || '').includes('Amerudisha') && l.due_date && l.due_date < todayIso).length;
-
-      area.innerHTML = `
-        <div class="panel">
-          <h3>⚙️ Mipangilio ya Maktaba, Backup & Ukaguzi</h3>
-          <form onsubmit="saveHmLibSettings(event)" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px;">
-            <div><label style="font-size:11px;font-weight:bold;">Faini kwa Siku (TZS):</label><input type="number" id="hmFineDay" value="${cfg.fine_per_day}" required></div>
-            <div><label style="font-size:11px;font-weight:bold;">Ukomo wa Vitabu (Mwanafunzi):</label><input type="number" id="hmMaxBk" value="${cfg.max_books_student}" required></div>
-            <div><label style="font-size:11px;font-weight:bold;">Siku za Mwanafunzi:</label><input type="number" id="hmDaysSt" value="${cfg.days_student}" required></div>
-            <div><label style="font-size:11px;font-weight:bold;">Siku za Mwalimu:</label><input type="number" id="hmDaysTc" value="${cfg.days_teacher}" required></div>
-            <div><label style="font-size:11px;font-weight:bold;">Viti Vilivyokaliwa:</label><input type="number" id="hmOccSeats" value="${cfg.occupied_seats}" required></div>
-            <div><label style="font-size:11px;font-weight:bold;">Jumla ya Viti:</label><input type="number" id="hmTotSeats" value="${cfg.total_seats}" required></div>
-            <div style="grid-column: span 3; display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-              <button type="submit" class="btn btn-green">💾 Hifadhi Mipangilio</button>
-              <button type="button" class="btn btn-blue" onclick="SGB.exportBackup()">☁️ Tengeneza Backup</button>
-              <button type="button" class="btn btn-amber" onclick="sendLibOverdueReminders(${overdueCount})">📧 Tuma Ukumbusho (${overdueCount} Waliochelewesha)</button>
-            </div>
-          </form>
-        </div>
-        <div class="panel">
-          <h3>💡 Mapendekezo ya Vitabu Kutoka Kwa Mkutubi, Walimu & Wanafunzi</h3>
-          <table>
-            <tr><th>Tarehe</th><th>Kitabu Kilichopendekezwa</th><th>Mwandishi / Somo</th><th>Aliyependekeza</th><th>Hali</th><th>Hatua ya Mkuu</th></tr>
-            ${sugs.map(s => `<tr>
-              <td>${s.created_at}</td><td><b>${s.book_title}</b></td><td>${s.author_subject}</td><td>${s.suggested_by}</td><td><b>${s.status}</b></td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn btn-green" onclick="SGB.update('library_suggestions','${s.id}',{status:'Imeidhinishwa na Mkuu'}); openTab('lib_settings')">✅ Idhinisha</button>
-                <button type="button" class="btn btn-red" onclick="SGB.update('library_suggestions','${s.id}',{status:'Imekataliwa'}); openTab('lib_settings')">✕ Kataa</button>
-              </td>
-            </tr>`).join('') || '<tr><td colspan="6">Hakuna mapendekezo ya vitabu bado.</td></tr>'}
-          </table>
-        </div>`;
-      return;
-    }
-
-    if (tab === 'academics_info') {
-      const news = SGB.select('school_announcements');
-      const results = SGB.select('exam_results');
-      const savedHmRem = localStorage.getItem('sgb_hm_general_remark') || 'Hongera kwa juhudi zako. Endelea kusoma kwa bidii na kuzingatia nidhamu.';
-      area.innerHTML = `
-        <div class="panel" style="border-left:4px solid #059669;">
-          <h3>✍️ Maoni ya Jumla ya Mkuu wa Shule Kwenye Ripoti za Muhula (A4 Reports)</h3>
-          <form onsubmit="saveHmReportRemark(event)" style="display:grid; grid-template-columns:1fr auto; gap:8px;">
-            <input type="text" id="hmGenRemInp" value="${savedHmRem}" required placeholder="Andika maoni ya jumla yatakayochapishwa chini ya kila ripoti ya mwanafunzi...">
-            <button type="submit" class="btn btn-green">💾 Hifadhi Kwenye Ripoti</button>
-          </form>
-        </div>
-        <div class="panel">
-          <h3>📢 Tangazo Rasmi la Mkuu wa Shule (Linaonekana Kwa Wazazi, Walimu & Wanafunzi)</h3>
-          <form onsubmit="postSchoolNotice(event)" style="display:grid; gap:8px; margin-bottom:14px;">
-            <input type="text" id="ntTitle" required placeholder="Kichwa cha Tangazo">
-            <textarea id="ntBody" rows="3" required placeholder="Andika ujumbe wa tangazo la shule hapa..."></textarea>
-            <button type="submit" class="btn btn-blue">📤 Chapisha Tangazo</button>
-          </form>
-          <table><tr><th>Tarehe</th><th>Kichwa</th><th>Ujumbe</th></tr>
-          ${news.map(n => `<tr><td>${n.created_at}</td><td><b>${n.title}</b></td><td>${n.body}</td></tr>`).join('') || '<tr><td colspan="3">Hakuna matangazo bado.</td></tr>'}
-          </table>
-        </div>
-        <div class="panel">
-          <h3>🎓 Muhtasari wa Matokeo ya Mitihani Yaliyowekwa (${results.length} Rekodi)</h3>
-          <table><tr><th>Mwanafunzi</th><th>Kidato</th><th>Somo</th><th>Alama</th><th>Daraja</th></tr>
-          ${results.slice(0, 20).map(r => `<tr><td><b>${r.student_name}</b></td><td>${r.class_name}</td><td>${r.subject}</td><td><b>${r.score}</b></td><td>${r.grade || '-'}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna matokeo yaliyowekwa bado.</td></tr>'}
-          </table>
-        </div>`;
-      return;
-    }
-
-    if (tab === 'audit_trail') {
-      const logs = SGB.select('audit_logs');
-      area.innerHTML = `
-        <div class="panel">
-          <h3>🛡️ Kumbukumbu za Ukaguzi wa Mfumo (System Audit Trail)</h3>
-          <table><tr><th>Muda</th><th>Mtumiaji</th><th>Kitendo Kilichofanyika</th></tr>
-          ${logs.slice(0, 50).map(l => `<tr><td>${l.time}</td><td><b>${l.actor}</b></td><td>${l.action}</td></tr>`).join('') || '<tr><td colspan="3">Hakuna kumbukumbu bado.</td></tr>'}
-          </table>
-        </div>`;
+    if (tab === 'hostel_hm_inbox') {
+      const hmHostelReps = safeReadHm('headmaster_hostel_reports');
+      const rawHostelReps = safeReadHm('hostel_daily_reports');
+      area.innerHTML =
+        '<div class="panel no-print" style="border-left:5px solid #1b5e54;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+            '<h3 style="margin:0;">🏠 6. Ripoti za Kila Siku za Hostel (Wavulana & Wasichana — A4 / PDF)</h3>' +
+            '<input type="text" oninput="filterHmTables(this.value)" placeholder="🔍 Tafuta tarehe, hostel au mlezi..." style="width:240px;">' +
+          '</div>' +
+          '<h4 style="margin:6px 0;color:#1b5e54;">A. Ripoti Zilizounganishwa / Zilizotumwa Moja Kwa Moja Ofisini (' + hmHostelReps.length + ')</h4>' +
+          '<table><thead><tr><th>Tarehe</th><th>Kichwa cha Ripoti</th><th>Aliyewasilisha</th><th>Hali</th><th>Soma / Pakua PDF</th></tr></thead><tbody>' +
+            (hmHostelReps.map(function(r, idx) {
+              return '<tr><td><b>' + (r.tx_date || '-') + '</b></td><td><b>' + (r.title || 'Ripoti ya Hostel') + '</b></td><td>' + (r.submitted_by || '-') + '</td><td><b>' + (r.status || 'IMETUMWA') + '</b></td>' +
+                '<td style="white-space:nowrap;">' +
+                  '<button type="button" class="btn b-blue" onclick="viewHmHostelReportDoc(' + idx + ')">📄 Soma A4 / PDF</button> ' +
+                  '<button type="button" class="btn b-green" onclick="acknowledgeHmHostelReport(\'' + r.id + '\')">✅ Thibitisha Kupokea</button>' +
+                '</td></tr>';
+            }).join('') || '<tr><td colspan="5">Hakuna ripoti iliyowasilishwa kwenye kikasha kikuu bado.</td></tr>') +
+          '</tbody></table>' +
+          '<h4 style="margin:14px 0 6px;color:#0f294a;">B. Nakala za Moja Kwa Moja Kutoka Kwa Walezi wa Hostel (' + rawHostelReps.length + ')</h4>' +
+          '<table><thead><tr><th>Tarehe</th><th>Hostel</th><th>Mlezi</th><th>Waliopo</th><th>Hali ya Makamu Mkuu</th><th>Soma A4</th></tr></thead><tbody>' +
+            (rawHostelReps.map(function(h) {
+              const totP = (h.att_rows || []).reduce(function(s, x) { return s + Number(x.present || 0); }, 0) || h.total_present || '-';
+              return '<tr><td><b>' + (h.tx_date || '-') + '</b></td><td>' + (h.hostel_name || '-') + '</td><td>' + (h.matron_name || '-') + '</td><td>' + totP + '</td><td><b>' + (h.status || 'SUBMITTED') + '</b></td>' +
+                '<td><button type="button" class="btn b-purple" onclick="viewRawHostelInHm(\'' + h.id + '\')">📄 Fungua A4 / PDF</button></td></tr>';
+            }).join('') || '<tr><td colspan="6">Hakuna nakala bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div><div id="hmHostelDocPreviewArea"></div>';
       return;
     }
     if (tab === 'tod_reports') {
-      const tods = SGB.select('tod_duty_reports');
-      area.innerHTML = `
-        <div class="panel" style="border-left:4px solid #059669;">
-          <h3>📋 9. Ripoti za Mwalimu wa Zamu (Teacher on Duty — TOD)</h3>
-          <table><tr><th>Tarehe</th><th>Mwalimu wa Zamu</th><th>Usafi</th><th>Chakula & Bweni</th><th>Muhtasari wa Matukio ya Siku</th></tr>
-          ${tods.map(r => `<tr><td><b>${r.duty_date}</b></td><td><b>${r.teacher_name}</b></td><td>${r.cleanliness}</td><td>${r.boarding_status}</td><td>${r.summary}</td></tr>`).join('') || '<tr><td colspan="5">Hakuna ripoti za mwalimu wa zamu zilizotumwa bado.</td></tr>'}
-          </table>
-        </div>`;
-      return;
-    }
-
-    if (tab === 'staff_leaves') {
-      const msgs = SGB.select('direct_messages').filter(m =>
-        (m.recipient || '').toLowerCase().includes('headmaster') ||
-        (m.recipient || '').toLowerCase().includes('mkuu') ||
-        (m.sender || '').toLowerCase().includes('mkuu')
-      );
-      area.innerHTML = `
-        <div class="panel">
-          <h3>🏖️ 10. Maombi ya Ruhusa / Likizo ya Walimu & Kikasha cha Mkuu wa Shule</h3>
-          <form onsubmit="sendHmMessage(event)" style="display:grid; grid-template-columns:1fr 1fr 2fr auto; gap:8px; margin-bottom:12px;">
-            <select id="hmMsgTo"><option value="Walimu Wote">Walimu Wote</option><option value="Academic">Ofisi ya Mtaaluma</option><option value="Accountant">Ofisi ya Mhasibu</option></select>
-            <input type="text" id="hmMsgSubj" required placeholder="Mada ya Ujumbe">
-            <input type="text" id="hmMsgBody" required placeholder="Andika maagizo au majibu ya ruhusa...">
-            <button type="submit" class="btn btn-blue">📤 Tuma</button>
-          </form>
-          <table><tr><th>Muda</th><th>Kutoka</th><th>Kwenda</th><th>Mada</th><th>Maelezo</th><th>Hatua ya Mkuu</th></tr>
-          ${msgs.map(m => `<tr><td>${m.created_at}</td><td><b>${m.sender}</b></td><td>${m.recipient}</td><td><b>${m.subject}</b></td><td>${m.body}</td><td style="white-space:nowrap;">
-            ${(m.subject || '').toLowerCase().includes('ombi') && !m.hm_reply ? `
-              <button type="button" class="btn btn-green" onclick="respondTeacherLeave('${m.id}','${m.sender}','IMEKUBALIWA (Approved)')">✅ Kubali</button>
-              <button type="button" class="btn btn-red" onclick="respondTeacherLeave('${m.id}','${m.sender}','IMEKATALIWA (Rejected)')">✕ Kataa</button>
-            ` : `<b>${m.hm_reply || '✓'}</b>`}
-          </td></tr>`).join('') || '<tr><td colspan="6">Hakuna maombi wala ujumbe bado.</td></tr>'}
-          </table>
-        </div>`;
+      const tods = safeReadHm('tod_duty_reports');
+      area.innerHTML =
+        '<div class="panel" style="border-left:4px solid #059669;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3>📋 7. Ripoti za Mwalimu wa Zamu (Teacher on Duty — TOD)</h3><input type="text" oninput="filterHmTables(this.value)" placeholder="🔍 Tafuta..." style="width:200px;"></div>' +
+          '<table><thead><tr><th>Tarehe</th><th>Mwalimu wa Zamu</th><th>Usafi</th><th>Chakula & Bweni</th><th>Muhtasari wa Matukio ya Siku</th></tr></thead><tbody>' +
+          (tods.map(function(r) { return '<tr><td><b>' + (r.duty_date || r.tx_date || '-') + '</b></td><td><b>' + (r.teacher_name || '-') + '</b></td><td>' + (r.cleanliness || '-') + '</td><td>' + (r.boarding_status || '-') + '</td><td>' + (r.summary || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna ripoti za zamu bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
       return;
     }
 
     if (tab === 'discipline_hm') {
-      const discs = SGB.select('discipline_logs');
-      area.innerHTML = `
-        <div class="panel" style="border-left:4px solid #dc2626;">
-          <h3>⚖️ 11. Kesi za Nidhamu & Maamuzi ya Kamati ya Nidhamu</h3>
-          <table><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Aina ya Tukio</th><th>Maelezo</th><th>Aliyeripoti</th><th>Maamuzi ya Mkuu</th></tr>
-          ${discs.map(d => `<tr><td>${d.created_at}</td><td><b>${d.student_name}</b></td><td><b>${d.incident_type}</b></td><td>${d.notes}</td><td>${d.reported_by}</td><td>
-            ${d.hm_decision ? `<b>${d.hm_decision}</b>` : `<button type="button" class="btn btn-amber" onclick="recordHmDisciplineDecision('${d.id}')">✍️ Weka Maamuzi</button>`}
-          </td></tr>`).join('') || '<tr><td colspan="6">Hakuna kesi za kinidhamu zilizoripotiwa bado.</td></tr>'}
-          </table>
-        </div>`;
+      const discs = safeReadHm('discipline_logs');
+      area.innerHTML =
+        '<div class="panel" style="border-left:4px solid #dc2626;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3>⚖️ 8. Kesi za Nidhamu & Maamuzi ya Kamati ya Nidhamu</h3><input type="text" oninput="filterHmTables(this.value)" placeholder="🔍 Tafuta..." style="width:200px;"></div>' +
+          '<table><thead><tr><th>Tarehe</th><th>Mwanafunzi</th><th>Aina ya Tukio</th><th>Maelezo</th><th>Aliyeripoti</th><th>Maamuzi ya Mkuu</th></tr></thead><tbody>' +
+          (discs.map(function(d) { return '<tr><td>' + (d.created_at || '-') + '</td><td><b>' + d.student_name + '</b></td><td><b>' + d.incident_type + '</b></td><td>' + d.notes + '</td><td>' + (d.reported_by || '-') + '</td><td>' + (d.hm_decision ? '<b>' + d.hm_decision + '</b>' : '<button type="button" class="btn btn-amber" onclick="recordHmDisciplineDecision(\'' + d.id + '\')">✍️ Weka Maamuzi</button>') + '</td></tr>'; }).join('') || '<tr><td colspan="6">Hakuna kesi bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div>';
       return;
     }
 
-    const staffUsers = SGB.select('users_profile').filter(u => (u.role || '').toLowerCase() !== 'student');
-    area.innerHTML = `
-      <div class="panel">
-        <h3>👥 12A. Orodha ya Watumishi & Walimu Waliosajiliwa (${staffUsers.length})</h3>
-        <table><tr><th>Jina Kamili</th><th>Username</th><th>Cheo / Role</th><th>Simu</th></tr>
-        ${staffUsers.map(u => `<tr><td><b>${u.full_name || u.username}</b></td><td>${u.username}</td><td><b>${(u.role || '').toUpperCase()}</b></td><td>${u.phone || u.phone_number || '-'}</td></tr>`).join('') || '<tr><td colspan="4">Hakuna watumishi waliosajiliwa bado.</td></tr>'}
-        </table>
-      </div>
+    if (tab === 'hm_clearance') {
+      const sts = getHmAcademicStudents(), clrs = safeReadHm('student_clearances');
+      area.innerHTML =
+        '<div class="panel no-print" style="border-left:5px solid #065f46;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+            '<h3 style="margin:0;">🎓 9. Uthibitisho wa Mwisho wa Clearance ya Mwanafunzi (Mkuu wa Shule — A4 / PDF)</h3>' +
+            '<button type="button" class="btn b-amber" onclick="printHmClearanceA4(\'\', true)">📄 Fomu Tupu ya Clearance (A4 / PDF)</button>' +
+          '</div>' +
+          '<div style="background:var(--bg-soft);border:1px solid var(--border-soft);padding:10px;border-radius:8px;margin-bottom:10px;">' +
+            '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">🔍 Hatua 1: Tafuta & Chagua Jina la Mwanafunzi:</label>' +
+            '<input type="text" oninput="filterHmClearanceSuggestions(this.value)" placeholder="Andika herufi za jina la mwanafunzi hapa..." autocomplete="off">' +
+            '<div id="hmClrSuggestBox" style="max-height:140px;overflow-y:auto;margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;"></div>' +
+          '</div>' +
+          '<div style="background:var(--bg-soft);border:1px solid var(--border-soft);padding:12px;border-radius:10px;margin-bottom:12px;">' +
+            '<div class="grid-form-3" style="margin-bottom:8px;">' +
+              '<div><label style="font-size:11px;font-weight:bold;">Mwanafunzi Aliyechaguliwa:</label><input type="text" id="hmClrName" readonly placeholder="Chagua jina hapo juu..." style="font-weight:bold;background:#ecfdf5;color:#065f46;"></div>' +
+              '<div><label style="font-size:11px;font-weight:bold;">Uamuzi wa Mkuu wa Shule:</label><select id="hmClrDecision"><option value="Ameidhinishwa">✅ Ameidhinishwa</option><option value="Hajaidhinishwa">⛔ Hajaidhinishwa</option></select></div>' +
+            '</div>' +
+            '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">✍️ Maoni ya Mkuu wa Shule (Word Features):</label>' +
+            renderHmWordBox('hmClrCommentWord', '<p>Amekamilisha taratibu zote za shule. Ameidhinishwa kupata cheti / uhamisho.</p>', 75) +
+            '<button type="button" class="btn b-green" style="margin-top:8px;width:100%;" onclick="signHeadmasterClearanceNow()">✍️ Saini & Idhinisha Clearance (Mkuu wa Shule)</button>' +
+          '</div>' +
+          '<table><thead><tr><th>Mwanafunzi</th><th>Kidato</th><th>Makamu Mkuu</th><th>Uamuzi wa Mkuu</th><th>Hati A4 / PDF</th></tr></thead><tbody id="hmClrTbody">' +
+          (sts.map(function(s) {
+            const rec = clrs.find(function(c) { return (c.student_name || '').toLowerCase() === s.full_name.toLowerCase(); }) || {};
+            const safeName = s.full_name.replace(/'/g, '');
+            return '<tr><td><b>' + s.full_name + '</b></td><td>' + s.class_name + '</td><td><b>' + (rec.dep_status || '⏳') + '</b></td><td><b>' + (rec.hm_decision || '⏳') + '</b></td>' +
+              '<td style="white-space:nowrap;">' +
+                '<button type="button" class="btn b-amber" style="padding:4px 8px;" onclick="selectStudentForHmClearance(\'' + safeName + '\')">👆 Chagua</button> ' +
+                '<button type="button" class="btn b-blue" style="padding:4px 8px;" onclick="printHmClearanceA4(\'' + safeName + '\', false)">📄 Hati A4 / PDF</button>' +
+              '</td></tr>';
+          }).join('') || '<tr><td colspan="5">Hakuna wanafunzi.</td></tr>') + '</tbody></table>' +
+        '</div><div id="hmClrPrintArea"></div>';
+      return;
+    }
+    if (tab === 'hm_letters') {
+      const savedLetters = safeReadHm('headmaster_letters');
+      area.innerHTML =
+        '<div class="panel no-print" style="border-left:5px solid #1d4ed8;">' +
+          '<h3>✉️ 10. Andika Barua Rasmi ya Mkuu wa Shule (A4 / Pakua PDF)</h3>' +
+          '<div class="grid-form-3" style="margin-bottom:8px;">' +
+            '<div><label style="font-size:11px;font-weight:bold;">📅 Tarehe ya Barua:</label><input type="date" id="hmLetDate" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Mpokeaji (Cheo & Taasisi):</label><input type="text" id="hmLetTo" value="Mkurugenzi wa Manispaa, Halmashauri ya Manispaa ya Ilemela, S.L.P 11898, ILEMELA" required></div>' +
+            '<div><label style="font-size:11px;font-weight:bold;">Kichwa cha Habari (YAH:):</label><input type="text" id="hmLetSubj" placeholder="Mf. OMBI LA KIBALI CHA KUHUDHURIA KIKAO..." required></div>' +
+          '</div>' +
+          '<label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">✍️ Mwili wa Barua (Word Features):</label>' +
+          renderHmWordBox('hmLetWordBody', '<p>Husika na mada tajwa hapo juu.</p><p>Naomba kuwasilisha...</p>', 120) +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">' +
+            '<button type="button" class="btn b-blue" onclick="previewHmOfficialLetterA4(true)">💾 Hifadhi & Zalisha Barua (A4 / PDF)</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="panel no-print">' +
+          '<h4 style="margin-top:0;">Kumbukumbu za Barua Zilizohifadhiwa (' + savedLetters.length + ')</h4>' +
+          '<table><thead><tr><th>Tarehe</th><th>Mpokeaji</th><th>Kichwa (YAH)</th><th>Fungua A4</th></tr></thead><tbody>' +
+            (savedLetters.map(function(l, idx) {
+              return '<tr><td>' + l.tx_date + '</td><td>' + l.recipient + '</td><td><b>' + l.subject + '</b></td><td><button type="button" class="btn b-green" onclick="openSavedHmLetterA4(' + idx + ')">📄 Soma / PDF</button></td></tr>';
+            }).join('') || '<tr><td colspan="4">Hakuna barua iliyohifadhiwa bado.</td></tr>') +
+          '</tbody></table>' +
+        '</div><div id="hmLetterPrintArea"></div>';
+      return;
+    }
+    if (tab === 'academics_info') {
+      const news = safeReadHm('school_announcements');
+      const results = safeReadHm('exam_results');
+      const savedHmRem = localStorage.getItem('sgb_hm_general_remark') || 'Hongera kwa juhudi zako. Endelea kusoma kwa bidii na kuzingatia nidhamu.';
+      area.innerHTML =
+        '<div class="panel" style="border-left:4px solid #059669;"><h3>✍️ Maoni ya Jumla ya Mkuu wa Shule Kwenye Ripoti za Muhula (A4 Reports)</h3>' +
+        '<form onsubmit="saveHmReportRemark(event)" style="display:grid;grid-template-columns:1fr auto;gap:8px;"><input type="text" id="hmGenRemInp" value="' + savedHmRem + '" required><button type="submit" class="btn btn-green">💾 Hifadhi Kwenye Ripoti</button></form></div>' +
+        '<div class="panel"><h3>📢 Tangazo Rasmi la Mkuu wa Shule</h3>' +
+        '<form onsubmit="postSchoolNotice(event)" style="display:grid;gap:8px;margin-bottom:12px;"><input type="text" id="ntTitle" required placeholder="Kichwa cha Tangazo">' + renderHmWordBox('ntWordBody', '<p>Andika ujumbe wa tangazo la shule hapa...</p>', 85) + '<button type="submit" class="btn btn-blue">📤 Chapisha Tangazo</button></form>' +
+        '<table><thead><tr><th>Tarehe</th><th>Kichwa</th><th>Ujumbe</th></tr></thead><tbody>' + (news.map(function(n) { return '<tr><td>' + n.created_at + '</td><td><b>' + n.title + '</b></td><td>' + n.body + '</td></tr>'; }).join('') || '<tr><td colspan="3">Hakuna matangazo bado.</td></tr>') + '</tbody></table></div>' +
+        '<div class="panel"><h3>🎓 Muhtasari wa Matokeo ya Mitihani (' + results.length + ' Rekodi)</h3>' +
+        '<table><thead><tr><th>Mwanafunzi</th><th>Kidato</th><th>Somo</th><th>Alama</th><th>Daraja</th></tr></thead><tbody>' + (results.slice(0, 25).map(function(r) { return '<tr><td><b>' + r.student_name + '</b></td><td>' + r.class_name + '</td><td>' + r.subject + '</td><td><b>' + r.score + '</b></td><td>' + (r.grade || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="5">Hakuna matokeo bado.</td></tr>') + '</tbody></table></div>';
+      return;
+    }
 
-      <div class="panel" style="border:2px solid #dc2626; background:#fef2f2;">
-        <h3 style="color:#991b1b; margin-top:0;">⚠️ 12B. Eneo la Hatari: Futa Kumbukumbu za Matangazo, Zamu, Nidhamu & Ukaguzi (Permanent Wipe)</h3>
-        <p style="font-size:12.5px; color:#7f1d1d;">Kitufe hiki kitafuta kabisa matangazo, ripoti za zamu, kesi za nidhamu, ujumbe na kumbukumbu za ukaguzi kote kwenye <b>Kompyuta/Simu NA Cloud Database</b> (hata ukibonyeza Refresh hazitarudi tena). Mfumo utakuomba <b>Nywila (Password) ya Mkuu wa Shule MARA MBILI</b>.</p>
-        <button type="button" class="btn btn-red" style="padding:10px 16px; font-size:13px;" onclick="wipeAllHmDataPermanent()">🗑️ Futa Data za Majaribio (Ofisi ya Mkuu)</button>
-      </div>`;
+    if (tab === 'lib_settings') {
+      const cfg = JSON.parse(localStorage.getItem('sgb_library_settings') || '{"fine_per_day":500,"max_books_student":5,"days_student":7,"days_teacher":14,"occupied_seats":2,"total_seats":50}');
+      const sugs = safeReadHm('library_suggestions');
+      const loans = safeReadHm('library_loans');
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const overdueCount = loans.filter(function(l) { return !String(l.status || '').includes('Amerudisha') && l.due_date && l.due_date < todayIso; }).length;
+      area.innerHTML =
+        '<div class="panel"><h3>⚙️ 12. Mipangilio ya Maktaba, Backup & Ukaguzi</h3>' +
+        '<form onsubmit="saveHmLibSettings(event)" class="grid-form-3" style="margin-bottom:12px;">' +
+          '<div><label style="font-size:11px;font-weight:bold;">Faini kwa Siku (TZS):</label><input type="number" id="hmFineDay" value="' + cfg.fine_per_day + '" required></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;">Ukomo wa Vitabu (Mwanafunzi):</label><input type="number" id="hmMaxBk" value="' + cfg.max_books_student + '" required></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;">Siku za Mwanafunzi:</label><input type="number" id="hmDaysSt" value="' + cfg.days_student + '" required></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;">Siku za Mwalimu:</label><input type="number" id="hmDaysTc" value="' + cfg.days_teacher + '" required></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;">Viti Vilivyokaliwa:</label><input type="number" id="hmOccSeats" value="' + cfg.occupied_seats + '" required></div>' +
+          '<div><label style="font-size:11px;font-weight:bold;">Jumla ya Viti:</label><input type="number" id="hmTotSeats" value="' + cfg.total_seats + '" required></div>' +
+          '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;"><button type="submit" class="btn btn-green">💾 Hifadhi Mipangilio</button><button type="button" class="btn btn-amber" onclick="sendLibOverdueReminders(' + overdueCount + ')">📧 Ukumbusho (' + overdueCount + ')</button></div>' +
+        '</form></div>' +
+        '<div class="panel"><h3>💡 Mapendekezo ya Vitabu Maktaba</h3><table><thead><tr><th>Tarehe</th><th>Kitabu</th><th>Mwandishi</th><th>Aliyependekeza</th><th>Hali</th><th>Hatua</th></tr></thead><tbody>' +
+        (sugs.map(function(s) { return '<tr><td>' + s.created_at + '</td><td><b>' + s.book_title + '</b></td><td>' + s.author_subject + '</td><td>' + s.suggested_by + '</td><td><b>' + s.status + '</b></td><td><button type="button" class="btn btn-green" onclick="SGB.update(\'library_suggestions\',\'' + s.id + '\',{status:\'Imeidhinishwa na Mkuu\'});openTab(\'lib_settings\')">✅</button> <button type="button" class="btn btn-red" onclick="SGB.update(\'library_suggestions\',\'' + s.id + '\',{status:\'Imekataliwa\'});openTab(\'lib_settings\')">✕</button></td></tr>'; }).join('') || '<tr><td colspan="6">Hakuna mapendekezo bado.</td></tr>') + '</tbody></table></div>';
+      return;
+    }
+
+    if (tab === 'staff_leaves') {
+      const msgs = safeReadHm('direct_messages');
+      area.innerHTML =
+        '<div class="panel"><h3>🏖️ 13. Maombi ya Ruhusa / Likizo ya Walimu & Kikasha cha Mkuu wa Shule</h3>' +
+        '<form onsubmit="sendHmMessage(event)" style="margin-bottom:12px;">' +
+          '<div class="grid-form-3" style="margin-bottom:8px;">' +
+            '<select id="hmMsgTo"><option value="Walimu Wote">Walimu Wote</option><option value="Deputy Headmaster">Makamu Mkuu wa Shule</option><option value="Academic">Ofisi ya Mtaaluma</option><option value="Accountant">Ofisi ya Mhasibu</option></select>' +
+            '<input type="text" id="hmMsgSubj" required placeholder="Mada ya Ujumbe">' +
+          '</div>' +
+          renderHmWordBox('hmMsgWordBody', '<p>Andika maagizo au majibu ya ruhusa hapa...</p>', 75) +
+          '<button type="submit" class="btn btn-blue" style="margin-top:8px;width:100%;">📤 Tuma Ujumbe</button>' +
+        '</form>' +
+        '<table><thead><tr><th>Muda</th><th>Kutoka</th><th>Kwenda</th><th>Mada</th><th>Maelezo</th><th>Hatua ya Mkuu</th></tr></thead><tbody>' +
+        (msgs.map(function(m) {
+          const isReq = String(m.subject || '').toLowerCase().includes('ombi') && !m.hm_reply;
+          return '<tr><td>' + m.created_at + '</td><td><b>' + m.sender + '</b></td><td>' + m.recipient + '</td><td><b>' + m.subject + '</b></td><td>' + m.body + '</td><td style="white-space:nowrap;">' +
+            (isReq ? '<button type="button" class="btn btn-green" onclick="respondTeacherLeave(\'' + m.id + '\',\'' + m.sender + '\',\'IMEKUBALIWA (Approved)\')">✅ Kubali</button> <button type="button" class="btn btn-red" onclick="respondTeacherLeave(\'' + m.id + '\',\'' + m.sender + '\',\'IMEKATALIWA (Rejected)\')">✕ Kataa</button>' : '<b>' + (m.hm_reply || '✓') + '</b>') + '</td></tr>';
+        }).join('') || '<tr><td colspan="6">Hakuna ujumbe bado.</td></tr>') + '</tbody></table></div>';
+      return;
+    }
+
+    if (tab === 'audit_trail') {
+      const logs = safeReadHm('audit_logs');
+      area.innerHTML = '<div class="panel"><h3>🛡️ 14. Kumbukumbu za Ukaguzi wa Mfumo (System Audit Trail)</h3><table><thead><tr><th>Muda</th><th>Mtumiaji</th><th>Kitendo</th></tr></thead><tbody>' +
+        (logs.slice(0, 60).map(function(l) { return '<tr><td>' + l.time + '</td><td><b>' + l.actor + '</b></td><td>' + l.action + '</td></tr>'; }).join('') || '<tr><td colspan="3">Hakuna kumbukumbu bado.</td></tr>') + '</tbody></table></div>';
+      return;
+    }
+
+    if (tab === 'staff_reset') {
+      const staffUsers = safeReadHm('users_profile').filter(function(u) { return String(u.role || '').toLowerCase() !== 'student'; });
+      area.innerHTML =
+        '<div class="panel"><h3>👥 15A. Orodha ya Watumishi & Walimu (' + staffUsers.length + ')</h3><table><thead><tr><th>Jina Kamili</th><th>Username</th><th>Cheo / Role</th><th>Simu</th></tr></thead><tbody>' +
+        (staffUsers.map(function(u) { return '<tr><td><b>' + (u.full_name || u.username) + '</b></td><td>' + u.username + '</td><td><b>' + String(u.role || '').toUpperCase() + '</b></td><td>' + (u.phone || u.phone_number || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="4">Hakuna watumishi bado.</td></tr>') + '</tbody></table></div>' +
+        '<div class="panel" style="border:2px solid #dc2626;background:#fef2f2;"><h3 style="color:#991b1b;margin-top:0;">⚠️ 15B. Eneo la Hatari: Futa Data za Majaribio (Permanent Wipe)</h3>' +
+        '<p style="font-size:12.5px;color:#7f1d1d;">Kitufe hiki kitafuta kabisa matangazo, ripoti za zamu, kesi za nidhamu, ujumbe na ukaguzi kote kwenye <b>Kompyuta/Simu NA Cloud Database</b>.</p>' +
+        '<button type="button" class="btn btn-red" onclick="wipeAllHmDataPermanent()">🗑️ Futa Data za Majaribio (Ofisi ya Mkuu)</button></div>';
+      return;
+    }
+
+    const prof = getHmProfile();
+    area.innerHTML = '<div class="panel" style="border-left:4px solid #0f294a;max-width:740px;margin:0 auto;"><h3>👤 16. Wasifu Wangu & Picha ya Mkuu wa Shule</h3>' +
+      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--bg-soft);padding:12px;border-radius:10px;border:1px solid var(--border-soft);">' +
+      '<img id="hmProfPrev" src="' + prof.photo + '" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #0f294a;background:#fff;">' +
+      '<div style="flex:1;min-width:210px;"><div style="font-size:15.5px;font-weight:bold;">' + prof.full_name + '</div><div style="font-size:12px;color:#059669;font-weight:bold;">' + prof.title + '</div>' +
+      '<div style="margin-top:8px;"><label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">📸 Chagua / Badili Picha Yako:</label><input type="file" accept="image/*" onchange="uploadHmPhoto(this)"></div></div></div>' +
+      '<form onsubmit="saveHmProfile(event)" class="grid-form-3">' +
+      '<div><small><b>Jina Kamili:</b></small><input type="text" id="hmFullName" value="' + prof.full_name + '" required></div>' +
+      '<div><small><b>Cheo:</b></small><input type="text" id="hmTitle" value="' + prof.title + '" required></div>' +
+      '<div><small><b>Simu:</b></small><input type="text" id="hmPhone" value="' + prof.phone + '"></div>' +
+      '<div><small><b>Barua Pepe:</b></small><input type="email" id="hmEmail" value="' + prof.email + '"></div>' +
+      '<button type="submit" class="btn b-green" style="grid-column:1/-1;">💾 Hifadhi Wasifu & Picha</button></form></div>';
   };
-  window.approveVoucher = function(id) {
-    SGB.update('expense_vouchers', id, { status: 'Approved', approved_by: myHmName });
-    alert('✅ Vocha ya FFARS imeidhinishwa! Mhasibu anaweza kuilipa sasa.');
-    openTab('vouchers');
-  };
-
-  window.rejectVoucher = function(id) {
-    SGB.update('expense_vouchers', id, { status: 'Rejected by HM' });
-    openTab('vouchers');
-  };
-
-  window.approveProcurement = function(id) {
-    SGB.update('procurement_committee', id, { status: 'Approved', approved_by: myHmName });
-    alert('✅ Kikao cha Kamati ya Manunuzi kimeidhinishwa!');
-    openTab('procurement');
-  };
-
-  window.rejectProcurement = function(id) {
-    SGB.update('procurement_committee', id, { status: 'Rejected by HM' });
-    openTab('procurement');
-  };
-
-  window.approveSinglePayroll = function(id) {
-    SGB.update('staff_payroll', id, { status: 'Pre-Audited & Approved', audit_status: 'Pre-Audited & Approved' });
-    openTab('payroll_audit');
-  };
-
-  window.approveAllPayroll = function() {
-    SGB.select('staff_payroll').filter(s => (s.status || '').includes('Pending')).forEach(s => {
-      SGB.update('staff_payroll', s.id, { status: 'Pre-Audited & Approved', audit_status: 'Pre-Audited & Approved' });
-    });
-    alert('✅ Mishahara yote imeidhinishwa (Pre-Audited)!');
-    openTab('payroll_audit');
-  };
-  window.approveAllPendingProcurements = function() {
-    const pends = SGB.select('procurement_committee').filter(p => (p.status || '').includes('Pending'));
-    if (!pends.length) return;
-    if (!confirm('Je, unathibitisha kuidhinisha maombi YOTE ya manunuzi (' + pends.length + ')?')) return;
-    pends.forEach(p => {
-      const items = window.getStructuredProcItems ? window.getStructuredProcItems(p) : [];
-      items.forEach(it => { it.status = 'ACCEPTED'; });
-      const sum = items.reduce((s, x) => s + x.total, 0);
-      SGB.update('procurement_committee', p.id, {
-        items_json: JSON.stringify(items),
-        estimated_budget: sum || p.estimated_budget,
-        status: 'Approved by Headmaster'
-      });
-    });
-    renderHMTab('procurement');
-  };
-
-  window.decideProcurementSubItem = function(procId, itemIdx, decision) {
-    const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
-    if (!p) return;
-    const items = window.getStructuredProcItems ? window.getStructuredProcItems(p) : [];
-    if (!items[itemIdx]) return;
-
-    items[itemIdx].status = decision;
-    const acceptedSum = items.filter(x => x.status !== 'REJECTED').reduce((s, x) => s + x.total, 0);
-    const allDone = items.every(x => x.status === 'ACCEPTED' || x.status === 'REJECTED');
-
-    const patch = {
-      items_json: JSON.stringify(items),
-      minutes_summary: items.map(x => `${x.name} | ${x.qty} ${x.unit} | ${x.price} | ${x.total}${x.status === 'ACCEPTED' ? ' [✅ Accepted]' : (x.status === 'REJECTED' ? ' [❌ Rejected]' : '')}`).join('\n'),
-      estimated_budget: acceptedSum
+  window.uploadHmPhoto = function(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 240 / img.width);
+        canvas.width = img.width * scale; canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const p = getHmProfile(); p.photo = dataUrl;
+        localStorage.setItem('sgb_hm_profile_' + ((user && user.username) || 'headmaster'), JSON.stringify(p));
+        const prev = document.getElementById('hmProfPrev'); if (prev) prev.src = dataUrl;
+        refreshHmBadge(); alert('✅ Picha ya Mkuu wa Shule imebadilishwa!');
+      };
+      img.src = ev.target.result;
     };
-    if (allDone) {
-      patch.status = acceptedSum > 0 ? 'Approved by Headmaster' : 'Rejected by Headmaster';
-    }
-    SGB.update('procurement_committee', p.id, patch);
-    renderHMTab('procurement');
+    reader.readAsDataURL(file);
   };
 
-  window.toggleHmStampOption = function() {
-    const box = document.getElementById('hmStampRenderSlot');
-    const btn = document.getElementById('btnToggleHmStamp');
-    if (!box || !btn) return;
-    const show = box.style.display === 'none';
-    box.style.display = show ? 'block' : 'none';
-    btn.innerHTML = show ? '🚫 Ondoa Muhuri wa Mkuu' : '🖋️ Weka Muhuri wa Mkuu';
-    btn.style.background = show ? '#475569' : '#1d4ed8';
-  };
-
-  window.toggleDeputyStampOption = function() {
-    const box = document.getElementById('deputyStampRenderSlot');
-    const btn = document.getElementById('btnToggleDeputyStamp');
-    if (!box || !btn) return;
-    const show = box.style.display === 'none';
-    box.style.display = show ? 'block' : 'none';
-    btn.innerHTML = show ? '🚫 Ondoa Muhuri wa Makamu' : '🖋️ Weka Muhuri wa Makamu';
-    btn.style.background = show ? '#475569' : '#0f294a';
-  };
-
-  window.downloadSignedProcurementMinutes = function(procId) {
-    const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
-    if (!p) return;
-
-    // Vuta majina halisi kutoka kwenye mfumo (Mkuu wa Shule aliye-login na Makamu Mkuu / Katibu)
-    const currUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || {}) : {};
-    const allUsers = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('users_profile') || []) : [];
-    const hmProfile = currUser.full_name
-      ? currUser
-      : (allUsers.find(u => /headmaster|mkuu wa shule/i.test(String(u.role || u.job_title || ''))) || {});
-    const depProfile = allUsers.find(u => /deputy|makamu/i.test(String(u.role || u.job_title || ''))) || {};
-
-    const hmName = (hmProfile.full_name || hmProfile.name || 'MKUU WA SHULE').toUpperCase();
-    const depName = (depProfile.full_name || depProfile.name || 'MAKAMU MKUU WA SHULE / KATIBU').toUpperCase();
-    const meetingDate = p.meeting_date || p.created_at || new Date().toISOString().slice(0, 10);
-
-    const items = window.getStructuredProcItems ? window.getStructuredProcItems(p) : [];
-    const approvedTotal = items
-      .filter(x => x.status !== 'REJECTED')
-      .reduce((s, x) => s + Number(x.total || 0), 0);
-
-    // Changanua majina ya wajumbe wa kikao na vyeo vyao
-    const rawMembers = String(p.attendees || '').trim();
-    const memberList = rawMembers ? rawMembers.split(/\s*[,;\n]+\s*/).filter(Boolean) : [];
-
-    const box = document.getElementById('hmProcMinutesPrintArea');
-    if (!box) return;
-
-    box.innerHTML = `
-      <style>
-        @media print {
-          body * { visibility: hidden !important; }
-          #hmPrintableMinutesSheet, #hmPrintableMinutesSheet * { visibility: visible !important; }
-          #hmPrintableMinutesSheet { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; border: none !important; box-shadow: none !important; padding: 10mm !important; }
-          .no-print-min { display: none !important; }
-          @page { size: A4 portrait; margin: 10mm; }
-        }
-      </style>
-      <div id="hmPrintableMinutesSheet" style="background:#fff;border:2px solid #0f294a;padding:22px;border-radius:8px;font-family:'Times New Roman',Georgia,serif;color:#000;max-width:850px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,0.15);">
-        <div class="no-print-min" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:#eff6ff;padding:10px;border-radius:6px;margin-bottom:14px;font-family:'Segoe UI',sans-serif;">
-          <strong style="color:#0f294a;font-size:12.5px;">📄 MUHTASARI RASMI WA MANUNUZI (A4):</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="btnToggleDeputyStamp" onclick="toggleDeputyStampOption()" style="background:#0f294a;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖋️ Weka Muhuri wa Makamu</button>
-            <button type="button" id="btnToggleHmStamp" onclick="toggleHmStampOption()" style="background:#1d4ed8;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖋️ Weka Muhuri wa Mkuu</button>
-            <button type="button" class="btn btn-green" onclick="window.print()">💾 Hifadhi PDF / Print (A4)</button>
-            <button type="button" class="btn btn-red" onclick="document.getElementById('hmProcMinutesPrintArea').innerHTML=''">✕</button>
-          </div>
-        </div>
-
-        <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:12px;">
-          <div style="font-weight:bold;font-size:13px;">JAMHURI YA MUUNGANO WA TANZANIA</div>
-          <div style="font-weight:bold;font-size:13px;">OFISI YA RAIS – TAMISEMI</div>
-          <div style="font-weight:bold;font-size:18px;color:#064e3b;margin:3px 0;">SHULE YA SEKONDARI SANGABUYE</div>
-          <div style="font-size:12px;">S.L.P 11898, HALMASHAURI YA MANISPAA YA ILEMELA – MWANZA</div>
-          <div style="font-weight:bold;font-size:14px;margin-top:6px;text-decoration:underline;">MUHTASARI WA KAMATI YA MANUNUZI & IDHINI YA MKUU WA SHULE</div>
-        </div>
-
-        <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:10px;">
-          <tr>
-            <td style="padding:4px;"><b>Kichwa cha Kikao / Maombi:</b> ${p.meeting_title}</td>
-            <td style="padding:4px;text-align:right;"><b>Tarehe ya Kikao:</b> ${meetingDate}</td>
-          </tr>
-          <tr>
-            <td style="padding:4px;"><b>Chanzo cha Fedha (Vote):</b> ${p.source_fund || 'Kutwa'}</td>
-            <td style="padding:4px;text-align:right;"><b>Hali ya Jumla:</b> ${p.status}</td>
-          </tr>
-        </table>
-
-        <div style="margin-bottom:12px;">
-          <div style="font-weight:bold;font-size:12.5px;margin-bottom:4px;">1. WAJUMBE WA KIKAO WALIOHUDHURIA NA VYEO VYAO:</div>
-          ${memberList.length > 0 ? `
-            <table style="width:100%;border-collapse:collapse;font-size:12px;">
-              <thead>
-                <tr style="background:#f1f5f9;">
-                  <th style="border:1px solid #000;padding:4px;width:36px;">Na.</th>
-                  <th style="border:1px solid #000;padding:4px;">Jina la Mjumbe & Cheo</th>
-                  <th style="border:1px solid #000;padding:4px;width:150px;">Sahihi</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${memberList.map((m, i) => `<tr>
-                  <td style="border:1px solid #000;padding:4px;text-align:center;">${i + 1}</td>
-                  <td style="border:1px solid #000;padding:4px;"><b>${m}</b></td>
-                  <td style="border:1px solid #000;padding:4px;"></td>
-                </tr>`).join('')}
-              </tbody>
-            </table>` : '<div style="font-size:12px;font-style:italic;border:1px solid #cbd5e1;padding:6px;">Wajumbe wa Kamati ya Manunuzi ya Shule</div>'}
-        </div>
-
-        <div style="font-weight:bold;font-size:12.5px;margin-bottom:4px;">2. MCHANGANUO WA MAHITAJI NA UAMUZI WA MKUU WA SHULE:</div>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px;">
-          <thead>
-            <tr style="background:#f1f5f9;">
-              <th style="border:1px solid #000;padding:5px;">Na.</th>
-              <th style="border:1px solid #000;padding:5px;">Aina ya Hitaji</th>
-              <th style="border:1px solid #000;padding:5px;">Idadi</th>
-              <th style="border:1px solid #000;padding:5px;">Bei Kimoja (TZS)</th>
-              <th style="border:1px solid #000;padding:5px;">Jumla (TZS)</th>
-              <th style="border:1px solid #000;padding:5px;">Hali ya Uamuzi</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${items.map((it, i) => {
-              const isRej = it.status === 'REJECTED';
-              const isAcc = it.status === 'ACCEPTED';
-              const stTxt = isRej ? 'IMEKATALIWA' : (isAcc ? 'IMEPITISHWA' : 'INASUBIRI');
-              return `<tr style="${isRej ? 'text-decoration:line-through;color:#7f1d1d;background:#fef2f2;' : ''}">
-                <td style="border:1px solid #000;padding:5px;text-align:center;">${i + 1}</td>
-                <td style="border:1px solid #000;padding:5px;"><b>${it.name}</b></td>
-                <td style="border:1px solid #000;padding:5px;text-align:center;">${it.qty} ${it.unit}</td>
-                <td style="border:1px solid #000;padding:5px;text-align:right;">${it.price.toLocaleString()}</td>
-                <td style="border:1px solid #000;padding:5px;text-align:right;"><b>${it.total.toLocaleString()}</b></td>
-                <td style="border:1px solid #000;padding:5px;text-align:center;text-decoration:none;"><b>${stTxt}</b></td>
-              </tr>`;
-            }).join('')}
-            <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="border:1px solid #000;padding:6px;text-align:right;">JUMLA KUU YA MAHITAJI YALIYOKUBALIWA PEKEE:</td>
-              <td colspan="2" style="border:1px solid #000;padding:6px;font-size:13.5px;">TZS ${approvedTotal.toLocaleString()}/=</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="font-size:12.5px;line-height:1.5;margin-bottom:18px;">
-          <b>3. Azimio la Kikao:</b> Kamati imepitisha mahitaji yaliyokubaliwa yenye jumla ya <b>TZS ${approvedTotal.toLocaleString()}/=</b>. Mahitaji yaliyokataliwa yamesitishwa. Mhasibu anaruhusiwa kuendelea na taratibu za malipo kwa kuzingatia sheria za fedha za umma (FFARS).
-        </div>
-
-        <!-- SEHEMU YA SAHIHI & MIHURI: KUSHOTO (KATIBU / MAKAMU MKUU) NA KULIA (MKUU WA SHULE) -->
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:20px;padding-top:8px;">
-          <!-- KUSHOTO: KATIBU / MAKAMU MKUU WA SHULE -->
-          <div style="text-align:center;width:46%;">
-            <div id="deputyStampRenderSlot" style="display:none;margin-bottom:6px;">
-              <img src="deputy_stamp.png" alt="Muhuri wa Makamu Mkuu" style="max-height:72px;display:block;margin:0 auto;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
-              <div style="display:none;border:2.5px solid #3730a3;padding:4px 12px;color:#3730a3;font-family:'Courier New',monospace;font-weight:bold;font-size:11px;line-height:1.2;">
-                DEPUTY HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P. O. Box 11898<br>ILEMELA-MWANZA.
-              </div>
-            </div>
-            <div style="margin-top:28px;">
-              Sahihi: ___________________________<br>
-              <b>${depName}</b><br>
-              <i>Katibu / Makamu Mkuu wa Shule</i><br>
-              Tarehe: <b>${meetingDate}</b>
-            </div>
-          </div>
-
-          <!-- KULIA: MKUU WA SHULE -->
-          <div style="text-align:center;width:46%;">
-            <div id="hmStampRenderSlot" style="display:none;margin-bottom:6px;">
-              <img src="hm_stamp.png" alt="Muhuri wa Mkuu wa Shule" style="max-height:76px;display:block;margin:0 auto;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
-              <div style="display:none;border:2.5px solid #3730a3;padding:4px 14px;color:#3730a3;font-family:'Courier New',monospace;font-weight:bold;font-size:11.5px;line-height:1.25;letter-spacing:0.6px;transform:rotate(-1deg);">
-                HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P. O. Box 11898<br>ILEMELA-MWANZA.
-              </div>
-            </div>
-            <div style="margin-top:28px;">
-              Sahihi: ___________________________<br>
-              <b>${hmName}</b><br>
-              <i>Mkuu wa Shule — S.S. Sangabuye</i><br>
-              Tarehe: <b>${meetingDate}</b>
-            </div>
-          </div>
-        </div>
-      </div>`;
-    box.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  window.downloadSignedProcurementMinutes = function(procId) {
-    const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
-    if (!p) return;
-
-    // Vuta jina halisi la Mkuu wa Shule aliyesajiliwa na ku-login kwenye mfumo
-    const currUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || {}) : {};
-    const allUsers = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('users_profile') || []) : [];
-    const hmProfile = currUser.full_name
-      ? currUser
-      : (allUsers.find(u => /headmaster|mkuu wa shule/i.test(String(u.role || u.job_title || ''))) || {});
-    const hmName = (hmProfile.full_name || hmProfile.name || 'MKUU WA SHULE').toUpperCase();
-
-    const parts = String(p.minutes_summary || '').split(/\s*(?:[|;\n]+|,(?=\s*[A-Za-z\u00C0-\u024F0-9]+\s+[A-Za-z\u00C0-\u024F]))\s*/).filter(Boolean);
-    const items = parts.map(pt => window.parseProcLineDetail ? window.parseProcLineDetail(pt, p.status) : { name: pt, qty: '-', unitPrice: '-', total: 0, cleanStatus: 'PENDING' });
-
-    // Jumla inategemea mahitaji YALIYOKUBALIWA pekee (yaliyokataliwa yanatolewa)
-    const approvedTotal = items
-      .filter(x => x.cleanStatus !== 'REJECTED')
-      .reduce((s, x) => s + Number(x.total || 0), 0);
-
-    const box = document.getElementById('hmProcMinutesPrintArea');
-    if (!box) return;
-
-    box.innerHTML = `
-      <style>
-        @media print {
-          body * { visibility: hidden !important; }
-          #hmPrintableMinutesSheet, #hmPrintableMinutesSheet * { visibility: visible !important; }
-          #hmPrintableMinutesSheet { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; border: none !important; box-shadow: none !important; padding: 12mm !important; }
-          .no-print-min { display: none !important; }
-          @page { size: A4 portrait; margin: 10mm; }
-        }
-      </style>
-      <div id="hmPrintableMinutesSheet" style="background:#fff;border:2px solid #0f294a;padding:22px;border-radius:8px;font-family:'Times New Roman',Georgia,serif;color:#000;max-width:840px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,0.15);">
-        <div class="no-print-min" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#eff6ff;padding:10px;border-radius:6px;margin-bottom:14px;font-family:'Segoe UI',sans-serif;">
-          <strong style="color:#0f294a;font-size:13px;">📄 MUHTASARI RASMI WA MANUNUZI (A4)</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="hmToggleStampBtn" onclick="toggleHmOfficialStamp()" style="background:#1d4ed8;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:12px;">🖋️ Weka Muhuri wa Mkuu wa Shule</button>
-            <button type="button" class="btn btn-green" onclick="window.print()">💾 Hifadhi PDF / Chapisha (A4)</button>
-            <button type="button" class="btn btn-red" onclick="document.getElementById('hmProcMinutesPrintArea').innerHTML=''">✕ Funga</button>
-          </div>
-        </div>
-
-        <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px;">
-          <div style="font-weight:bold;font-size:13px;">JAMHURI YA MUUNGANO WA TANZANIA</div>
-          <div style="font-weight:bold;font-size:13px;">OFISI YA RAIS – TAMISEMI</div>
-          <div style="font-weight:bold;font-size:18px;color:#064e3b;margin:4px 0;">SHULE YA SEKONDARI SANGABUYE</div>
-          <div style="font-size:12px;">S.L.P 11898, HALMASHAURI YA MANISPAA YA ILEMELA – MWANZA</div>
-          <div style="font-weight:bold;font-size:14px;margin-top:8px;text-decoration:underline;">MUHTASARI WA KAMATI YA MANUNUZI & IDHINI YA MKUU WA SHULE</div>
-        </div>
-
-        <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:12px;">
-          <tr>
-            <td style="padding:4px;"><b>Kichwa cha Kikao / Maombi:</b> ${p.meeting_title}</td>
-            <td style="padding:4px;text-align:right;"><b>Tarehe ya Kikao:</b> ${p.meeting_date || p.created_at}</td>
-          </tr>
-          <tr>
-            <td style="padding:4px;"><b>Chanzo cha Fedha (Vote):</b> ${p.source_fund || 'Kutwa'}</td>
-            <td style="padding:4px;text-align:right;"><b>Hali ya Jumla:</b> ${p.status}</td>
-          </tr>
-        </table>
-
-        ${p.attendees ? `<div style="font-size:12.5px;margin-bottom:12px;background:#f8fafc;padding:8px;border:1px solid #cbd5e1;"><b>Wajumbe wa Kamati Waliohudhuria:</b> ${p.attendees}</div>` : ''}
-
-        <div style="font-weight:bold;font-size:13px;margin-bottom:6px;">MCHANGANUO WA MAHITAJI YALIYOJADILIWA NA UAMUZI WA MKUU WA SHULE:</div>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px;">
-          <thead>
-            <tr style="background:#f1f5f9;">
-              <th style="border:1px solid #000;padding:6px;">Na.</th>
-              <th style="border:1px solid #000;padding:6px;">Aina ya Hitaji</th>
-              <th style="border:1px solid #000;padding:6px;">Idadi</th>
-              <th style="border:1px solid #000;padding:6px;">Bei Kimoja (TZS)</th>
-              <th style="border:1px solid #000;padding:6px;">Jumla (TZS)</th>
-              <th style="border:1px solid #000;padding:6px;">Uamuzi wa Mkuu</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${items.map((it, i) => {
-              const isRej = it.cleanStatus === 'REJECTED';
-              const isAcc = it.cleanStatus === 'ACCEPTED';
-              const statusTxt = isRej ? 'IMEKATALIWA' : (isAcc ? 'IMEPITISHWA' : 'INASUBIRI IDHINI');
-              return `<tr style="${isRej ? 'text-decoration:line-through;color:#7f1d1d;background:#fef2f2;' : ''}">
-                <td style="border:1px solid #000;padding:6px;text-align:center;">${i + 1}</td>
-                <td style="border:1px solid #000;padding:6px;"><b>${it.name}</b></td>
-                <td style="border:1px solid #000;padding:6px;text-align:center;">${it.qty}</td>
-                <td style="border:1px solid #000;padding:6px;text-align:right;">${it.unitPrice}</td>
-                <td style="border:1px solid #000;padding:6px;text-align:right;"><b>${it.total > 0 ? it.total.toLocaleString() : '-'}</b></td>
-                <td style="border:1px solid #000;padding:6px;text-align:center;text-decoration:none;"><b>${statusTxt}</b></td>
-              </tr>`;
-            }).join('')}
-            <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="border:1px solid #000;padding:7px;text-align:right;">JUMLA KUU YA MAHITAJI YALIYOPITISHWA PEKEE:</td>
-              <td colspan="2" style="border:1px solid #000;padding:7px;font-size:13.5px;">TZS ${approvedTotal.toLocaleString()}/=</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="font-size:12.5px;line-height:1.6;margin-bottom:20px;">
-          <b>Azimio la Kikao & Idhini:</b> Kamati imejiridhisha na mahitaji yaliyopitishwa hapo juu (yenye jumla ya <b>TZS ${approvedTotal.toLocaleString()}/=</b>). Mahitaji yaliyokataliwa yamesitishwa. Mhasibu anaruhusiwa kuendelea na malipo ya mahitaji yaliyopitishwa pekee kwa kuzingatia taratibu za fedha za umma (FFARS).
-        </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:24px;padding-top:10px;">
-          <div style="font-size:12.5px;line-height:1.8;">
-            <b>Mhasibu / Katibu wa Kamati:</b><br><br>
-            Sahihi: ___________________________<br>
-            Tarehe: ${p.meeting_date || p.created_at}
-          </div>
-
-          <div style="text-align:center;min-width:260px;">
-            <!-- MUHURI HALISI WA MSTATILI WA WINO WA ZAMBARAU (UNAWEKWA/KUONDOLEWA KWA KITUFE) -->
-            <div id="hmRectPurpleStampBox" style="display:none;border:2.5px solid #3730a3;padding:5px 14px;margin-bottom:8px;color:#3730a3;font-family:'Courier New',Courier,monospace;font-weight:bold;letter-spacing:0.8px;line-height:1.25;transform:rotate(-1.5deg);background:rgba(238,242,255,0.25);">
-              <div style="font-size:13px;">HEADMASTER</div>
-              <div style="font-size:12.5px;">SANGABUYE SECONDARY SCHOOL</div>
-              <div style="font-size:12px;">P. O. Box 11898</div>
-              <div style="font-size:12.5px;">ILEMELA-MWANZA.</div>
-            </div>
-
-            <div style="margin-top:14px;">
-              Sahihi: ___________________________<br>
-              <b>${hmName}</b><br>
-              <i>Mkuu wa Shule — Shule ya Sekondari Sangabuye</i>
-            </div>
-          </div>
-        </div>
-      </div>`;
-    box.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  window.rejectSinglePayroll = function(id) {
-    if (!confirm('Ukatae malipo ya mtumishi huyu?')) return;
-    SGB.update('staff_payroll', id, { status: 'Rejected by Headmaster' });
-    renderHMTab('payroll_audit');
-  };
-
-  window.unlockAccountPeriod = function(id) {
-    SGB.update('account_locks', id, { status: 'Unlocked', unlock_requested: false });
-    alert('🔓 Hesabu za kipindi hicho zimefunguliwa kwa ajili ya Mhasibu!');
-    openTab('unlock_req');
-  };
-  window.saveHmLibSettings = function(e) {
-    e.preventDefault();
-    const newCfg = {
-      fine_per_day: Number(document.getElementById('hmFineDay').value || 500),
-      max_books_student: Number(document.getElementById('hmMaxBk').value || 5),
-      days_student: Number(document.getElementById('hmDaysSt').value || 7),
-      days_teacher: Number(document.getElementById('hmDaysTc').value || 14),
-      occupied_seats: Number(document.getElementById('hmOccSeats').value || 0),
-      total_seats: Number(document.getElementById('hmTotSeats').value || 50)
-    };
-    localStorage.setItem('sgb_library_settings', JSON.stringify(newCfg));
-    SGB.pushToCloud('library_settings');
-    SGB.logAction('Mkuu wa Shule amesasisha mipangilio ya Maktaba');
-    alert('✅ Mipangilio ya Maktaba imehifadhiwa na kusambazwa hewani!');
-    openTab('lib_settings');
-  };
-
-  window.sendLibOverdueReminders = function(count) {
-    if (count === 0) {
-      alert('✅ Hakuna mwanafunzi wala mwalimu aliyechelewa kurudisha kitabu sasa.');
-      return;
-    }
-    SGB.insert('direct_messages', {
-      sender: myHmName,
-      recipient: 'Mkutubi / Walimu',
-      subject: `UKUMBUSHO WA VITABU VILIVYOCHELEWESHWA (${count})`,
-      body: `Kuna wasomaji ${count} waliochelewesha vitabu vya maktaba. Tafadhali hakikisha vinarejeshwa mara moja.`
-    });
-    alert(`📧 Ukumbusho umetumwa kwa Mkutubi kwa ajili ya wasomaji ${count} waliochelewesha vitabu!`);
-  };
-
-  window.saveHmReportRemark = function(e) {
-    e.preventDefault();
-    const rem = document.getElementById('hmGenRemInp').value.trim();
-    localStorage.setItem('sgb_hm_general_remark', rem);
-    SGB.pushToCloud('hm_general_remark');
-    alert('✅ Maoni ya Mkuu wa Shule yamehifadhiwa! Yatachapishwa kwenye Ripoti za Muhula za wanafunzi.');
-  };
-
-  window.postSchoolNotice = function(e) {
-    e.preventDefault();
-    SGB.insert('school_announcements', {
-      title: document.getElementById('ntTitle').value.trim(),
-      body: document.getElementById('ntBody').value.trim(),
-      author: myHmName
-    });
-    alert('✅ Tangazo limechapishwa kwa jumuiya ya shule!');
-    openTab('academics_info');
-  };
-  window.respondTeacherLeave = function(msgId, teacherName, decision) {
-    SGB.update('direct_messages', msgId, { hm_reply: decision });
-    SGB.insert('direct_messages', {
-      sender: myHmName,
-      recipient: teacherName,
-      subject: `JIBU LA OMBI LAKO: ${decision}`,
-      body: `Ofisi ya Mkuu wa Shule imepitia ombi lako na uamuzi ni: ${decision}.`
-    });
-    alert(`✅ Majibu (${decision}) yametumwa kwa ${teacherName}!`);
-    openTab('staff_leaves');
-  };
-
-  window.sendHmMessage = function(e) {
-    e.preventDefault();
-    SGB.insert('direct_messages', {
-      sender: myHmName,
-      recipient: document.getElementById('hmMsgTo').value,
-      subject: document.getElementById('hmMsgSubj').value.trim(),
-      body: document.getElementById('hmMsgBody').value.trim()
-    });
-    alert('✅ Ujumbe umetumwa!');
-    openTab('staff_leaves');
-  };
-
-  window.recordHmDisciplineDecision = function(id) {
-    const dec = prompt('Andika uamuzi wa Mkuu wa Shule / Kamati ya Nidhamu (mf. Onyo Kali, Mzazi Aitwe, Kusimamishwa Wiki 2):');
-    if (!dec || !dec.trim()) return;
-    SGB.update('discipline_logs', id, { hm_decision: dec.trim() });
-    alert('✅ Uamuzi wa kinidhamu umehifadhiwa!');
-    openTab('discipline_hm');
-  };
-  window.wipeAllHmDataPermanent = async function() {
-    const storedPass = (user && user.password) ? String(user.password) : '';
-    const p1 = prompt('⚠️ HATUA YA 1/2: Ingiza Nywila (Password) yako ya Mkuu wa Shule ili kufuta data za majaribio:');
-    if (!p1 || !p1.trim()) return;
-    if (storedPass && p1.trim() !== storedPass) {
-      alert('❌ Nywila (Password) ya kwanza si sahihi! Kufuta kumesitishwa.');
-      return;
-    }
-
-    const p2 = prompt('⚠️ HATUA YA 2/2 (UTHIBITISHO WA MWISHO): Ingiza Nywila (Password) yako TENA mara ya pili:');
-    if (!p2 || p2.trim() !== p1.trim()) {
-      alert('❌ Nywila ya pili haikulingana na ya kwanza! Kufuta kumesitishwa.');
-      return;
-    }
-
-    const hmTables = ['school_announcements', 'tod_duty_reports', 'discipline_logs', 'direct_messages', 'audit_logs'];
-    for (const tbl of hmTables) {
-      await saveTablePermanent(tbl, new Array());
-      if (SGB.sb && SGB.sb.from) {
-        try { await SGB.sb.from(tbl).delete().neq('id', 0); } catch (err) {}
-      }
-    }
-    alert('✅ Data zote za majaribio za Ofisi ya Mkuu wa Shule zimefutwa kabisa kote kwenye Kompyuta na Cloud!');
-    openTab('overview', document.querySelector('.menu-btn'));
+  window.saveHmProfile = function(e) {
+    e.preventDefault(); const p = getHmProfile();
+    p.full_name = document.getElementById('hmFullName').value.trim();
+    p.title = document.getElementById('hmTitle').value.trim();
+    p.phone = document.getElementById('hmPhone').value.trim();
+    p.email = document.getElementById('hmEmail').value.trim();
+    localStorage.setItem('sgb_hm_profile_' + ((user && user.username) || 'headmaster'), JSON.stringify(p));
+    refreshHmBadge(); alert('✅ Wasifu na picha vimehifadhiwa!');
   };
 
   window.filterHmTables = function(q) {
     const low = (q || '').toLowerCase();
-    document.querySelectorAll('#viewArea table tbody tr').forEach(tr => {
-      tr.style.display = tr.innerText.toLowerCase().includes(low) ? '' : 'none';
+    document.querySelectorAll('#viewArea table tbody tr').forEach(function(tr) {
+      tr.style.display = (!low || tr.innerText.toLowerCase().includes(low)) ? '' : 'none';
     });
   };
 
   window.refreshHmNow = async function() {
-    await SGB.pullFromCloud(true);
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
     openTab(currentHmTab);
-    const st = document.getElementById('syncTime');
-    if (st) st.innerText = ` (Imesasishwa: ${new Date().toLocaleTimeString()})`;
+    alert('✅ Taarifa zote zimesasishwa na Firebase!');
+  };
+  window.approveVoucher = function(id) {
+    SGB.update('expense_vouchers', id, { status: 'Approved', approved_by: getHmProfile().full_name });
+    alert('✅ Vocha ya FFARS imeidhinishwa! Mhasibu anaweza kuilipa sasa.');
+    openTab('vouchers');
+  };
+  window.rejectVoucher = function(id) { SGB.update('expense_vouchers', id, { status: 'Rejected by HM' }); openTab('vouchers'); };
+  window.approveAllPendingVouchers = function() {
+    const pends = safeReadHm('expense_vouchers').filter(function(v) { return String(v.status || '').includes('Pending'); });
+    if (!pends.length || !confirm('Idhinisha vocha zote (' + pends.length + ')?')) return;
+    pends.forEach(function(v) { SGB.update('expense_vouchers', v.id, { status: 'Approved', approved_by: getHmProfile().full_name }); });
+    openTab('vouchers');
   };
 
-  openTab('overview', document.querySelector('.menu-btn'));
-    // KISOMAJI SAHIHI CHA MCHANGANUO WA MANUNUZI (HATA KAMA IMEHIFADHIWA KWA ALAMA YA | )
-  window.getStructuredProcItems = function(p) {
-    if (!p) return [];
-    if (p.items_json) {
-      try {
-        const arr = JSON.parse(p.items_json);
-        if (Array.isArray(arr) && arr.length > 0) {
-          return arr.map(it => {
-            const q = Number(it.qty || 1);
-            const pr = Number(it.price || 0);
-            let st = it.status || 'PENDING';
-            if (st === 'PENDING') {
-              if ((p.status || '').includes('Approved')) st = 'ACCEPTED';
-              else if ((p.status || '').includes('Rejected')) st = 'REJECTED';
-            }
-            return { name: it.name, unit: it.unit || '', qty: q, price: pr, total: q * pr, status: st };
-          });
-        }
-      } catch (e) {}
-    }
-
-    const lines = String(p.minutes_summary || '').split(/\r?\n/).filter(Boolean);
-    return lines.map(ln => {
-      const cleanSt = ln.includes('[✅ Accepted]') ? 'ACCEPTED'
-        : (ln.includes('[❌ Rejected]') ? 'REJECTED'
-        : ((p.status || '').includes('Approved') ? 'ACCEPTED'
-        : ((p.status || '').includes('Rejected') ? 'REJECTED' : 'PENDING')));
-      const raw = ln.replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim();
-      const cols = raw.split(/\s*\|\s*/);
-      if (cols.length >= 4) {
-        const qParts = cols[1].trim().split(/\s+/);
-        const q = Number(qParts[0]) || 1;
-        const u = qParts.slice(1).join(' ');
-        const pr = Number(String(cols[2]).replace(/[^0-9.]/g, '')) || 0;
-        return { name: cols[0].trim(), unit: u, qty: q, price: pr, total: q * pr, status: cleanSt };
-      }
-      const val = Number(String(p.estimated_budget || 0));
-      return { name: raw, unit: '', qty: 1, price: val, total: val, status: cleanSt };
+  window.approveProcurement = function(id) { SGB.update('procurement_committee', id, { status: 'Approved by Headmaster', approved_by: getHmProfile().full_name }); alert('✅ Manunuzi yameidhinishwa!'); openTab('procurement'); };
+  window.rejectProcurement = function(id) { SGB.update('procurement_committee', id, { status: 'Rejected by Headmaster' }); openTab('procurement'); };
+  window.approveAllPendingProcurements = function() {
+    const pends = safeReadHm('procurement_committee').filter(function(p) { return String(p.status || '').includes('Pending'); });
+    if (!pends.length || !confirm('Idhinisha maombi yote ya manunuzi (' + pends.length + ')?')) return;
+    pends.forEach(function(p) {
+      const items = window.buildCleanProcurementRows(p);
+      items.forEach(function(it) { it.status = 'ACCEPTED'; });
+      const sum = items.reduce(function(s, x) { return s + x.total; }, 0);
+      SGB.update('procurement_committee', p.id, { items_json: JSON.stringify(items), estimated_budget: sum || p.estimated_budget, status: 'Approved by Headmaster' });
     });
+    openTab('procurement');
   };
 
-  // VITUFE VYA KUWEKA / KUONDOA MIHURI (MKUU & MAKAMU MKUU)
-  window.toggleHmOfficialStamp = function() {
-    const slot = document.getElementById('hmStampRenderSlot');
-    const btn = document.getElementById('hmToggleStampBtn');
-    if (!slot || !btn) return;
-    const isHidden = slot.style.display === 'none';
-    slot.style.display = isHidden ? 'block' : 'none';
-    btn.innerHTML = isHidden ? '🚫 Ondoa Muhuri wa Mkuu' : '🖋️ Weka Muhuri wa Mkuu wa Shule';
-    btn.style.background = isHidden ? '#475569' : '#1d4ed8';
+  window.decideProcurementSubItem = function(procId, itemIdx, decision) {
+    const p = safeReadHm('procurement_committee').find(function(x) { return String(x.id) === String(procId); }); if (!p) return;
+    const items = window.buildCleanProcurementRows(p); if (!items[itemIdx]) return;
+    items[itemIdx].status = decision;
+    const acceptedSum = items.filter(function(x) { return x.status !== 'REJECTED'; }).reduce(function(s, x) { return s + x.total; }, 0);
+    const allDone = items.every(function(x) { return x.status === 'ACCEPTED' || x.status === 'REJECTED'; });
+    const patch = {
+      items_json: JSON.stringify(items),
+      minutes_summary: items.map(function(x) { return x.name + ' | ' + x.qty + ' ' + x.unit + ' | ' + x.price + ' | ' + x.total + (x.status === 'ACCEPTED' ? ' [✅ Accepted]' : (x.status === 'REJECTED' ? ' [❌ Rejected]' : '')); }).join('\n'),
+      estimated_budget: acceptedSum
+    };
+    if (allDone) patch.status = acceptedSum > 0 ? 'Approved by Headmaster' : 'Rejected by Headmaster';
+    SGB.update('procurement_committee', p.id, patch);
+    openTab('procurement');
   };
 
-  window.toggleDeputyOfficialStamp = function() {
-    const slot = document.getElementById('deputyStampRenderSlot');
-    const btn = document.getElementById('deputyToggleStampBtn');
-    if (!slot || !btn) return;
-    const isHidden = slot.style.display === 'none';
-    slot.style.display = isHidden ? 'block' : 'none';
-    btn.innerHTML = isHidden ? '🚫 Ondoa Muhuri wa Makamu' : '🖋️ Weka Muhuri wa Makamu Mkuu';
-    btn.style.background = isHidden ? '#475569' : '#0f294a';
+  window.approveSinglePayroll = function(id) { SGB.update('staff_payroll', id, { status: 'Pre-Audited & Approved', audit_status: 'Pre-Audited & Approved' }); openTab('payroll_audit'); };
+  window.rejectSinglePayroll = function(id) { if (confirm('Ukatae malipo ya mtumishi huyu?')) { SGB.update('staff_payroll', id, { status: 'Rejected by Headmaster' }); openTab('payroll_audit'); } };
+  window.approveAllPayroll = function() {
+    safeReadHm('staff_payroll').filter(function(s) { return String(s.status || '').includes('Pending'); }).forEach(function(s) {
+      SGB.update('staff_payroll', s.id, { status: 'Pre-Audited & Approved', audit_status: 'Pre-Audited & Approved' });
+    });
+    alert('✅ Mishahara yote imeidhinishwa!');
+    openTab('payroll_audit');
   };
-
+  window.unlockAccountPeriod = function(id) { SGB.update('account_locks', id, { status: 'Unlocked', unlock_requested: false }); alert('🔓 Hesabu zimefunguliwa!'); openTab('unlock_req'); };
   window.buildCleanProcurementRows = function(p) {
     if (!p) return [];
-    const defaultApproved = (p.status || '').includes('Approved');
-    const defaultRejected = (p.status || '').includes('Rejected');
-
+    const defAcc = String(p.status || '').includes('Approved'), defRej = String(p.status || '').includes('Rejected');
     if (p.items_json) {
       try {
         const arr = JSON.parse(p.items_json);
-        if (Array.isArray(arr) && arr.length > 0) {
-          return arr.map(it => {
-            const q = Number(it.qty || 1);
-            const pr = Number(it.price || 0);
+        if (Array.isArray(arr) && arr.length) {
+          return arr.map(function(it) {
+            const q = Number(it.qty || 1), pr = Number(it.price || 0);
             let st = it.status || 'PENDING';
-            if (st === 'PENDING') {
-              if (defaultApproved) st = 'ACCEPTED';
-              else if (defaultRejected) st = 'REJECTED';
-            }
+            if (st === 'PENDING') { if (defAcc) st = 'ACCEPTED'; else if (defRej) st = 'REJECTED'; }
             return { name: it.name || '-', unit: it.unit || 'Pcs', qty: q, price: pr, total: q * pr, status: st };
           });
         }
       } catch (e) {}
     }
-
-    const lines = String(p.minutes_summary || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    const out = [];
-    for (let i = 0; i < lines.length; i++) {
-      const ln = lines[i];
-      const st = ln.includes('[✅ Accepted]') ? 'ACCEPTED'
-        : (ln.includes('[❌ Rejected]') ? 'REJECTED'
-        : (defaultApproved ? 'ACCEPTED' : (defaultRejected ? 'REJECTED' : 'PENDING')));
-      const cleanLn = ln.replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim();
-
-      if (cleanLn.includes('|')) {
-        const c = cleanLn.split(/\s*\|\s*/);
-        const qParts = (c[1] || '1 Pcs').trim().split(/\s+/);
-        const q = Number(qParts[0]) || 1;
-        const u = qParts.slice(1).join(' ') || 'Pcs';
-        const pr = Number(String(c[2] || '0').replace(/[^0-9.]/g, '')) || 0;
-        out.push({ name: c[0] || '-', unit: u, qty: q, price: pr, total: q * pr, status: st });
-      } else if (i + 3 < lines.length && !isNaN(Number(lines[i + 2].replace(/[^0-9.]/g, ''))) && !isNaN(Number(lines[i + 3].replace(/[^0-9.]/g, '')))) {
-        const qParts = lines[i + 1].trim().split(/\s+/);
-        const q = Number(qParts[0]) || 1;
-        const u = qParts.slice(1).join(' ') || 'Pcs';
-        const pr = Number(lines[i + 2].replace(/[^0-9.]/g, '')) || 0;
-        out.push({ name: cleanLn, unit: u, qty: q, price: pr, total: q * pr, status: st });
-        i += 3;
-      } else {
-        const val = Number(p.estimated_budget || 0);
-        out.push({ name: cleanLn, unit: 'Pcs', qty: 1, price: val, total: val, status: st });
+    return String(p.minutes_summary || '').split(/\r?\n/).filter(Boolean).map(function(ln) {
+      const st = ln.includes('[✅ Accepted]') ? 'ACCEPTED' : (ln.includes('[❌ Rejected]') ? 'REJECTED' : (defAcc ? 'ACCEPTED' : (defRej ? 'REJECTED' : 'PENDING')));
+      const raw = ln.replace(/\[✅ Accepted\]|\[❌ Rejected\]/g, '').trim();
+      const c = raw.split(/\s*\|\s*/);
+      if (c.length >= 4) {
+        const qp = c[1].trim().split(/\s+/), q = Number(qp[0]) || 1, u = qp.slice(1).join(' ') || 'Pcs', pr = Number(String(c[2]).replace(/[^0-9.]/g, '')) || 0;
+        return { name: c[0], unit: u, qty: q, price: pr, total: q * pr, status: st };
       }
-    }
-    return out;
-  };
-
-  window.printCleanMinutesSheet = function() {
-    const sheet = document.getElementById('hmPrintableMinutesSheet');
-    if (!sheet) return;
-    const clone = sheet.cloneNode(true);
-    const bar = clone.querySelector('.no-print-min');
-    if (bar) bar.remove();
-
-    const pWin = window.open('', '_blank', 'width=900,height=1100');
-    if (!pWin) {
-      window.print();
-      return;
-    }
-    const docHtml = [
-      '<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8">',
-      '<title>Muhtasari wa Manunuzi - S.S. Sangabuye</title>',
-      '<style>',
-      'body { margin: 0; padding: 10mm; background: #fff; font-family: "Times New Roman", Georgia, serif; color: #000; }',
-      'table { width: 100%; border-collapse: collapse; }',
-      '#hmPrintableMinutesSheet { border: none !important; box-shadow: none !important; padding: 0 !important; max-width: 100% !important; }',
-      '#hmSignatureStampRow { page-break-inside: avoid; break-inside: avoid; }',
-      '@page { size: A4 portrait; margin: 10mm; }',
-      '</style></head><body>',
-      clone.outerHTML,
-      '</body></html>'
-    ].join('');
-
-    pWin.document.open();
-    pWin.document.write(docHtml);
-    pWin.document.close();
-    pWin.focus();
-    setTimeout(function() { pWin.print(); }, 400);
+      const val = Number(p.estimated_budget || 0);
+      return { name: raw, unit: 'Pcs', qty: 1, price: val, total: val, status: st };
+    });
   };
 
   window.renderOfficialMinutesV2 = function(procId) {
-    const p = SGB.select('procurement_committee').find(x => String(x.id) === String(procId));
-    if (!p) return alert('⚠️ Kikao hakikupatikana!');
-
-    const currUser = (typeof SGB !== 'undefined' && SGB.getCurrentUser) ? (SGB.getCurrentUser() || {}) : {};
-    const allUsers = (typeof SGB !== 'undefined' && SGB.select) ? (SGB.select('users_profile') || []) : [];
-    const hmProfile = currUser.full_name
-      ? currUser
-      : (allUsers.find(u => /headmaster|mkuu wa shule/i.test(String(u.role || u.job_title || ''))) || {});
-    const depProfile = allUsers.find(u => /deputy|makamu/i.test(String(u.role || u.job_title || ''))) || {};
-
-    const hmName = (hmProfile.full_name || hmProfile.name || 'MKUU WA SHULE').toUpperCase();
-    const depName = (depProfile.full_name || depProfile.name || 'MAKAMU MKUU WA SHULE / KATIBU').toUpperCase();
+    const p = safeReadHm('procurement_committee').find(function(x) { return String(x.id) === String(procId); });
+    if (!p) return;
+    const hmName = getHmProfile().full_name.toUpperCase();
+    const depUser = safeReadHm('users_profile').find(function(u) { return /deputy|makamu/i.test(String(u.role || '')); }) || {};
+    const depName = (depUser.full_name || 'MAKAMU MKUU WA SHULE / KATIBU').toUpperCase();
     const meetingDate = p.meeting_date || p.created_at || new Date().toISOString().slice(0, 10);
-
     const items = window.buildCleanProcurementRows(p);
-    const approvedTotal = items
-      .filter(x => x.status !== 'REJECTED')
-      .reduce((s, x) => s + Number(x.total || 0), 0);
+    const approvedTotal = items.filter(function(x) { return x.status !== 'REJECTED'; }).reduce(function(s, x) { return s + x.total; }, 0);
+    const memberList = String(p.attendees || '').trim() ? String(p.attendees).split(/\s*[,;\n]+\s*/).filter(Boolean) : [];
+    const box = document.getElementById('hmProcMinutesPrintArea');
+    if (!box) return;
 
-    const rawMembers = String(p.attendees || '').trim();
-    const memberList = rawMembers ? rawMembers.split(/\s*[,;\n]+\s*/).filter(Boolean) : [];
+    const membersHtml = memberList.length
+      ? '<table><thead><tr><th>Na.</th><th>Jina la Mjumbe & Cheo</th><th>Sahihi</th></tr></thead><tbody>' + memberList.map(function(m, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + m + '</b></td><td></td></tr>'; }).join('') + '</tbody></table>'
+      : '<div style="border:1px solid #cbd5e1;padding:6px;font-style:italic;">Wajumbe wa Kamati ya Manunuzi ya Shule</div>';
 
-    let box = document.getElementById('hmProcMinutesPrintArea');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'hmProcMinutesPrintArea';
-      document.body.appendChild(box);
-    }
-
-    const membersTableHtml = memberList.length > 0
-      ? '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #000;padding:4px;width:36px;">Na.</th><th style="border:1px solid #000;padding:4px;">Jina la Mjumbe & Cheo</th><th style="border:1px solid #000;padding:4px;width:150px;">Sahihi</th></tr></thead><tbody>' +
-        memberList.map((m, i) => '<tr><td style="border:1px solid #000;padding:4px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #000;padding:4px;"><b>' + m + '</b></td><td style="border:1px solid #000;padding:4px;"></td></tr>').join('') +
-        '</tbody></table>'
-      : '<div style="font-size:12px;font-style:italic;border:1px solid #cbd5e1;padding:6px;">Wajumbe wa Kamati ya Manunuzi ya Shule</div>';
-
-    const itemsRowsHtml = items.map((it, i) => {
-      const isRej = it.status === 'REJECTED';
-      const isAcc = it.status === 'ACCEPTED';
-      const stTxt = isRej ? 'IMEKATALIWA' : (isAcc ? 'IMEPITISHWA' : 'INASUBIRI');
-      const rowStyle = isRej ? 'text-decoration:line-through;color:#7f1d1d;background:#fef2f2;' : '';
-      return '<tr style="' + rowStyle + '">' +
-        '<td style="border:1px solid #000;padding:5px;text-align:center;">' + (i + 1) + '</td>' +
-        '<td style="border:1px solid #000;padding:5px;"><b>' + it.name + '</b></td>' +
-        '<td style="border:1px solid #000;padding:5px;text-align:center;">' + it.unit + '</td>' +
-        '<td style="border:1px solid #000;padding:5px;text-align:center;">' + it.qty + '</td>' +
-        '<td style="border:1px solid #000;padding:5px;text-align:right;">' + Number(it.price).toLocaleString() + '</td>' +
-        '<td style="border:1px solid #000;padding:5px;text-align:right;"><b>' + Number(it.total).toLocaleString() + '</b></td>' +
-        '<td style="border:1px solid #000;padding:5px;text-align:center;text-decoration:none;"><b>' + stTxt + '</b></td>' +
-      '</tr>';
+    const rowsHtml = items.map(function(it, i) {
+      const isRej = it.status === 'REJECTED', isAcc = it.status === 'ACCEPTED';
+      return '<tr style="' + (isRej ? 'text-decoration:line-through;background:#fef2f2;' : '') + '">' +
+        '<td>' + (i + 1) + '</td><td><b>' + it.name + '</b></td><td>' + it.unit + '</td><td>' + it.qty + '</td>' +
+        '<td style="text-align:right;">' + it.price.toLocaleString() + '</td><td style="text-align:right;"><b>' + it.total.toLocaleString() + '</b></td>' +
+        '<td style="text-align:center;"><b>' + (isRej ? 'IMEKATALIWA' : (isAcc ? 'IMEPITISHWA' : 'INASUBIRI')) + '</b></td></tr>';
     }).join('');
 
     box.innerHTML =
-      '<div id="hmPrintableMinutesSheet" style="background:#fff;border:2px solid #0f294a;padding:22px;border-radius:8px;font-family:\'Times New Roman\',Georgia,serif;color:#000;max-width:860px;margin:16px auto;box-shadow:0 8px 24px rgba(0,0,0,0.18);">' +
-        '<div class="no-print-min" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:#eff6ff;padding:10px;border-radius:6px;margin-bottom:14px;font-family:\'Segoe UI\',sans-serif;">' +
-          '<strong style="color:#0f294a;font-size:12.5px;">📄 MUHTASARI RASMI WA MANUNUZI (A4):</strong>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button type="button" data-action="toggle-deputy-stamp" style="background:#0f294a;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖋️ Weka Muhuri wa Makamu Mkuu</button>' +
-            '<button type="button" data-action="toggle-hm-stamp" style="background:#1d4ed8;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:11.5px;">🖋️ Weka Muhuri wa Mkuu wa Shule</button>' +
-            '<button type="button" class="btn btn-green" onclick="printCleanMinutesSheet()">💾 Hifadhi PDF / Chapisha (A4)</button>' +
-            '<button type="button" class="btn btn-red" onclick="document.getElementById(\'hmProcMinutesPrintArea\').innerHTML=\'\'">✕ Funga</button>' +
-          '</div>' +
+      '<div class="no-print" style="display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;background:#eff6ff;padding:8px;border-radius:8px;margin-bottom:8px;">' +
+        hmStampToggleBtnHtml() +
+        '<button type="button" id="dlBtnProc" class="btn b-blue" onclick="downloadHmA4DirectPdf(\'hmPrintableMinutesSheet\',\'Muhtasari_Manunuzi\',\'dlBtnProc\')">💾 Pakua PDF</button>' +
+        '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div>' +
+      '<div id="hmPrintableMinutesSheet" class="hm-a4-doc"><div>' +
+        '<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">' +
+          '<b>JAMHURI YA MUUNGANO WA TANZANIA</b><br><b>OFISI YA WAZIRI MKUU – TAMISEMI</b><br>' +
+          '<b style="font-size:14pt;">SHULE YA SEKONDARI SANGABUYE</b><br>S.L.P 11898, HALMASHAURI YA MANISPAA YA ILEMELA – MWANZA<br>' +
+          '<b style="text-decoration:underline;">MUHTASARI WA KAMATI YA MANUNUZI & IDHINI YA MKUU WA SHULE</b>' +
         '</div>' +
-
-        '<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:12px;">' +
-          '<div style="font-weight:bold;font-size:13px;">JAMHURI YA MUUNGANO WA TANZANIA</div>' +
-          '<div style="font-weight:bold;font-size:13px;">OFISI YA RAIS – TAMISEMI</div>' +
-          '<div style="font-weight:bold;font-size:18px;color:#064e3b;margin:3px 0;">SHULE YA SEKONDARI SANGABUYE</div>' +
-          '<div style="font-size:12px;">S.L.P 11898, HALMASHAURI YA MANISPAA YA ILEMELA – MWANZA</div>' +
-          '<div style="font-weight:bold;font-size:14px;margin-top:6px;text-decoration:underline;">MUHTASARI WA KAMATI YA MANUNUZI & IDHINI YA MKUU WA SHULE</div>' +
+        '<p><b>Kichwa:</b> ' + p.meeting_title + ' &nbsp;|&nbsp; <b>Tarehe:</b> ' + meetingDate + ' &nbsp;|&nbsp; <b>Chanzo:</b> ' + (p.source_fund || 'Kutwa') + '</p>' +
+        '<div><b>1. WAJUMBE WA KIKAO:</b>' + membersHtml + '</div>' +
+        '<div style="margin-top:10px;"><b>2. MCHANGANUO WA MAHITAJI NA UAMUZI:</b>' +
+          '<table><thead><tr><th>Na.</th><th>Hitaji</th><th>Kipimo</th><th>Idadi</th><th>Bei</th><th>Jumla (TZS)</th><th>Uamuzi</th></tr></thead><tbody>' +
+          rowsHtml + '<tr><td colspan="5" style="text-align:right;"><b>JUMLA ILIYOIDHINISHWA:</b></td><td colspan="2"><b>TZS ' + approvedTotal.toLocaleString() + '/=</b></td></tr></tbody></table>' +
         '</div>' +
-
-        '<table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:10px;">' +
-          '<tr><td style="padding:4px;"><b>Kichwa cha Kikao / Maombi:</b> ' + p.meeting_title + '</td><td style="padding:4px;text-align:right;"><b>Tarehe ya Kikao:</b> ' + meetingDate + '</td></tr>' +
-          '<tr><td style="padding:4px;"><b>Chanzo cha Fedha (Vote):</b> ' + (p.source_fund || 'Kutwa') + '</td><td style="padding:4px;text-align:right;"><b>Hali ya Jumla:</b> ' + p.status + '</td></tr>' +
-        '</table>' +
-
-        '<div style="margin-bottom:12px;"><div style="font-weight:bold;font-size:12.5px;margin-bottom:4px;">1. WAJUMBE WA KIKAO WALIOHUDHURIA NA VYEO VYAO:</div>' + membersTableHtml + '</div>' +
-
-        '<div style="font-weight:bold;font-size:12.5px;margin-bottom:4px;">2. MCHANGANUO WA MAHITAJI NA UAMUZI WA MKUU WA SHULE:</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px;">' +
-          '<thead><tr style="background:#f1f5f9;">' +
-            '<th style="border:1px solid #000;padding:5px;width:34px;">Na.</th>' +
-            '<th style="border:1px solid #000;padding:5px;">Aina ya Hitaji</th>' +
-            '<th style="border:1px solid #000;padding:5px;">Kipimo</th>' +
-            '<th style="border:1px solid #000;padding:5px;">Idadi</th>' +
-            '<th style="border:1px solid #000;padding:5px;">Bei Kimoja (TZS)</th>' +
-            '<th style="border:1px solid #000;padding:5px;">Jumla (TZS)</th>' +
-            '<th style="border:1px solid #000;padding:5px;">Uamuzi wa Mkuu</th>' +
-          '</tr></thead>' +
-          '<tbody>' + itemsRowsHtml +
-            '<tr style="background:#f8fafc;font-weight:bold;">' +
-              '<td colspan="5" style="border:1px solid #000;padding:6px;text-align:right;">JUMLA KUU YA MAHITAJI YALIYOKUBALIWA PEKEE:</td>' +
-              '<td colspan="2" style="border:1px solid #000;padding:6px;font-size:13.5px;">TZS ' + approvedTotal.toLocaleString() + '/=</td>' +
-            '</tr>' +
-          '</tbody>' +
-        '</table>' +
-
-        '<div style="font-size:12.5px;line-height:1.5;margin-bottom:18px;">' +
-          '<b>3. Azimio la Kikao:</b> Kamati imepitisha mahitaji yaliyokubaliwa yenye jumla ya <b>TZS ' + approvedTotal.toLocaleString() + '/=</b>. Mahitaji yaliyokataliwa yamesitishwa. Mhasibu anaruhusiwa kuendelea na taratibu za malipo kwa kuzingatia taratibu za fedha za umma (FFARS).' +
-        '</div>' +
-
-        '<div id="hmSignatureStampRow" style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:20px;padding-top:8px;">' +
-          '<div style="text-align:center;width:46%;">' +
-            '<div id="deputyStampRenderSlot" style="display:none;margin-bottom:6px;">' +
-              '<img src="deputy_stamp.png" alt="Muhuri wa Makamu Mkuu" style="max-height:72px;display:block;margin:0 auto;" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\';">' +
-              '<div style="display:none;border:2.5px solid #3730a3;padding:4px 12px;color:#3730a3;font-family:\'Courier New\',monospace;font-weight:bold;font-size:11px;line-height:1.2;">DEPUTY HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P. O. Box 11898<br>ILEMELA-MWANZA.</div>' +
-            '</div>' +
-            '<div style="margin-top:24px;">Sahihi: ___________________________<br><b>' + depName + '</b><br><i>Katibu / Makamu Mkuu wa Shule</i><br>Tarehe: <b>' + meetingDate + '</b></div>' +
-          '</div>' +
-          '<div style="text-align:center;width:46%;">' +
-            '<div id="hmStampRenderSlot" style="display:none;margin-bottom:6px;">' +
-              '<img src="hm_stamp.png" alt="Muhuri wa Mkuu wa Shule" style="max-height:76px;display:block;margin:0 auto;" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\';">' +
-              '<div style="display:none;border:2.5px solid #3730a3;padding:4px 14px;color:#3730a3;font-family:\'Courier New\',monospace;font-weight:bold;font-size:11.5px;line-height:1.25;letter-spacing:0.6px;transform:rotate(-1deg);">HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P. O. Box 11898<br>ILEMELA-MWANZA.</div>' +
-            '</div>' +
-            '<div style="margin-top:24px;">Sahihi: ___________________________<br><b>' + hmName + '</b><br><i>Mkuu wa Shule — S.S. Sangabuye</i><br>Tarehe: <b>' + meetingDate + '</b></div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+        '<p style="margin-top:10px;"><b>3. Azimio:</b> Kamati imepitisha mahitaji yenye jumla ya <b>TZS ' + approvedTotal.toLocaleString() + '/=</b>. Mhasibu anaruhusiwa kuendelea na malipo kwa kuzingatia FFARS.</p>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;border-top:1px solid #000;padding-top:10px;">' +
+        '<div style="text-align:center;width:45%;">Sahihi: ______________________<br><b>' + depName + '</b><br><i>Katibu / Makamu Mkuu wa Shule</i></div>' +
+        '<div style="text-align:center;width:45%;"><div class="hm-stamp-slot hm-stamp-box" style="display:inline-block;margin-bottom:6px;">HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P.O. Box 11898, ILEMELA-MWANZA</div><br>Sahihi: ______________________<br><b>' + hmName + '</b><br><i>Mkuu wa Shule</i></div>' +
+      '</div></div>';
     box.scrollIntoView({ behavior: 'smooth' });
   };
+  window.viewHmHostelReportDoc = function(idx) {
+    const r = safeReadHm('headmaster_hostel_reports')[idx];
+    if (!r) return;
+    const area = document.getElementById('hmHostelDocPreviewArea');
+    if (!area) return;
+    area.innerHTML =
+      '<div class="no-print" style="display:flex;justify-content:flex-end;gap:6px;max-width:210mm;margin:10px auto;background:#f0fdfa;padding:8px;border-radius:8px;border:1px solid #99f6e4;">' +
+        hmStampToggleBtnHtml() +
+        '<button type="button" id="dlBtnHmHs" class="btn b-blue" onclick="downloadHmA4DirectPdf(\'hmHsDocContainer\',\'Ripoti_Hostel_' + (r.tx_date || '') + '\',\'dlBtnHmHs\')">💾 Pakua PDF</button>' +
+        '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div>' +
+      '<div id="hmHsDocContainer">' + (r.html_content || '<div class="hostel-a4">Hakuna maelezo ya A4.</div>') + '</div>';
+    area.scrollIntoView({ behavior: 'smooth' });
+  };
 
-  window.downloadSignedProcurementMinutes = window.renderOfficialMinutesV2;
+  window.acknowledgeHmHostelReport = function(id) {
+    const rem = prompt('Andika maelekezo mafupi ya Mkuu wa Shule kwenye ripoti hii ya hostel:', 'Imepokelewa na Mkuu wa Shule. Endeleeni kusimamia nidhamu na usafi.') || 'Imepokelewa.';
+    SGB.update('headmaster_hostel_reports', id, { status: 'IMETHIBITISHWA NA MKUU WA SHULE', hm_remarks: rem, hm_ack_by: getHmProfile().full_name, hm_ack_at: new Date().toISOString() });
+    alert('✅ Ripoti ya Hostel imethibitishwa na Mkuu wa Shule!');
+    openTab('hostel_hm_inbox');
+  };
 
-  document.addEventListener('click', function(ev) {
-    const btn = ev.target && ev.target.closest('button');
-    if (!btn) return;
-    const onClk = btn.getAttribute('onclick') || '';
-    const act = btn.getAttribute('data-action') || '';
+  window.viewRawHostelInHm = function(id) {
+    const rep = safeReadHm('hostel_daily_reports').find(function(x) { return String(x.id) === String(id); });
+    if (!rep) return;
+    const forms = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    const attMap = {}; (rep.att_rows || []).forEach(function(r) { attMap[String(r.form || '').toUpperCase().replace('FORM ', '')] = r; });
+    const prepoMap = {}; (rep.prepo_rows || []).forEach(function(r) { prepoMap[String(r.form || '').toUpperCase().replace('FORM ', '')] = r; });
+    const attRows = forms.map(function(f) { const r = attMap[f] || {}; return '<tr><td><b>' + f + '</b></td><td>' + (r.boys || 0) + '</td><td>' + (r.girls || 0) + '</td><td><b>' + (r.total || 0) + '</b></td><td>' + (r.present || 0) + '</td><td>' + (r.absent || 0) + '</td></tr>'; }).join('');
+    const prepoRows = forms.map(function(f) { const r = prepoMap[f] || {}; return '<tr><td><b>' + f + '</b></td><td>' + (r.required || 0) + '</td><td>' + (r.present || 0) + '</td><td>' + (r.absent || 0) + '</td></tr>'; }).join('');
 
-    if (onClk.includes('downloadSignedProcurementMinutes') || onClk.includes('renderOfficialMinutesV2')) {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      const m = onClk.match(/\(['"]([^'"]+)['"]\)/);
-      if (m && m[1]) window.renderOfficialMinutesV2(m[1]);
-    } else if (act === 'toggle-hm-stamp') {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      const slot = document.getElementById('hmStampRenderSlot');
-      if (slot) {
-        const show = slot.style.display === 'none';
-        slot.style.display = show ? 'block' : 'none';
-        btn.innerHTML = show ? '🚫 Ondoa Muhuri wa Mkuu' : '🖋️ Weka Muhuri wa Mkuu wa Shule';
-        btn.style.background = show ? '#475569' : '#1d4ed8';
-      }
-    } else if (act === 'toggle-deputy-stamp') {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      const slot = document.getElementById('deputyStampRenderSlot');
-      if (slot) {
-        const show = slot.style.display === 'none';
-        slot.style.display = show ? 'block' : 'none';
-        btn.innerHTML = show ? '🚫 Ondoa Muhuri wa Makamu' : '🖋️ Weka Muhuri wa Makamu Mkuu';
-        btn.style.background = show ? '#475569' : '#0f294a';
-      }
+    const html3 =
+      '<div class="hostel-a4"><div style="text-align:center;font-weight:800;font-size:13pt;color:#1b5e54 !important;">SHULE YA SEKONDARI SANGABUYE — TAARIFA ZA HOSTEL (UKURASA 1)</div>' +
+      '<table><tr><td><b>Tarehe:</b> ' + (rep.tx_date || '-') + '</td><td><b>Hostel:</b> ' + (rep.hostel_name || '-') + '</td><td><b>Mlezi:</b> ' + (rep.matron_name || '-') + '</td></tr></table>' +
+      '<div class="hostel-sec-bar">1. MAHUDHURIO YA WANAFUNZI KWA KIDATO</div><table><thead><tr><th>Kidato</th><th>Wavulana</th><th>Wasichana</th><th>Jumla</th><th>Waliohudhuria</th><th>Wasiohudhuria</th></tr></thead><tbody>' + attRows + '</tbody></table>' +
+      '<div class="hostel-sec-bar">2. HALI YA AFYA & 3. NIDHAMU & 4. USAFI</div>' +
+      '<p><b>Wagonjwa:</b> ' + (rep.health_sick || 0) + ' (' + (rep.health_sick_note || '-') + ') | <b>Nidhamu:</b> ' + (rep.discipline_notes || '-') + ' | <b>Usafi:</b> ' + (rep.clean_rooms || 'Safi') + '</p></div>' +
+      '<div class="hostel-a4"><div style="text-align:center;font-weight:800;font-size:13pt;color:#1b5e54 !important;">MAHUDHURIO YA PREPO, MATUKIO & MAPENDEKEZO (UKURASA 2 & 3)</div>' +
+      '<div class="hostel-sec-bar">5. MAHUDHURIO YA PREPO</div><table><thead><tr><th>Kidato</th><th>Wanaotakiwa</th><th>Waliohudhuria</th><th>Wasiohudhuria</th></tr></thead><tbody>' + prepoRows + '</tbody></table>' +
+      '<div class="hostel-sec-bar">7. MATUKIO, 8. CHANGAMOTO, 10. MAPENDEKEZO & 11. HITIMISHO</div>' +
+      '<p><b>Matukio:</b> ' + (rep.key_events || '-') + '</p><p><b>Changamoto:</b> ' + (rep.challenges || '-') + '</p><p><b>Mapendekezo:</b> ' + (rep.recommendations || '-') + '</p><p><b>Hitimisho:</b> ' + (rep.conclusion || '-') + '</p>' +
+      '<div style="text-align:right;margin-top:12px;"><div class="hm-stamp-slot hm-stamp-box" style="display:inline-block;">HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P.O. Box 11898, ILEMELA-MWANZA</div></div></div>';
+
+    const area = document.getElementById('hmHostelDocPreviewArea');
+    area.innerHTML =
+      '<div class="no-print" style="display:flex;justify-content:flex-end;gap:6px;max-width:210mm;margin:10px auto;">' +
+        hmStampToggleBtnHtml() +
+        '<button type="button" id="dlBtnRawHs" class="btn b-blue" onclick="downloadHmA4DirectPdf(\'hmRawHsBox\',\'Ripoti_Mlezi_' + (rep.tx_date || '') + '\',\'dlBtnRawHs\')">💾 Pakua PDF</button>' +
+        '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div><div id="hmRawHsBox">' + html3 + '</div>';
+    area.scrollIntoView({ behavior: 'smooth' });
+  };
+  window.filterHmClearanceSuggestions = function(q) {
+    const query = (q || '').trim().toLowerCase();
+    const box = document.getElementById('hmClrSuggestBox');
+    document.querySelectorAll('#hmClrTbody tr').forEach(function(tr) {
+      tr.style.display = (!query || tr.innerText.toLowerCase().includes(query)) ? '' : 'none';
+    });
+    if (!box) return;
+    if (!query) { box.innerHTML = ''; return; }
+    const matches = getHmAcademicStudents().filter(function(s) {
+      return s.full_name.toLowerCase().includes(query) || String(s.class_name || '').toLowerCase().includes(query);
+    }).slice(0, 12);
+    box.innerHTML = matches.length
+      ? matches.map(function(s) {
+          return '<button type="button" class="btn b-green" style="padding:4px 9px;font-size:11.5px;" onclick="selectStudentForHmClearance(\'' + s.full_name.replace(/'/g, '') + '\')">✅ ' + s.full_name + ' (' + s.class_name + ')</button>';
+        }).join('')
+      : '<span style="font-size:11.5px;color:#dc2626;">Hakuna jina linalofanana na "' + q + '"</span>';
+  };
+
+  window.selectStudentForHmClearance = function(stName) {
+    const inp = document.getElementById('hmClrName');
+    if (inp) { inp.value = stName; inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  };
+
+  window.signHeadmasterClearanceNow = function() {
+    const name = (document.getElementById('hmClrName')?.value || '').trim();
+    if (!name) return alert('⚠️ Tafadhali tafuta na chagua jina la mwanafunzi kwanza!');
+    const st = getHmAcademicStudents().find(function(s) { return s.full_name.toLowerCase() === name.toLowerCase(); }) || { full_name: name, class_name: '-', prem_no: '-' };
+    const allClr = safeReadHm('student_clearances');
+    const existingIdx = allClr.findIndex(function(x) { return (x.student_name || '').toLowerCase() === st.full_name.toLowerCase(); });
+    const prof = getHmProfile();
+
+    const recordObj = Object.assign({}, existingIdx >= 0 ? allClr[existingIdx] : { id: Date.now() }, {
+      student_name: st.full_name, class_name: st.class_name, prem_no: st.prem_no,
+      hm_decision: document.getElementById('hmClrDecision')?.value || 'Ameidhinishwa',
+      hm_comment: document.getElementById('hmClrCommentWord')?.innerHTML || 'Ameidhinishwa.',
+      hm_signed_by: prof.full_name,
+      hm_signed_date: new Date().toISOString().slice(0, 10)
+    });
+
+    if (existingIdx >= 0) allClr[existingIdx] = recordObj; else allClr.unshift(recordObj);
+    localStorage.setItem('sgb_student_clearances', JSON.stringify(allClr));
+    if (typeof SGB !== 'undefined' && SGB.pushToCloud) { try { SGB.pushToCloud('student_clearances'); } catch (e) {} }
+
+    alert('✅ Clearance ya ' + st.full_name + ' imesainiwa na Mkuu wa Shule!');
+    openTab('hm_clearance');
+    setTimeout(function() { printHmClearanceA4(st.full_name, false); }, 150);
+  };
+
+  window.printHmClearanceA4 = function(stName, isBlank) {
+    const cleanName = String(stName || '').trim();
+    const allClr = safeReadHm('student_clearances');
+    const stObj = getHmAcademicStudents().find(function(s) { return (s.full_name || '').toLowerCase() === cleanName.toLowerCase(); }) || {};
+    const rec = isBlank ? {} : (allClr.find(function(c) { return (c.student_name || '').toLowerCase() === cleanName.toLowerCase(); }) || { student_name: cleanName, class_name: stObj.class_name || '-', prem_no: stObj.prem_no || '-' });
+
+    const area = document.getElementById('hmClrPrintArea'); if (!area) return;
+    const hmProf = getHmProfile();
+    const todayStr = rec.hm_signed_date || new Date().toISOString().slice(0, 10);
+    const clsRaw = String(rec.class_name || stObj.class_name || '');
+    const formPart = clsRaw ? clsRaw.replace(/[A-Za-z]+$/, '').trim() : '';
+    const streamPart = clsRaw ? clsRaw.replace(/^.*?\d+/, '').trim() : '';
+
+    const deptRows = [
+      { no: 1, name: 'Mwalimu wa darasa', st: rec.class_teacher_status, note: rec.class_teacher_comment, sign: rec.class_teacher_signed_by },
+      { no: 2, name: 'Taaluma', st: rec.acad_status, note: rec.acad_comment, sign: rec.acad_signed_by },
+      { no: 3, name: 'Nidhamu', st: rec.disc_status, note: rec.disc_comment, sign: rec.disc_signed_by },
+      { no: 4, name: 'Maktaba', st: rec.lib_status, note: rec.lib_comment, sign: rec.lib_signed_by },
+      { no: 5, name: 'Fedha', st: rec.acc_status || rec.finance_status, note: rec.acc_comment || rec.finance_comment, sign: rec.acc_signed_by },
+      { no: 6, name: 'Stoo', st: rec.store_status, note: rec.store_comment, sign: rec.store_signed_by },
+      { no: 7, name: 'Michezo', st: rec.sports_status, note: rec.sports_comment, sign: rec.sports_signed_by },
+      { no: 8, name: 'Malezi', st: rec.matron_status || rec.warden_status, note: rec.matron_comment || rec.warden_comment, sign: rec.matron_signed_by }
+    ].map(function(d) {
+      const isClean = !isBlank && (d.st === 'SIGNED' || d.st === 'CLEAN' || d.st === 'SAFI');
+      const hasDebt = !isBlank && (d.st === 'DEBT' || d.st === 'DENI');
+      return '<tr><td style="text-align:center;">' + d.no + '</td><td>' + d.name + '</td><td style="text-align:center;font-weight:bold;">' + (isClean ? '✓' : '_____') + '</td><td style="text-align:center;font-weight:bold;">' + (hasDebt ? '✓' : '_____') + '</td><td>' + (isBlank ? '_______________' : (d.note || '_______________')) + '</td><td>' + (isBlank ? '____________________' : (d.sign || '____________________')) + '</td></tr>';
+    }).join('');
+
+    const secBar = function(t) { return '<div style="background:#dbeafe !important;border-left:4px solid #1d4ed8 !important;color:#1e3a8a !important;font-weight:800;padding:4px 8px;margin:7px 0 4px;font-size:9.5pt;text-transform:uppercase;">' + t + '</div>'; };
+    const fileTag = isBlank ? 'Fomu_Tupu_Clearance_Sangabuye' : ('Clearance_Kamili_' + cleanName.replace(/[^a-zA-Z0-9]/g, '_'));
+
+    area.innerHTML =
+      '<div class="no-print" style="text-align:right;max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end;background:#ecfdf5;padding:8px;border-radius:8px;border:1px solid #6ee7b7;">' +
+        hmStampToggleBtnHtml() +
+        '<button type="button" id="dlBtnHmClr" class="btn b-blue" onclick="downloadHmA4DirectPdf(\'hmClrDocBox\',\'' + fileTag + '\',\'dlBtnHmClr\')">💾 Pakua PDF</button>' +
+        '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+      '</div>' +
+      '<div id="hmClrDocBox" class="hostel-a4" style="border-top:5px solid #065f46;font-size:9.5pt;line-height:1.35;">' +
+        '<div style="text-align:center;font-weight:800;line-height:1.25;margin-bottom:6px;"><div style="font-size:11pt;">JAMHURI YA MUUNGANO WA TANZANIA</div><div style="font-size:10pt;">OFISI YA WAZIRI MKUU — TAMISEMI</div><div style="font-size:12pt;">SHULE YA SEKONDARI SANGABUYE</div><div>FOMU YA UKAMILISHAJI / UHAMISHO WA MWANAFUNZI (STUDENT CLEARANCE FORM)</div></div>' +
+        secBar('A. TAARIFA ZA MWANAFUNZI') +
+        '<div><b>Jina kamili:</b> ' + (isBlank ? '____________________________________________________' : '<b>' + cleanName.toUpperCase() + '</b>') + ' | <b>Kidato:</b> ' + (isBlank ? '_______' : (formPart || clsRaw)) + ' | <b>Mkondo:</b> ' + (isBlank ? '_______' : streamPart) + ' | <b>Namba:</b> ' + (isBlank ? '____________' : (rec.prem_no || '-')) + '</div>' +
+        secBar('B. UHAKIKI WA IDARA NA VIFAA VYA SHULE') +
+        '<table><thead><tr><th>Na.</th><th>Idara / Kitengo</th><th>Safi</th><th>Deni</th><th>Maelezo</th><th>Jina na Sahihi</th></tr></thead><tbody>' + deptRows + '</tbody></table>' +
+        secBar('C. MUHTASARI WA MADENI') +
+        '<div><b>Aina ya deni:</b> ' + (isBlank ? '_________________' : (rec.debt_type || 'Hakuna')) + ' &nbsp;|&nbsp; <b>Kiasi (TSh):</b> ' + (isBlank ? '_____________' : (rec.debt_amount || '0/=')) + ' &nbsp;|&nbsp; <b>Hali:</b> ' + (isBlank ? '_______________' : (rec.debt_status || 'Hana deni')) + '</div>' +
+        secBar('D. MAONI YA UONGOZI WA SHULE') +
+        '<div style="border-bottom:1px dashed #94a3b8;padding-bottom:6px;margin-bottom:6px;"><b>1. MAKAMU MKUU WA SHULE:</b><br><b>Maoni:</b> ' + (!isBlank && rec.dep_comment ? rec.dep_comment : '__________________________________________________') + '<br><b>Sahihi:</b> ' + (!isBlank && rec.dep_signed_by ? '<u>' + rec.dep_signed_by + '</u>' : '_____________________') + ' &nbsp;|&nbsp; <b>Tarehe:</b> ' + (!isBlank && rec.dep_signed_date ? '<u>' + rec.dep_signed_date + '</u>' : '________________') + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+          '<div style="flex:1;"><b>2. MKUU WA SHULE:</b><br><b>Uamuzi:</b> ' + (!isBlank && rec.hm_decision ? '<u><b>' + rec.hm_decision + '</b></u>' : '______________________') + ' <i>(Ameidhinishwa / Hajaidhinishwa)</i><br>' +
+          '<b>Maoni:</b> ' + (!isBlank && rec.hm_comment ? '<div style="border-bottom:1px solid #475569;padding:2px 0;">' + rec.hm_comment + '</div>' : '__________________________________________________') +
+          '<div style="margin-top:4px;"><b>Sahihi:</b> ' + (!isBlank && rec.hm_signed_by ? '<u>' + rec.hm_signed_by + '</u>' : '_____________________') + ' &nbsp;|&nbsp; <b>Tarehe:</b> ' + (!isBlank && rec.hm_signed_date ? '<u>' + todayStr + '</u>' : '________________') + '</div></div>' +
+          '<div style="text-align:right;min-width:170px;"><div style="font-size:8pt;margin-bottom:2px;">Muhuri wa Shule:</div><div class="hm-stamp-slot hm-stamp-box" style="display:inline-block;">HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P.O. Box 11898, ILEMELA-MWANZA</div></div>' +
+        '</div></div>';
+    area.scrollIntoView({ behavior: 'smooth' });
+  };
+  function renderHmLetterHtml(letObj) {
+    const prof = getHmProfile();
+    return '<div id="hmLetterDocBox" class="hm-a4-doc"><div>' +
+      '<div style="text-align:center;font-weight:800;font-size:15pt;letter-spacing:0.5px;margin-bottom:10px;">SHULE YA SEKONDARI SANGABUYE</div>' +
+      '<div style="text-align:right;font-weight:bold;margin-bottom:10px;">' + (letObj.tx_date || '') + '</div>' +
+      '<div style="margin-bottom:14px;line-height:1.4;"><b>' + String(letObj.recipient || '').replace(/,\s*/g, ',<br>') + '</b></div>' +
+      '<div style="text-align:center;font-weight:bold;text-decoration:underline;margin:14px 0;">YAH: ' + String(letObj.subject || '').toUpperCase() + '</div>' +
+      '<div style="text-align:justify;">' + (letObj.body || '') + '</div>' +
+    '</div>' +
+    '<div style="margin-top:24px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
+        '<div style="width:28%;"></div>' +
+        '<div style="text-align:center;line-height:1.35;">Wako katika ujenzi wa Taifa,<br><br><br><b>' + prof.full_name.toUpperCase() + '</b><br><b>' + prof.title.toUpperCase() + '</b></div>' +
+        '<div style="width:28%;text-align:right;"><div class="hm-stamp-slot hm-stamp-box" style="display:inline-block;">HEADMASTER<br>SANGABUYE SECONDARY SCHOOL<br>P.O. Box 11898, ILEMELA-MWANZA</div></div>' +
+      '</div>' +
+      '<div style="border-top:3px solid #2b6cb0;padding-top:6px;text-align:center;font-size:9pt;line-height:1.35;">' +
+        'Ofisi ya mkuu wa shule, Shule ya Sekondari Sangabuye 19 Br. ya Angelina Mabula, 33209<br>' +
+        'Sangabuye. S.L.P 11898 Ilemela, Mwanza, Simu ' + prof.phone + ' Barua pepe ' + prof.email +
+      '</div>' +
+    '</div></div>';
+  }
+
+  window.previewHmOfficialLetterA4 = function(saveFirst) {
+    const subj = document.getElementById('hmLetSubj')?.value.trim() || 'BARUA RASMI';
+    const letObj = {
+      tx_date: document.getElementById('hmLetDate')?.value || new Date().toISOString().slice(0, 10),
+      recipient: document.getElementById('hmLetTo')?.value.trim() || '',
+      subject: subj,
+      body: document.getElementById('hmLetWordBody')?.innerHTML || ''
+    };
+    if (saveFirst) {
+      SGB.insert('headmaster_letters', letObj);
     }
-  }, true);
+    const area = document.getElementById('hmLetterPrintArea');
+    if (area) {
+      area.innerHTML =
+        '<div class="no-print" style="display:flex;justify-content:flex-end;gap:6px;max-width:210mm;margin:10px auto;">' +
+          hmStampToggleBtnHtml() +
+          '<button type="button" id="dlBtnHmLet" class="btn b-blue" onclick="downloadHmA4DirectPdf(\'hmLetterDocBox\',\'Barua_Mkuu_' + subj.slice(0, 20) + '\',\'dlBtnHmLet\')">💾 Pakua PDF</button>' +
+          '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+        '</div>' + renderHmLetterHtml(letObj);
+      area.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
+  window.openSavedHmLetterA4 = function(idx) {
+    const letObj = safeReadHm('headmaster_letters')[idx];
+    if (!letObj) return;
+    const area = document.getElementById('hmLetterPrintArea');
+    if (area) {
+      area.innerHTML =
+        '<div class="no-print" style="display:flex;justify-content:flex-end;gap:6px;max-width:210mm;margin:10px auto;">' +
+          hmStampToggleBtnHtml() +
+          '<button type="button" id="dlBtnHmLet2" class="btn b-blue" onclick="downloadHmA4DirectPdf(\'hmLetterDocBox\',\'Barua_Mkuu_' + (letObj.tx_date || '') + '\',\'dlBtnHmLet2\')">💾 Pakua PDF</button>' +
+          '<button type="button" class="btn b-green" onclick="window.print()">🖨️ Print A4</button>' +
+        '</div>' + renderHmLetterHtml(letObj);
+      area.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+  window.saveHmLibSettings = function(e) {
+    e.preventDefault();
+    const newCfg = { fine_per_day: Number(document.getElementById('hmFineDay').value || 500), max_books_student: Number(document.getElementById('hmMaxBk').value || 5), days_student: Number(document.getElementById('hmDaysSt').value || 7), days_teacher: Number(document.getElementById('hmDaysTc').value || 14), occupied_seats: Number(document.getElementById('hmOccSeats').value || 0), total_seats: Number(document.getElementById('hmTotSeats').value || 50) };
+    localStorage.setItem('sgb_library_settings', JSON.stringify(newCfg));
+    if (typeof SGB !== 'undefined' && SGB.pushToCloud) SGB.pushToCloud('library_settings');
+    alert('✅ Mipangilio ya Maktaba imehifadhiwa!');
+    openTab('lib_settings');
+  };
+  window.sendLibOverdueReminders = function(count) {
+    if (count === 0) return alert('✅ Hakuna aliyechelewa kurudisha kitabu.');
+    SGB.insert('direct_messages', { sender: getHmProfile().full_name, recipient: 'Mkutubi / Walimu', subject: 'UKUMBUSHO WA VITABU (' + count + ')', body: 'Kuna wasomaji ' + count + ' waliochelewesha vitabu vya maktaba.' });
+    alert('📧 Ukumbusho umetumwa!');
+  };
+  window.saveHmReportRemark = function(e) {
+    e.preventDefault();
+    localStorage.setItem('sgb_hm_general_remark', document.getElementById('hmGenRemInp').value.trim());
+    if (typeof SGB !== 'undefined' && SGB.pushToCloud) SGB.pushToCloud('hm_general_remark');
+    alert('✅ Maoni ya Mkuu wa Shule yamehifadhiwa!');
+  };
+  window.postSchoolNotice = function(e) {
+    e.preventDefault();
+    SGB.insert('school_announcements', { title: document.getElementById('ntTitle').value.trim(), body: document.getElementById('ntWordBody').innerHTML, author: getHmProfile().full_name });
+    alert('✅ Tangazo limechapishwa!');
+    openTab('academics_info');
+  };
+  window.respondTeacherLeave = function(msgId, teacherName, decision) {
+    SGB.update('direct_messages', msgId, { hm_reply: decision });
+    SGB.insert('direct_messages', { sender: getHmProfile().full_name, recipient: teacherName, subject: 'JIBU LA OMBI LAKO: ' + decision, body: 'Uamuzi wa Ofisi ya Mkuu wa Shule: ' + decision });
+    alert('✅ Majibu yametumwa!');
+    openTab('staff_leaves');
+  };
+  window.sendHmMessage = function(e) {
+    e.preventDefault();
+    SGB.insert('direct_messages', { sender: getHmProfile().full_name, recipient: document.getElementById('hmMsgTo').value, subject: document.getElementById('hmMsgSubj').value.trim(), body: document.getElementById('hmMsgWordBody').innerHTML });
+    alert('✅ Ujumbe umetumwa!');
+    openTab('staff_leaves');
+  };
+  window.recordHmDisciplineDecision = function(id) {
+    const dec = prompt('Andika uamuzi wa Mkuu wa Shule / Kamati ya Nidhamu:');
+    if (!dec || !dec.trim()) return;
+    SGB.update('discipline_logs', id, { hm_decision: dec.trim() });
+    openTab('discipline_hm');
+  };
+  window.wipeAllHmDataPermanent = async function() {
+    const storedPass = (user && user.password) ? String(user.password) : '';
+    const p1 = prompt('⚠️ HATUA YA 1/2: Ingiza Nywila (Password) yako ya Mkuu wa Shule:');
+    if (!p1 || (storedPass && p1.trim() !== storedPass)) return alert('❌ Nywila si sahihi!');
+    const p2 = prompt('⚠️ HATUA YA 2/2: Ingiza Nywila yako TENA mara ya pili:');
+    if (!p2 || p2.trim() !== p1.trim()) return alert('❌ Nywila hazikulingana!');
+    const hmTables = ['school_announcements', 'tod_duty_reports', 'discipline_logs', 'direct_messages', 'audit_logs'];
+    for (const tbl of hmTables) { await saveTablePermanent(tbl, []); }
+    alert('✅ Data zote za majaribio zimefutwa kabisa!');
+    openTab('overview', document.querySelector('.menu-btn'));
+  };
+  window.downloadHmA4DirectPdf = function(boxId, filePrefix, btnId) {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    const btn = btnId ? document.getElementById(btnId) : null;
+    if (btn) btn.innerText = '⏳ Inapakua PDF...';
+    const fName = String(filePrefix || 'Sangabuye_Headmaster').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 42) + '.pdf';
 
+    const executePdfSave = function() {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;';
+      const clone = el.cloneNode(true);
+      clone.style.margin = '0';
+      clone.style.width = '760px';
+      host.appendChild(clone);
+      document.body.appendChild(host);
+      window.html2pdf().set({
+        margin: 6,
+        filename: fName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      }).from(clone).save().then(function() {
+        host.remove();
+        if (btn) btn.innerText = '💾 Pakua PDF';
+      }).catch(function() {
+        host.remove();
+        if (btn) btn.innerText = '💾 Pakua PDF';
+      });
+    };
+
+    if (typeof window.html2pdf !== 'undefined') {
+      executePdfSave();
+    } else {
+      const s = document.createElement('script');
+      s.src = 'https://cloudflare.com';
+      s.onload = executePdfSave;
+      s.onerror = function() {
+        if (btn) btn.innerText = '💾 Pakua PDF';
+        alert('⚠️ Mtandao umechelewa kupakia injini ya PDF. Jaribu kubofya tena sekunde chache.');
+      };
+      document.head.appendChild(s);
+    }
+  };
+  // WEKA KITUFE CHA AUTO_TRANSLATOR.JS + JUA/MWEZI (☀️/🌙) KWENYE MSTARI MMOJA WA RESTORE & LOGOUT, NA FICHA '💬 UJUMBE'
+  (function placeTranslatorInCoreBarHm() {
+    function arrangeBar() {
+      const allBtns = Array.from(document.querySelectorAll('button, a'));
+      const restoreBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Restore'); });
+      const logoutBtn = allBtns.find(function(b) { return (b.innerText || '').includes('Logout'); });
+      const coreBar = restoreBtn ? restoreBtn.parentElement : null;
+      if (!coreBar) return;
+
+      allBtns.forEach(function(b) {
+        const t = (b.innerText || '').trim();
+        if (t.includes('Ujumbe') && t.length < 22) b.style.display = 'none';
+      });
+
+      coreBar.style.display = 'flex';
+      coreBar.style.flexWrap = 'wrap';
+      coreBar.style.alignItems = 'center';
+      coreBar.style.gap = '6px';
+
+      if (!document.getElementById('hmCoreBarThemeBtn')) {
+        const isDark = localStorage.getItem('sgb_hm_dark') === '1';
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button';
+        tBtn.id = 'hmCoreBarThemeBtn';
+        tBtn.style.cssText = 'padding:4px 9px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;';
+        tBtn.innerHTML = isDark ? '☀️ Mchana' : '🌙 Usiku';
+        tBtn.onclick = toggleHmEyeMode;
+        if (restoreBtn.nextSibling) coreBar.insertBefore(tBtn, restoreBtn.nextSibling);
+        else if (logoutBtn) coreBar.insertBefore(tBtn, logoutBtn);
+        else coreBar.appendChild(tBtn);
+      }
+
+      Array.from(document.body.children).forEach(function(child) {
+        if (child === coreBar || child.classList.contains('topbar') || child.classList.contains('layout-shell') || child.tagName === 'SCRIPT' || child.tagName === 'STYLE') return;
+        const txt = (child.innerText || '').toLowerCase();
+        const idCls = ((child.id || '') + ' ' + (child.className || '')).toLowerCase();
+        const hasSelect = child.querySelector && child.querySelector('select');
+        const hasLangBtn = txt.includes('kiswahili') || txt.includes('swahili') || txt.includes('english') || txt.includes('lugha') || txt.includes('translate') || idCls.includes('translat') || idCls.includes('goog-te') || hasSelect;
+
+        if (hasLangBtn && !coreBar.contains(child)) {
+          child.style.setProperty('display', 'inline-flex', 'important');
+          child.style.setProperty('flex-direction', 'row', 'important');
+          child.style.setProperty('align-items', 'center', 'important');
+          child.style.setProperty('gap', '4px', 'important');
+          child.style.setProperty('position', 'static', 'important');
+          child.style.setProperty('margin', '0 3px', 'important');
+          child.style.setProperty('padding', '0', 'important');
+          child.style.setProperty('background', 'transparent', 'important');
+          child.style.setProperty('border', 'none', 'important');
+
+          const anchor = document.getElementById('hmCoreBarThemeBtn') || restoreBtn;
+          if (anchor && anchor.nextSibling) coreBar.insertBefore(child, anchor.nextSibling);
+          else if (logoutBtn) coreBar.insertBefore(child, logoutBtn);
+          else coreBar.appendChild(child);
+        }
+      });
+    }
+
+    const obs = new MutationObserver(arrangeBar);
+    obs.observe(document.body, { childList: true });
+    window.addEventListener('load', arrangeBar);
+    setTimeout(arrangeBar, 600);
+    setTimeout(arrangeBar, 1800);
+  })();
+
+  window.goBackPrevHm = function() { if (window.history.length > 1) window.history.back(); else window.location.href = 'index.html'; };
+
+  window.addEventListener('DOMContentLoaded', async function() {
+    if (localStorage.getItem('sgb_hm_dark') === '1') {
+      document.body.classList.add('dark-eye');
+      const b = document.getElementById('hmThemeBtn');
+      if (b) b.innerHTML = '☀️ Mchana';
+    }
+    refreshHmBadge();
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) { try { await SGB.pullFromCloud(true); } catch (e) {} }
+    openTab('overview', document.querySelector('.menu-btn'));
+  });
+
+  // UNGANISHA REALTIME SYNC YA CORE.JS (FIREBASE) NA HEADMASTER.HTML
+  setInterval(function() {
+    if (typeof SGB !== 'undefined' && SGB.pullFromCloud) {
+      SGB.pullFromCloud(true).then(function() {
+        refreshHmBadge();
+      });
+    }
+  }, 15000);
 </script>
 </body>
 </html>
