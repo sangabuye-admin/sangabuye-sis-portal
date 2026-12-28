@@ -813,36 +813,56 @@
     }
 
     const prof = getAccProfile();
-    area.innerHTML = '<div class="panel" style="border-left:4px solid #059669;max-width:740px;margin:0 auto;"><h3>👤 18. Wasifu Wangu & Picha ya Mhasibu</h3>' +
+    const curAccStamp = getUploadedStampsData().accStamp;
+    area.innerHTML = '<div class="panel" style="border-left:4px solid #059669;max-width:740px;margin:0 auto;"><h3>👤 18. Wasifu Wangu, Picha & Mhuri wa Ofisi ya Mhasibu</h3>' +
       '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--bg-soft);padding:12px;border-radius:10px;border:1px solid var(--border-soft);">' +
       '<img id="accProfPrev" src="' + prof.photo + '" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #059669;background:#fff;">' +
       '<div style="flex:1;min-width:210px;"><div style="font-size:15.5px;font-weight:bold;">' + prof.full_name + '</div><div style="font-size:12px;color:#059669;font-weight:bold;">' + prof.title + '</div>' +
       '<div style="margin-top:8px;"><label style="font-size:11.5px;font-weight:bold;display:block;margin-bottom:4px;">📸 Chagua / Badili Picha Yako:</label><input type="file" accept="image/*" onchange="uploadAccPhoto(this)"></div></div></div>' +
+      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:#eff6ff;padding:12px;border-radius:10px;border:1.5px solid #93c5fd;">' +
+      '<div style="width:110px;height:90px;border:1.5px dashed #1d4ed8;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
+        (curAccStamp ? '<img id="accStampPrev" src="' + curAccStamp + '" style="max-width:100%;max-height:100%;object-fit:contain;">' : '<span id="accStampPrevTxt" style="font-size:10px;color:#1d4ed8;text-align:center;font-weight:bold;">Hakuna Mhuri</span>') +
+      '</div>' +
+      '<div style="flex:1;min-width:210px;"><b style="font-size:13px;color:#1e3a8a;">🏛️ Mhuri Rasmi wa Ofisi ya Mhasibu (Stamp Upload):</b>' +
+      '<div style="font-size:11.5px;color:#334155;margin:3px 0 6px;">Pakia picha ya mhuri wa Mhasibu (PNG/JPG yenye mandhari nyeupe au wazi).</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<input type="file" accept="image/*" onchange="uploadAccStampFile(this)" style="max-width:240px;">' +
+        (curAccStamp ? '<button type="button" class="btn btn-red" onclick="removeAccStampFile()">🗑️ Ondoa Mhuri</button>' : '') +
+      '</div></div></div>' +
       '<form onsubmit="saveAccProfile(event)" class="grid-form-3">' +
       '<div><small><b>Jina Kamili:</b></small><input type="text" id="accFullName" value="' + prof.full_name + '" required></div>' +
       '<div><small><b>Cheo:</b></small><input type="text" id="accTitle" value="' + prof.title + '" required></div>' +
       '<div><small><b>Simu ya Ofisi ya Mhasibu:</b></small><input type="text" id="accPhone" value="' + prof.phone + '"></div>' +
       '<button type="submit" class="btn b-green" style="grid-column:1/-1;">💾 Hifadhi Wasifu & Picha</button></form></div>';
-  };
-  window.uploadAccPhoto = function(input) {
+
+  window.uploadAccStampFile = function(input) {
     const file = input.files && input.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = function(ev) {
       const img = new Image();
       img.onload = function() {
         const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 240 / img.width);
+        const scale = Math.min(1, 320 / img.width);
         canvas.width = img.width * scale; canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        const p = getAccProfile(); p.photo = dataUrl;
+        const dataUrl = canvas.toDataURL('image/png');
+        localStorage.setItem('sgb_accountant_stamp', dataUrl);
+        const p = getAccProfile(); p.stamp = dataUrl;
         localStorage.setItem('sgb_acc_profile_' + ((user && user.username) || 'accountant'), JSON.stringify(p));
-        const prev = document.getElementById('accProfPrev'); if (prev) prev.src = dataUrl;
-        refreshAccBadge(); alert('✅ Picha yako imebadilishwa!');
+        alert('✅ Mhuri wa Ofisi ya Mhasibu umepandishwa kikamilifu!');
+        openTab('profile', document.getElementById('accProfBtn'));
       };
       img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
+  };
+
+  window.removeAccStampFile = function() {
+    localStorage.removeItem('sgb_accountant_stamp');
+    const p = getAccProfile(); delete p.stamp;
+    localStorage.setItem('sgb_acc_profile_' + ((user && user.username) || 'accountant'), JSON.stringify(p));
+    alert('🗑️ Mhuri wa Mhasibu umeondolewa.');
+    openTab('profile', document.getElementById('accProfBtn'));
   };
 
   window.saveAccProfile = function(e) {
