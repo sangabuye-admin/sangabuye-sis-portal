@@ -1015,38 +1015,35 @@
     const chkKambi = chosenCat === 'Kambi ya Masomo' ? '☑' : '☐';
 
     const fees = getApplicableFeesForStudent(chosenCat, rawCls);
-    const stdCategories = ['Taaluma', 'Mitihani', 'Chakula', 'Hosteli', 'Kambi ya masomo', 'Ulinzi', 'Usafi', 'Maji', 'Michezo', 'Tahadhari', 'Mchango mwingine'];
     const catMap = {};
-    stdCategories.forEach(function(c) { catMap[c.toLowerCase()] = { name: c, required: 0, paid: 0 }; });
 
     fees.forEach(function(f) {
       const k = String(f.category || '').trim().toLowerCase();
-      if (catMap[k]) catMap[k].required += Number(f.amount || 0);
-      else catMap[k] = { name: f.category, required: Number(f.amount || 0), paid: 0 };
+      if (!catMap[k]) catMap[k] = { name: f.category, required: 0, paid: 0 };
+      catMap[k].required += Number(f.amount || 0);
     });
 
     recs.forEach(function(r) {
+      const rSrc = String(r.source_fund || chosenCat).trim().toLowerCase();
+      if (rSrc !== chosenCat.toLowerCase()) return;
       const k = String(r.payment_category || '').trim().toLowerCase();
-      if (catMap[k]) {
-        catMap[k].paid += Number(r.amount_paid || 0);
-      } else {
-        catMap['mchango mwingine'].paid += Number(r.amount_paid || 0);
-      }
+      if (!catMap[k]) catMap[k] = { name: r.payment_category, required: 0, paid: 0 };
+      catMap[k].paid += Number(r.amount_paid || 0);
     });
 
     const rows = Object.values(catMap);
     let totReq = 0, totPaid = 0, totDebt = 0;
-    const analysisRowsHtml = rows.map(function(item, idx) {
+    const analysisRowsHtml = rows.length ? rows.map(function(item, idx) {
       const debt = Math.max(0, item.required - item.paid);
       totReq += item.required; totPaid += item.paid; totDebt += debt;
       return '<tr>' +
         '<td style="text-align:center;">' + (idx + 1) + '</td>' +
         '<td>' + item.name + '</td>' +
-        '<td style="text-align:right;">' + (item.required > 0 ? item.required.toLocaleString() : '................') + '</td>' +
-        '<td style="text-align:right;">' + (item.paid > 0 ? '<b>' + item.paid.toLocaleString() + '</b>' : '................') + '</td>' +
-        '<td style="text-align:right;">' + (item.required > 0 || item.paid > 0 ? '<b>' + debt.toLocaleString() + '</b>' : '................') + '</td>' +
+        '<td style="text-align:right;">' + item.required.toLocaleString() + '</td>' +
+        '<td style="text-align:right;"><b>' + item.paid.toLocaleString() + '</b></td>' +
+        '<td style="text-align:right;"><b>' + debt.toLocaleString() + '</b></td>' +
       '</tr>';
-    }).join('');
+    }).join('') : '<tr><td colspan="5" style="text-align:center;">Hakuna michango iliyosajiliwa kwenye mfumo kwa kategoria ya <b>' + chosenCat + '</b>.</td></tr>';
 
     const pctPaid = totReq > 0 ? Math.min(100, Math.round((totPaid / totReq) * 100)) : (totPaid > 0 ? 100 : 0);
 
