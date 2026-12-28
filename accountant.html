@@ -206,25 +206,39 @@
     if (typeof SGB !== 'undefined' && SGB.forceReplaceCloud) await SGB.forceReplaceCloud(table, arr);
     else if (typeof SGB !== 'undefined' && SGB.pushToCloud) await SGB.pushToCloud(table);
   }
+  function getUploadedStampsData() {
+    const cfg = (typeof SGB !== 'undefined' && SGB.getConfig) ? SGB.getConfig() : {};
+    const hmProf = safeReadAcc('users_profile').find(function(u) { return String(u.role || '').toLowerCase() === 'headmaster'; }) || {};
+    const hmStamp = localStorage.getItem('sgb_school_stamp') ||
+                    localStorage.getItem('sgb_hm_stamp') ||
+                    localStorage.getItem('sgb_headmaster_stamp') ||
+                    cfg.stamp || cfg.school_stamp || hmProf.stamp || hmProf.school_stamp || '';
+    const accStamp = localStorage.getItem('sgb_accountant_stamp') ||
+                     getAccProfile().stamp || '';
+    return { hmStamp: hmStamp, accStamp: accStamp };
+  }
+
   window.getOfficialAccStampHtml = function(mode, dateStr) {
-    const dt = dateStr || new Date().toLocaleDateString('sw-TZ');
-    if (mode === 'NONE') return '';
+    if (!mode || mode === 'NONE') return '';
+    const stamps = getUploadedStampsData();
     if (mode === 'HM_ON_BEHALF') {
-      return '<div class="acc-stamp-circle" style="border-color:#064e3b;color:#064e3b !important;background:rgba(236,253,245,0.75) !important;">' +
-        '<span style="color:#064e3b !important;">HALMASHAURI YA MANISPAA ILEMELA</span>' +
-        '<span style="color:#064e3b !important;">MKUU WA SHULE</span>' +
-        '<span style="color:#064e3b !important;">S.S. SANGABUYE</span>' +
-        '<span style="color:#dc2626 !important;font-size:8.5px;">★ KWA NIABA (FOR HM) ★</span>' +
-        '<span style="color:#064e3b !important;">' + dt + '</span>' +
-      '</div>';
+      if (stamps.hmStamp) {
+        return '<div style="display:inline-flex;flex-direction:column;align-items:center;text-align:center;">' +
+          '<img src="' + stamps.hmStamp + '" alt="Mhuri wa Mkuu wa Shule" style="max-height:92px;max-width:130px;object-fit:contain;">' +
+          '<span style="font-size:8.5pt;font-weight:800;color:#b91c1c !important;margin-top:2px;">KWA NIABA YA MKUU WA SHULE</span>' +
+        '</div>';
+      }
+      return '<div style="border:1.5px dashed #b91c1c;padding:6px 10px;font-size:9px;font-weight:800;color:#b91c1c !important;text-align:center;">[MHURI WA MKUU WA SHULE HAUJAPANDISHWA]<br>KWA NIABA YA MKUU WA SHULE</div>';
     }
-    return '<div class="acc-stamp-circle">' +
-      '<span>HALMASHAURI YA MANISPAA ILEMELA</span>' +
-      '<span>SHULE YA SEKONDARI SANGABUYE</span>' +
-      '<span>★ ★ ★</span>' +
-      '<span>OFISI YA MHASIBU</span>' +
-      '<span>' + dt + '</span>' +
-    '</div>';
+    if (mode === 'ACCOUNTANT') {
+      if (stamps.accStamp) {
+        return '<div style="display:inline-flex;flex-direction:column;align-items:center;text-align:center;">' +
+          '<img src="' + stamps.accStamp + '" alt="Mhuri wa Mhasibu" style="max-height:92px;max-width:130px;object-fit:contain;">' +
+        '</div>';
+      }
+      return '<div style="border:1.5px dashed #1d4ed8;padding:6px 10px;font-size:9px;font-weight:800;color:#1d4ed8 !important;text-align:center;">[MHURI WA MHASIBU HAUJAPANDISHWA]<br>Pakia kwenye Menyu 18: Wasifu</div>';
+    }
+    return '';
   };
 
   window.printIsolatedA4Box = function(boxId, docTitle) {
